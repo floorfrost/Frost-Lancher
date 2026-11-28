@@ -1,7 +1,7 @@
 MIT License
 
-Copyright (c) 2026 Floor Frost Creations (https://github.com/floorfrost) - UI Redesign, Branding & Enhancements
-Copyright (c) 2023 ci010 (cijhn@hotmail.com) - Original XMCL Software
+Copyright (c) 2026 Floor Frost (Floor Frost Creations) (https://github.com/floorfrost) - Frost Launcher Redesign, Custom Features & Branding
+Copyright (c) 2023 ci010 (cijhn@hotmail.com) - Original XMCL (X Minecraft Launcher) Software
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -20,3 +20,223 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+================================================================================
+MODIFICATIONS, ADDITIONS & CUSTOM WORK BY FLOOR FROST (FLOOR FROST CREATIONS)
+================================================================================
+
+Notice of Attribution:
+Frost Launcher is a redesigned and extended derivative based on the open-source
+XMCL (X Minecraft Launcher, v0.73.1) originally created by ci010. All core
+underlying XMCL architecture (base launcher core, Minecraft/modloader install &
+launch engine, Microsoft/Yggdrasil authentication, P2P multiplayer infrastructure,
+core Modrinth/CurseForge/FTB clients, backup engine, and base services) belongs
+to the original XMCL author (ci010).
+
+The sections below document ONLY the specific changes, redesigns, new features,
+assets, and enhancements authored and integrated by Floor Frost (Floor Frost
+Creations) across versions v0.73.1 through v0.76.0+ (up to the current codebase):
+
+--------------------------------------------------------------------------------
+1. Rebranding, Package Restructuring & Identity
+--------------------------------------------------------------------------------
+- Workspace & Package Renaming:
+  Renamed primary workspace packages and build/test references from `xmcl-*` to
+  `fl-*` (`fl-electron-app`, `fl-keystone-ui`, `fl-runtime`, `fl-runtime-api`,
+  `fl-asar`) across `package.json`, `pnpm-workspace.yaml`, `vitest.config.mts`,
+  `scripts/gen-testids.ts`, `fl-electron-app/build.ts`, and TypeScript configs.
+- Application Identity & Protocols:
+  Rebranded launcher name, window titles, AppX display name, and desktop
+  metadata to "Frost Launcher" (`appId: frost-launcher`), added the `frost://`
+  custom URL protocol alongside `xmcl://` (`electron-builder.config.ts`,
+  `main/defaultApp.ts`, `main/locales/en.yaml`, `HomeLayout.vue`, `index.html`,
+  `browser.html`, `migration.html`), updated the game launch identifier to
+  `FL (<version>)` (`fl-runtime/launch/LaunchService.ts`), and updated the local
+  offline auth server branding to `fl-offline-server` / `FL Offline Server`
+  (`fl-runtime/yggdrasilServer/pluginYggdrasilHandler.ts`).
+- Settings Export & Localization Branding:
+  Changed settings export extension to `.flsettings` with backward-compatible
+  `.xmclsettings` import support (`SettingAdvanced.vue`), and updated branding
+  and new feature strings across all 29 locale files (`fl-keystone-ui/locales/*.yaml`).
+- Branding Assets, Links & About Section:
+  Added custom Frost Launcher icons and logos (`fl-electron-app/icons/*`,
+  `Logo/logo.jpg`, `fl-keystone-ui/src/assets/logo.png`, `LargeLogo.png`),
+  added `Launch-Frost-Launcher.bat` and `Frost Launcher.lnk`, redesigned
+  `SettingAbout.vue` for Floor Frost Creations with a link to the Floor Frost
+  YouTube channel (`https://www.youtube.com/@FloorFrost`), updated official site
+  links (`https://floorfrost.xo.je`) in `SettingUpdateInfoDialog.vue` and
+  `README.md`, and updated `README.md` / `CODE_OF_CONDUCT.md`.
+- System Bar & Navigation Cleanup:
+  Added the Frost Launcher badge and redesigned Quick Action pill
+  (`.frost-search-pill`) in `AppSystemBar.vue`, removed the upstream bug-report
+  feedback button and tutorial step (`AppSystemBar.vue`, `Home.vue`), and
+  removed XMCL Together billing/payment views from `Multiplayer.vue` and
+  `MultiplayerDesktop.vue`.
+
+--------------------------------------------------------------------------------
+2. Frosted Glass UI Overhaul, Animations & Custom Visual System
+--------------------------------------------------------------------------------
+- Frosted Glass Design System & Transitions:
+  Rebuilt theme tokens, CSS variables, and Arctic cyan/slate dark glass styles
+  (`assets/common.css`, `composables/surfaceTokens.ts`, `composables/theme.ts`),
+  and added blurred zoom-in route transitions (`frost-page-zoom` in
+  `HomeLayout.vue`, `Store.vue`, and `windows/main/App.vue`).
+- Pointer Spotlight & 3D Tilt Directive (`v-glass-glow`):
+  Created `fl-keystone-ui/src/directives/glassGlow.ts` for cursor-tracked
+  specular highlights and perspective tilt (with reduced-motion support),
+  integrated across `HomeCard.vue`, `StoreExploreCardModern.vue`,
+  `UserAccountSwitcher.vue`, `UserSkinCard.vue`, and `MeProfilePanel.vue`.
+- Spring-Animated Sidebar Sliding Indicator:
+  Created `fl-keystone-ui/src/composables/slidingIndicator.ts` and integrated
+  animated active indicator pills and glowing item/instance states into
+  `AppSideBarClassic.vue`, `AppSideBarNotch.vue`, `AppSideBarItem.vue`,
+  `AppSideBarNotchItem.vue`, and `AppSideBarInstanceItem.vue`.
+- Startup Splash, Boot Overlay & Frost Engine Portal Loader:
+  Redesigned `fl-keystone-ui/src/index.html` and `App.vue` startup overlays,
+  and rebuilt `AppLoadingCircular.vue` and `HomeLaunchStatusDialog.vue` into
+  the "Launching Frost Engine" portal featuring an animated 3D CSS Minecraft
+  block (`minecraft_dirt.png`, `minecraft_grass_side.png`,
+  `minecraft_grass_top.png`), aurora vortex, orbital rings, and shimmer bar.
+- Home Screen, Market & Settings Visual Upgrades:
+  Redesigned `HomeLaunchButton.vue` (layered SVG snow drift crest, rising snow
+  particles, launch shockwave burst, and charging ring), `HomeLaunchButtonStatus.vue`,
+  `HomeActions.vue` (glass action buttons + direct Account Manager trigger),
+  `HomeFooterCard.vue`, `HomeFocusFooterV2.vue`, `HomeHeader.vue`,
+  `HomeCardListItem.vue`, `AvatarItem.vue`, and `AvatarItemList.vue`.
+  Added `HomeLaunchSkinCompanion.vue` (interactive mini 3D skin companion next
+  to the launch button with cursor-tracking gaze, wave-and-point cycle, and
+  launch cheering animation).
+  Enhanced `MarketBase.vue`, `MarketFilterPanel.vue`, `MarketItem.vue`,
+  `MarketTextField.vue` (`Ctrl+F` badge), `StoreEntry.vue` (shimmer loading
+  skeletons & staggered card animations), `Me.vue`, and `SettingJavaMemory.vue`
+  (animated gradient RAM allocation bar).
+- Profile Panel & Skin Closet Redesign:
+  Redesigned `MeProfilePanel.vue`, `UserAccountSwitcher.vue`, `UserSkinCard.vue`,
+  `UserSkinLibraryDialog.vue`, and `UserSkin.vue` with stance-reactive aurora
+  backdrops, 3D pedestals, avatar expiry rings, Classic/Slim filter tabs,
+  Idle/Walk/Run preview motion toggles, and an integrated `SkinStanceSelector.vue`.
+
+--------------------------------------------------------------------------------
+3. 3D Home Character Stage, Custom Stances & Radial Animation Wheel
+--------------------------------------------------------------------------------
+- 3D Character Stage (`HomeCharacterStage.vue` & `Home.vue`):
+  Added an interactive 3D player character stage directly on the Home screen (in
+  both standard and Focus views) with five custom selectable stances managed via
+  `composables/userSkinAnimation.ts` and `components/SkinStanceSelector.vue`:
+  1. Demon Slayer (`slayer`): Two-handed combat stance with a custom procedural
+     curved 3D Shinogi-Zukuri Nichirin katana, razor-edge Hinokami Kagura flame
+     sprites/auras, and swirling embers.
+  2. Frost Sovereign (`frost`): Glacial levitation with a custom Three.js royal
+     ice crown (`buildFrostRoyalCrown`), orbiting ice crystals/core
+     (`buildFrostSovereignCore`), and frost storm field.
+  3. Gojo (`gojo`): Celestial floating stance with volumetric screen-top
+     sunlight beams and divine halo aura.
+  4. Ender Void (`ender`): Zero-gravity astral stance with custom GLSL Ender
+     Portal ring/orb shaders (`buildEnderVoidOrb`) and orbiting End crystals.
+  5. Jett (`jett`): Aerodynamic tailwind glide pose with SVG wind ribbons and
+     updraft air particles.
+- Custom 3D Effects Engine (`composables/stage3dEffects.ts`):
+  Built `Stage3DEffects` with Three.js procedural geometry, GLSL fragment/vertex
+  shaders, orbital particle systems, and cleanup helpers.
+- Radial Animation Wheel (`HomeAnimationRadialWheel.vue`):
+  Built a right-click 3D frosted-glass radial wheel with mouse-perspective tilt,
+  chromatic bloom, and custom 2D vector stance previews for instant switching.
+
+--------------------------------------------------------------------------------
+4. Background Video, Aurora Shader, Ambient Particles & Audio Systems
+--------------------------------------------------------------------------------
+- Aurora WebGL Shader Background (`components/Aurora.vue`):
+  Created a custom GLSL multi-ribbon Arctic aurora shader (`BackgroundType.AURORA`)
+  with mouse parallax and light/dark adaptation, selectable in `AppearanceItems.vue`.
+- Default Video Background & Media Streaming:
+  Bundled `BG/bg1.mp4` (`fl-keystone-ui/src/assets/bg1.mp4`) and `bg_fallback.jpg`,
+  set `BackgroundType.VIDEO` as the default background in `theme.ts` and `Setup.vue`,
+  and updated `fl-electron-app/main/ElectronSession.ts` with `app.asar.unpacked`
+  and `process.resourcesPath` resolution plus HTTP `206` byte-range video/audio
+  streaming.
+- Stance-Reactive Ambient Particles (`components/AppFrostParticles.vue`):
+  Created a full-screen interactive canvas particle system with mouse parallax
+  whose color palette, direction, and wind-streak behavior adapt dynamically to
+  the selected 3D stance (`frost`, `slayer`, `jett`, `gojo`, `ender`).
+- Synthesized UI Sound Effects (`util/uiAudio.ts`):
+  Built a zero-dependency Web Audio API synthesizer (`playSearchSound`,
+  `playTogglePackSound`, `playInstallPackSound`, `playDropFileSound`,
+  `playTabSwitchSound`, `playLaunchClickSound`) wired into `HomeLaunchButton.vue`,
+  `MarketFilterPanel.vue`, `MarketItem.vue`, `ResourcePack.vue`, and `ShaderPack.vue`.
+- Bundled Default Background Music & Auto-Play:
+  Added `fl-keystone-ui/src/assets/Acoustic Fury.mp3` as the default theme track
+  with automatic seeding, hashed-asset URL remapping, clean display naming
+  (`composables/theme.ts`, `instanceTheme.ts`, `AppearanceItems.vue`,
+  `BaseSettingAppearance.vue`, `global.d.ts`, `util/theme.v1.test.ts`),
+  Electron autoplay switch (`fl-electron-app/main/index.ts`), and automatic
+  playback/first-gesture unlock handling in `AppAudioPlayer.vue`.
+
+--------------------------------------------------------------------------------
+5. Servers Hub (`Servers.vue` & `publicServers.ts`)
+--------------------------------------------------------------------------------
+- Built a dedicated Servers page (`/servers` route in `router.ts`, navigation in
+  `AppSideBarClassic.vue` and `AppSideBarNotch.vue`, tests in
+  `publicServers.test.ts`) featuring:
+  - Curated directory of multiplayer networks including a dedicated Indian
+    Servers section (`FireMC Network`, `AshSMP India`, `GoldenElytra Network`,
+    `BharatMC Network`, `MCIndia Network`, `Prithwi SMP India`, `KhelMC India PvP`,
+    etc.) alongside global servers.
+  - Cracked & Premium vs. Premium-Only account badges and offline-account safety
+    warnings, live ping/player-count/MOTD status checks, favorites, grid/list
+    views, custom server management, connection tester, profile server import,
+    and one-click Play Direct launch into servers.
+
+--------------------------------------------------------------------------------
+6. In-Game Overlay (`AppInGameOverlay.vue` & Electron Controller)
+--------------------------------------------------------------------------------
+- Built the Frost In-Game Hub overlay (`fl-keystone-ui/src/views/AppInGameOverlay.vue`,
+  `windows/main/App.vue`, `fl-electron-app/main/controllers/inGameOverlay.ts`,
+  `preload/controller.ts`, `fl-runtime-api/src/controller.ts`) toggled via
+  global `Ctrl + F` while Minecraft is running.
+- Implemented native game window focus restoration (`main/utils/focusGameWindow.ts`
+  and `focusWindowsWindow` in `main/utils/gameWindow/windows.ts`) for Windows
+  (Win32 `user32` / `WScript.Shell`), macOS (`osascript`), and Linux (`wmctrl`).
+- Added instant in-game browsing, searching, installing, enabling, and toggling
+  of Resource Packs and Shader Packs from Modrinth and local instance storage.
+
+--------------------------------------------------------------------------------
+7. Frost AI (Google Gemini Integration) & Crash Diagnostics
+--------------------------------------------------------------------------------
+- Transformed the built-in AI assistant into Frost AI (`views/AppAgentChat.vue`,
+  `composables/frostChat.ts`, `views/AppOmniDialog.vue`) configured for the
+  Google Gemini OpenAI-compatible endpoint (`gemini-3.5-flash` / `Frost Agent` /
+  `FL Agent`).
+- Updated runtime and client provider handling (`fl-runtime/agent/AgentService.ts`,
+  `providerProtocol.ts`, `fl-runtime-api/src/services/AgentService.ts`,
+  `composables/agent/local.ts`, `protocol.ts`, `SettingGeneral.vue`) to strip
+  unsupported `store` fields for Gemini, normalize model aliases, and simplify
+  API key setup.
+- Rewrote crash analysis prompts for Frost Launcher with log-length trimming
+  (`util/crashPrompt.ts`, `components/AppCrashAIHint.vue`).
+
+--------------------------------------------------------------------------------
+8. Instance Optimization Profiles, CurseForge API, Discord RPC & Release Pipeline
+--------------------------------------------------------------------------------
+- Instance Performance & Visual Profiles:
+  Added `composables/instanceOptimization.ts`, `composables/instanceCreation.ts`,
+  and `components/StepperAdvanceContent.vue` cards for mandatory Performance,
+  Balanced, and Quality presets that configure vanilla `options.txt`
+  settings cleanly without injecting external mods.
+- Built-In CurseForge API Key Fallback:
+  Configured a default CurseForge API key fallback across
+  `packages/curseforge/index.ts`, `fl-runtime/app/pluginApiFallback.ts`,
+  `fl-runtime/market/pluginMarketProvider.ts`, `fl-keystone-ui/src/util/clients.ts`,
+  and `fl-electron-app/esbuild.config.ts`.
+- Custom Discord Rich Presence:
+  Updated `fl-runtime/presence/PresenceService.ts`,
+  `fl-runtime-api/src/entities/setting.ts`, `setting.schema.ts`, and
+  `fl-keystone-ui/src/composables/setting.ts` with Frost Launcher's Discord
+  Client ID, `frost_logo` rich presence metadata, and live Client ID switching.
+- Auto-Updater, NSIS Installer & GitHub Actions Release Pipeline:
+  Redirected auto-updater release checks and `.asar`/`.asar.gz` asset downloads
+  to `floorfrost/Frost-Lancher` (`main/utils/updater.ts`, `main/index.dev.ts`,
+  `SettingUpdate.vue`, `SettingUpdateInfoDialog.vue`), added NSIS Windows
+  installer script (`fl-electron-app/installer.nsi`), added graceful fallback for
+  native `node_datachannel` rebuilds (`fl-electron-app/build.ts`), and added
+  automated `.github/workflows/release-exe.yml` builds alongside manual
+  `workflow_dispatch` in `deploy-release.yml`.
