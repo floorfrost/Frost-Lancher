@@ -20,6 +20,7 @@ export enum BackgroundType {
   NONE = 'none',
   PARTICLE = 'particle',
   HALO = 'halo',
+  AURORA = 'aurora',
   IMAGE = 'image',
   VIDEO = 'video' }
 

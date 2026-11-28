@@ -46,7 +46,7 @@
     </transition>
     <SkinView
       :paused="paused"
-      :height="300"
+      :height="props.height"
       :skin="skin"
       :slim="inferModelType ? undefined : slim"
       :cape="cape"
@@ -121,8 +121,9 @@ const props = withDefaults(
     profile: GameProfileAndTexture
     inspect?: boolean
     hideControls?: boolean
+    height?: number
   }>(),
-  { inspect: false, hideControls: false },
+  { inspect: false, hideControls: false, height: 300 },
 )
 const { t } = useI18n()
 const hover = ref(false)

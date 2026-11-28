@@ -2158,6 +2158,7 @@ setting:
   backgroundType: Background Type
   backgroundTypeDescription: Show special effect on background (This may impact performance)
   backgroundTypes:
+    aurora: Aurora
     halo: Halo
     image: Image
     none: None

@@ -128,18 +128,21 @@ function onClick(event: MouseEvent) {
   background-color: white;
   transform: translateY(-50%);
   transition:
-    height 0.2s cubic-bezier(0.4, 0, 0.2, 1),
-    opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    height 0.26s cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 0.26s ease;
   opacity: 0.85;
   pointer-events: none;
 }
 
 .sidebar-item--clickable:hover .sidebar-item__indicator {
   height: 20px;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.85);
 }
 
 .sidebar-item--active .sidebar-item__indicator,
 .sidebar-item.router-link-active .sidebar-item__indicator {
   height: 36px;
+  box-shadow: 0 0 16px var(--sidebar-item-color, #38bdf8);
 }
 </style>

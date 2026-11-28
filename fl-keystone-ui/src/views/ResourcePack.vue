@@ -217,6 +217,7 @@ import { sort } from '@/composables/sortBy'
 import { kModrinthAuthenticatedAPI } from '@/composables/modrinthAuthenticatedAPI'
 
 import { useModUpgrade } from '@/composables/modUpgrade'
+import { playDropFileSound, playTogglePackSound } from '@/util/uiAudio'
 import ModGroupEntryItem from './ModGroupEntryItem.vue'
 
 const { runtime, path } = injection(kInstance)
@@ -326,9 +327,11 @@ const onUninstall = (v: ProjectFile[]) => {
 const onEnable = (f: ProjectFile) => {
   enable([f as InstanceResourcePack])
   install({ path: path.value, files: [f.path] })
+  playTogglePackSound(true)
 }
 const onDisable = (f: ProjectFile) => {
   disable([f as InstanceResourcePack])
+  playTogglePackSound(false)
 }
 const onDrop = (item: ResourcePackProject, id: string | { id?: string; fileName?: string }) => {
   const droppedId = typeof id === 'object' && id !== null ? id.id : id
@@ -369,6 +372,7 @@ const { dragover } = useGlobalDrop({
   onDrop: async (t) => {
     const paths = getDropFilePaths(t.files)
     if (paths.length > 0) {
+      playDropFileSound()
       const installed = await install({ path: path.value, files: paths })
       await enable(installed)
     }

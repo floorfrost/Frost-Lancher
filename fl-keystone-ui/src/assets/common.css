@@ -39,17 +39,21 @@ p {
 .transition-list-move,
 .transition-list-enter-active,
 .transition-list-leave-active {
-    transition: all 0.5s cubic-bezier(0.55, 0, 0.1, 1);
-    /* transition: all 0.7s !important; */
+    transition: all 0.38s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.transition-list-enter,
+.transition-list-enter-from,
+.transition-list-enter {
+    opacity: 0 !important;
+    transform: translateY(18px) scale(0.96) !important;
+    transition: all 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 .transition-list-leave-to {
     opacity: 0 !important;
-    transition: all 0.5s cubic-bezier(0.55, 0, 0.1, 1);
-    transform: scaleY(0.01) translate(30px, 0);
-    /* transition: all 0.7s !important; */
-    /* transform: translateY(30px); */
+    transform: translateY(-14px) scale(0.96) !important;
+    position: absolute;
+    transition: all 0.3s cubic-bezier(0.4, 0, 1, 1);
 }
 
 .transition-list-leave-active {
@@ -931,10 +935,11 @@ input, textarea, [contenteditable="true"] {
 .surface-card-subsection {
   border: 1px solid rgba(56, 189, 248, 0.22) !important;
   box-shadow: 0 8px 32px -4px rgba(0, 0, 0, 0.40), 0 0 16px rgba(56, 189, 248, 0.10), inset 0 1px 1px 0 rgba(255, 255, 255, 0.18) !important;
-  transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.2s ease !important;
+  transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
 }
 
 .surface-card-subsection:hover {
+  transform: translateY(-2px) scale(1.006) !important;
   border-color: rgba(56, 189, 248, 0.85) !important;
   box-shadow: 0 16px 44px -4px rgba(0, 0, 0, 0.55), 0 0 36px rgba(56, 189, 248, 0.50), 0 0 64px rgba(56, 189, 248, 0.25), inset 0 1px 2px 0 rgba(255, 255, 255, 0.35) !important;
 }
@@ -942,21 +947,198 @@ input, textarea, [contenteditable="true"] {
 .surface-panel {
   border: 1px solid rgba(56, 189, 248, 0.22) !important;
   box-shadow: 0 12px 36px -6px rgba(0, 0, 0, 0.45), 0 0 16px rgba(56, 189, 248, 0.10), inset 0 1px 1px 0 rgba(255, 255, 255, 0.18) !important;
-  transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.2s ease !important;
+  transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
 }
 
 .surface-panel:hover {
+  transform: translateY(-2px) scale(1.004) !important;
   border-color: rgba(56, 189, 248, 0.85) !important;
   box-shadow: 0 20px 48px -8px rgba(0, 0, 0, 0.60), 0 0 36px rgba(56, 189, 248, 0.50), 0 0 64px rgba(56, 189, 248, 0.25), inset 0 1px 2px 0 rgba(255, 255, 255, 0.35) !important;
 }
 
 .surface-card-clickable {
+  position: relative;
+  overflow: hidden;
   border: 1px solid rgba(56, 189, 248, 0.24) !important;
   box-shadow: 0 12px 36px -8px rgba(0, 0, 0, 0.45), 0 0 18px rgba(56, 189, 248, 0.12), inset 0 1px 1px 0 rgba(255, 255, 255, 0.20) !important;
-  transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.2s ease !important;
+  transition: box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+
+.surface-card-clickable::before {
+  content: '';
+  position: absolute;
+  top: -60%;
+  left: -80%;
+  width: 60%;
+  height: 220%;
+  background: linear-gradient(
+    115deg,
+    transparent 0%,
+    transparent 35%,
+    rgba(56, 189, 248, 0.14) 48%,
+    rgba(255, 255, 255, 0.35) 50%,
+    rgba(168, 85, 247, 0.18) 52%,
+    transparent 65%,
+    transparent 100%
+  );
+  transform: rotate(24deg);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  z-index: 5;
+}
+
+.surface-card-clickable:hover::before {
+  opacity: 1;
+  left: 160%;
+  transition: left 0.85s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
 }
 
 .surface-card-clickable:hover {
-  border-color: rgba(56, 189, 248, 0.90) !important;
-  box-shadow: 0 20px 48px -8px rgba(0, 0, 0, 0.60), 0 0 36px rgba(56, 189, 248, 0.55), 0 0 64px rgba(56, 189, 248, 0.25), inset 0 1px 2px 0 rgba(255, 255, 255, 0.40) !important;
+  transform: translateY(-5px) scale(1.014) !important;
+  border-color: rgba(56, 189, 248, 0.95) !important;
+  box-shadow: 0 22px 50px -8px rgba(0, 0, 0, 0.65), 0 0 36px rgba(56, 189, 248, 0.55), 0 0 64px rgba(56, 189, 248, 0.25), inset 0 1px 2px 0 rgba(255, 255, 255, 0.40) !important;
+}
+
+.surface-card-clickable:active {
+  transform: translateY(1px) scale(0.985) !important;
+}
+
+/* List Row Micro-interactions */
+.surface-card-row {
+  border: 1px solid rgba(56, 189, 248, 0.16) !important;
+  box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.35) !important;
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease, border-color 0.22s ease, background-color 0.2s ease !important;
+}
+
+.surface-card-row:hover {
+  transform: translateX(4px) scale(1.006) !important;
+  border-color: rgba(56, 189, 248, 0.85) !important;
+  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.50), 0 0 20px rgba(56, 189, 248, 0.35) !important;
+}
+
+.surface-card-row:active {
+  transform: translateX(1px) scale(0.99) !important;
+}
+
+/* Stagger entrance utility for lists and card grids */
+.animate-stagger-in > * {
+  animation: cardFadeInUp 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.animate-stagger-in > *:nth-child(1) { animation-delay: 0.03s; }
+.animate-stagger-in > *:nth-child(2) { animation-delay: 0.06s; }
+.animate-stagger-in > *:nth-child(3) { animation-delay: 0.09s; }
+.animate-stagger-in > *:nth-child(4) { animation-delay: 0.12s; }
+.animate-stagger-in > *:nth-child(5) { animation-delay: 0.15s; }
+.animate-stagger-in > *:nth-child(6) { animation-delay: 0.18s; }
+.animate-stagger-in > *:nth-child(7) { animation-delay: 0.21s; }
+.animate-stagger-in > *:nth-child(8) { animation-delay: 0.24s; }
+.animate-stagger-in > *:nth-child(n+9) { animation-delay: 0.27s; }
+
+/* Pointer-tracking frosted glass spotlight overlay (driven by v-glass-glow) */
+.glass-spotlight-fx {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 4;
+  opacity: var(--glass-glow-opacity, 0);
+  background: radial-gradient(
+    260px circle at var(--glass-glow-x, 50%) var(--glass-glow-y, 50%),
+    rgba(125, 211, 252, 0.22) 0%,
+    rgba(56, 189, 248, 0.08) 42%,
+    transparent 74%
+  );
+  transition: opacity 0.25s ease;
+}
+
+/* Frosted shimmer skeleton surface */
+.frost-skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background: rgba(15, 23, 42, 0.52);
+  border: 1px solid rgba(56, 189, 248, 0.18);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+}
+
+.frost-skeleton-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(186, 230, 253, 0.08) 38%,
+    rgba(255, 255, 255, 0.16) 50%,
+    rgba(186, 230, 253, 0.08) 62%,
+    transparent 100%
+  );
+  animation: frostSkeletonSweep 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes frostSkeletonSweep {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-stagger-in > *,
+  .frost-skeleton-shimmer::after {
+    animation: none !important;
+  }
+}
+
+@keyframes cardFadeInUp {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0px);
+  }
+}
+
+/* Frosted glass spring pop for dropdowns and context menus */
+.v-menu > .v-overlay__content > .v-card,
+.v-menu > .v-overlay__content > .v-sheet,
+.v-menu > .v-overlay__content > .v-list {
+  -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
+  backdrop-filter: blur(28px) saturate(190%) !important;
+  border: 1px solid rgba(56, 189, 248, 0.32) !important;
+  box-shadow: 0 16px 40px -8px rgba(0, 0, 0, 0.6), 0 0 24px rgba(56, 189, 248, 0.2) !important;
+  animation: menuGlassPop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  transform-origin: top left;
+}
+
+@keyframes menuGlassPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) translateY(-6px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* Frosted dialog backdrop transition */
+.v-overlay--active .v-overlay__scrim {
+  animation: scrimFadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+  backdrop-filter: blur(12px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
+}
+
+@keyframes scrimFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.65;
+  }
 }

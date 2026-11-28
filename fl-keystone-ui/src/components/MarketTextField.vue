@@ -14,6 +14,12 @@
     @click="onClickField"
   >
     <template #append-inner>
+      <span
+        v-if="!_keyword && !searchTextFieldFocused"
+        class="ctrl-f-badge flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono text-cyan-200/60 border border-cyan-400/20 select-none mr-1"
+      >
+        Ctrl+F
+      </span>
       <v-slide-x-transition>
         <v-btn
           v-if="clearable"
@@ -132,3 +138,31 @@ onMounted(() => {
   }
 })
 </script>
+
+<style scoped>
+.market-search-field {
+  transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.market-search-field:focus-within {
+  transform: translateY(-1px) scale(1.02);
+  filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.45));
+}
+
+.market-search-field :deep(.v-field) {
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.6) !important;
+  backdrop-filter: blur(12px);
+  transition: all 0.25s ease;
+}
+
+.market-search-field:focus-within :deep(.v-field__outline) {
+  --v-field-border-opacity: 0.95 !important;
+  color: #38bdf8 !important;
+}
+
+.ctrl-f-badge {
+  background: rgba(56, 189, 248, 0.08);
+  letter-spacing: 0.5px;
+}
+</style>

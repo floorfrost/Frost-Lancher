@@ -1,5 +1,6 @@
 <template>
   <v-card
+    v-glass-glow
     class="flex h-full flex-col home-card"
     :class="{ highlighted: highlighted }"
     :style="{
@@ -13,6 +14,7 @@
     @mouseenter="mouse += 1"
     @mouseleave="mouse -= 1"
   >
+    <span class="glass-spotlight-fx" aria-hidden="true" />
     <v-progress-linear
       v-if="refreshing"
       class="absolute left-0 bottom-0 z-20 m-0 p-0"
@@ -93,6 +95,7 @@ import { kDropHandler } from '@/composables/dropHandler'
 import { kTheme } from '@/composables/theme'
 import { BuiltinImages } from '@/constant'
 import { vFallbackImg } from '@/directives/fallbackImage'
+import { vGlassGlow } from '@/directives/glassGlow'
 import { vSharedTooltip } from '@/directives/sharedTooltip'
 import { getColor } from '@/util/color'
 import { injection } from '@/util/inject'

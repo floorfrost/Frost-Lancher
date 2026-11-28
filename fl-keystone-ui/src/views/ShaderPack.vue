@@ -309,6 +309,7 @@ import MarketProjectDetailCurseforge from '@/components/MarketProjectDetailCurse
 import MarketProjectDetailModrinth from '@/components/MarketProjectDetailModrinth.vue'
 import AppCollectionInstallAll from '@/components/AppCollectionInstallAll.vue'
 import { useModUpgrade } from '@/composables/modUpgrade'
+import { playDropFileSound, playTogglePackSound } from '@/util/uiAudio'
 import { useLocalStorage } from '@vueuse/core'
 import { kCurseforgeInstaller, useCurseforgeInstaller } from '@/composables/curseforgeInstaller'
 import { useDialog, useSimpleDialog } from '@/composables/dialog'
@@ -483,6 +484,7 @@ const onUninstall = (files: ProjectFile[]) => {
 }
 const onDisable = () => {
   shaderPack.value = ''
+  playTogglePackSound(false)
 }
 const onEnable = async (f: ProjectFile | string) => {
   if (!shaderMod.value && !runtime.value.optifine) {
@@ -494,6 +496,7 @@ const onEnable = async (f: ProjectFile | string) => {
     })
   }
   shaderPack.value = typeof f === 'string' ? f : (f as InstanceShaderFile).fileName
+  playTogglePackSound(true)
 }
 
 const skip = () => {
@@ -510,6 +513,7 @@ const { dragover } = useGlobalDrop({
   onDrop: async (t) => {
     const paths = getDropFilePaths(t.files)
     if (paths.length === 0) return
+    playDropFileSound()
     const resources = await install({ path: path.value, files: paths })
     shaderPack.value = basename(resources[0])
   },

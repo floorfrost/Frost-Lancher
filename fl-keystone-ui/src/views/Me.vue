@@ -460,7 +460,7 @@ useTutorial(
             v-roving-tabindex
             role="group"
             :aria-label="section.title || t('instance.name', 2)"
-            class="instances-grid"
+            class="instances-grid animate-stagger-in"
           >
             <div
               v-for="instance in section.instances"
@@ -530,6 +530,10 @@ useTutorial(
 
 .section-icon {
   margin-right: 12px;
+  padding: 6px;
+  border-radius: 10px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.25);
 }
 
 .section-title {
@@ -549,13 +553,29 @@ useTutorial(
 }
 
 .news-carousel-wrapper {
-  border-radius: 16px;
+  border-radius: 20px;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  box-shadow: 0 14px 36px -8px rgba(0, 0, 0, 0.4), 0 0 20px rgba(56, 189, 248, 0.08);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.news-carousel-wrapper:hover {
+  border-color: rgba(56, 189, 248, 0.55);
+  box-shadow: 0 18px 44px -8px rgba(0, 0, 0, 0.5), 0 0 28px rgba(56, 189, 248, 0.18);
 }
 
 .news-carousel {
-  border-radius: 16px;
+  border-radius: 20px;
+}
+
+.news-carousel :deep(.v-carousel__controls .v-btn) {
+  color: rgba(255, 255, 255, 0.55) !important;
+}
+
+.news-carousel :deep(.v-carousel__controls .v-btn--active) {
+  color: rgb(var(--v-theme-primary)) !important;
 }
 
 .news-slide {
@@ -590,7 +610,7 @@ useTutorial(
 }
 
 .dark .news-gradient {
-  background: linear-gradient(to right, transparent, rgba(30, 30, 30, 1));
+  background: linear-gradient(to right, transparent, rgba(15, 23, 42, 0.92));
 }
 
 .news-info {
@@ -599,11 +619,12 @@ useTutorial(
   display: flex;
   flex-direction: column;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.95);
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(16px);
 }
 
 .dark .news-info {
-  background: rgba(30, 30, 30, 0.95);
+  background: rgba(15, 23, 42, 0.88);
 }
 
 .news-meta {
@@ -737,7 +758,8 @@ useTutorial(
 }
 
 .instance-item--active {
-  box-shadow: 0 0 0 2px rgb(var(--v-theme-primary));
+  box-shadow: 0 0 0 2px rgb(var(--v-theme-primary)), 0 0 24px rgba(56, 189, 248, 0.28) !important;
+  background: rgba(var(--v-theme-primary), 0.1) !important;
 }
 
 .instance-play-button {

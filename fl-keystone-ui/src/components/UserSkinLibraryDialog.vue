@@ -1,64 +1,110 @@
 <template>
   <v-dialog
     :model-value="modelValue"
-    max-width="1040"
+    max-width="1080"
     content-class="elevation-0"
     @update:model-value="$emit('update:modelValue', $event)"
   >
-    <v-card class="skin-library-dialog rounded-2xl flex flex-row h-[680px] overflow-hidden border border-[rgba(var(--v-theme-on-surface),0.1)]">
-      <!-- Left Panel: 3D Preview & Actions -->
-      <div class="w-[330px] flex-shrink-0 flex flex-col items-center justify-between p-6 border-r border-[rgba(var(--v-theme-on-surface),0.08)] bg-black/25">
+    <v-card
+      data-testid="skin-library-dialog"
+      class="skin-library-dialog rounded-3xl flex flex-row h-[min(700px,88vh)] overflow-hidden border"
+      :style="{ '--closet-stance-accent': activeAnimationOption.accentHex }"
+    >
+      <!-- Left Panel: 3D Showcase Stage & Actions -->
+      <div class="closet-preview-pane relative w-[340px] flex-shrink-0 flex flex-col justify-between p-5 border-r overflow-y-auto invisible-scroll">
+        <div class="closet-preview-aurora pointer-events-none" aria-hidden="true" />
+
         <!-- Top Info Header -->
-        <div class="w-full flex items-center justify-between">
-          <div class="text-xs font-bold uppercase tracking-wider opacity-60">
-            {{ t('userSkin.preview') }}
+        <div class="relative z-10 w-full flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full closet-preview-chip">
+            <span class="w-1.5 h-1.5 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]" />
+            <span class="text-[11px] font-bold uppercase tracking-wider opacity-85">
+              {{ t('userSkin.preview') }}
+            </span>
           </div>
           <v-chip
             size="small"
-            :color="previewSlim ? 'purple' : 'blue'"
+            :color="previewSlim ? 'purple' : 'primary'"
             variant="tonal"
-            class="font-medium"
+            class="font-semibold border"
           >
             {{ previewSlim ? t('userSkin.slim') : t('userSkin.classic') }}
           </v-chip>
         </div>
 
-        <!-- 3D Skin Viewer -->
-        <div class="w-full flex-1 flex items-center justify-center my-2 relative">
+        <!-- 3D Skin Showcase Stage -->
+        <div class="closet-3d-stage relative z-10 w-full flex-1 min-h-[250px] flex flex-col items-center justify-center my-2 rounded-2xl overflow-hidden">
+          <div class="closet-stage-halo pointer-events-none" aria-hidden="true" />
+
           <SkinView
             v-if="modelValue && previewUrl"
             :paused="false"
-            :height="330"
+            :height="270"
             :skin="previewUrl"
             :slim="previewSlim"
             :cape="currentCape"
             :name="''"
-            animation="idle"
+            :animation="previewMotion"
             @model="onModelDetected"
             @error="onSkinLoadError"
           />
-          <div v-else class="flex flex-col items-center gap-3 text-center opacity-40">
-            <v-icon size="56">person</v-icon>
+          <div v-else class="flex flex-col items-center gap-3 text-center opacity-45">
+            <div class="w-16 h-16 rounded-2xl bg-sky-500/10 border border-sky-400/20 flex items-center justify-center">
+              <v-icon size="36" color="primary">person</v-icon>
+            </div>
             <span class="text-sm font-medium">{{ t('userSkin.previewPlaceholder') }}</span>
+          </div>
+
+          <div
+            v-if="modelValue && previewUrl"
+            class="closet-stage-pedestal pointer-events-none"
+            aria-hidden="true"
+          />
+
+          <!-- Motion Pose Switcher (Idle / Walk / Run) -->
+          <div
+            v-if="modelValue && previewUrl"
+            class="closet-motion-toggle absolute bottom-2.5 right-2.5 z-20 flex items-center gap-0.5 p-0.5 rounded-full"
+          >
+            <button
+              v-for="pose of previewPoses"
+              :key="pose.id"
+              type="button"
+              class="w-7 h-7 rounded-full flex items-center justify-center transition-all cursor-pointer"
+              :class="previewMotion === pose.id
+                ? 'bg-primary text-white shadow-sm'
+                : 'opacity-65 hover:opacity-100 hover:bg-white/10'"
+              :title="pose.label"
+              :aria-label="pose.label"
+              @click="previewMotion = pose.id"
+            >
+              <v-icon size="14">{{ pose.icon }}</v-icon>
+            </button>
           </div>
         </div>
 
         <!-- Selected Skin Title & Controls -->
-        <div class="w-full flex flex-col gap-3">
-          <div class="text-center">
-            <div class="text-base font-bold truncate px-2" :title="previewName">
+        <div class="relative z-10 w-full flex flex-col gap-3">
+          <div class="closet-selected-meta rounded-2xl px-3.5 py-2.5 text-center border">
+            <div class="text-sm font-bold truncate" :title="previewName">
               {{ previewName || t('userSkin.noSkinSelected') }}
+            </div>
+            <div v-if="isCurrentlyEquipped && !isEditorOpen" class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[10px] font-semibold">
+              <v-icon size="11">check_circle</v-icon>
+              <span>{{ t('userSkin.equipped') }}</span>
             </div>
           </div>
 
           <!-- Action Buttons -->
-          <div class="flex flex-col gap-2.5">
+          <div class="flex flex-col gap-2">
             <v-btn
               :color="isCurrentlyEquipped ? 'success' : 'primary'"
               :variant="isCurrentlyEquipped ? 'tonal' : 'elevated'"
               size="large"
               block
-              class="font-semibold"
+              rounded="xl"
+              class="font-semibold equip-cta-btn"
+              :class="{ 'equip-cta-btn--equipped': isCurrentlyEquipped }"
               :disabled="isEditorOpen || !selectedSkin || isCurrentlyEquipped || isUploading || !canUploadSkin"
               :loading="isUploading"
               @click="equipSelectedSkin()"
@@ -71,8 +117,9 @@
               <v-btn
                 variant="tonal"
                 size="default"
-                class="flex-1"
-                height="40"
+                rounded="xl"
+                class="flex-1 font-medium"
+                height="38"
                 :disabled="isEditorOpen || !canSaveCurrentToLibrary"
                 @click="saveCurrentToLibrary"
               >
@@ -83,9 +130,10 @@
               <v-btn
                 variant="tonal"
                 size="default"
+                rounded="xl"
                 icon
-                width="40"
-                height="40"
+                width="38"
+                height="38"
                 :title="t('userSkin.saveTitle')"
                 :disabled="isEditorOpen || !selectedSkin"
                 @click="exportSelectedSkin"
@@ -95,34 +143,15 @@
             </div>
 
             <!-- Stage Animation Selector -->
-            <div class="w-full pt-2 border-t border-[rgba(var(--v-theme-on-surface),0.08)] flex flex-col gap-1.5">
-              <div class="text-[10px] font-semibold uppercase tracking-wider opacity-60 flex items-center justify-between">
-                <span>{{ t('userSkin.stageAnimation', 'Stage Animation') }}</span>
-                <span class="text-primary text-[10px] font-semibold truncate max-w-[140px] text-right">{{ activeAnimationOption.name }}</span>
-              </div>
-              <div class="flex gap-1.5">
-                <button
-                  v-for="opt of animationOptions"
-                  :key="opt.id"
-                  type="button"
-                  class="flex-1 py-1.5 px-2 rounded-lg border text-xs font-medium flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-                  :class="selectedAnimation === opt.id
-                    ? 'border-primary bg-primary/15 text-primary shadow-sm shadow-primary/20 font-semibold'
-                    : 'border-[rgba(var(--v-theme-on-surface),0.1)] hover:border-[rgba(var(--v-theme-on-surface),0.25)] hover:bg-[rgba(var(--v-theme-on-surface),0.05)] opacity-80'"
-                  :title="opt.name"
-                  @click="selectedAnimation = opt.id"
-                >
-                  <v-icon size="14" :color="selectedAnimation === opt.id ? 'primary' : undefined">{{ opt.icon }}</v-icon>
-                  <span class="truncate">{{ opt.shortName }}</span>
-                </button>
-              </div>
+            <div class="w-full pt-2.5 border-t border-[rgba(var(--v-theme-on-surface),0.08)]">
+              <SkinStanceSelector />
             </div>
           </div>
         </div>
       </div>
 
       <!-- Right Panel -->
-      <div class="flex-1 flex flex-col p-6 overflow-hidden bg-surface">
+      <div class="closet-gallery-pane flex-1 min-w-0 flex flex-col p-6 overflow-hidden">
         <template v-if="isEditorOpen">
           <div class="flex items-center justify-between gap-3 mb-5">
             <div class="flex items-center gap-3 min-w-0">
@@ -303,21 +332,26 @@
         <template v-else>
         <!-- Top Toolbar -->
         <div class="flex items-center justify-between gap-3 mb-5">
-          <div>
-            <h2 class="text-xl font-bold flex items-center gap-2">
-              <v-icon color="primary" size="24">accessibility</v-icon>
-              {{ t('userSkin.libraryTitle') }}
-            </h2>
-            <div class="text-xs opacity-50 mt-0.5">
-              {{ t('userSkin.librarySubtitle') }}
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="closet-header-emblem w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0">
+              <v-icon color="primary" size="22">accessibility</v-icon>
+            </div>
+            <div class="min-w-0">
+              <h2 class="text-xl font-bold truncate leading-tight">
+                {{ t('userSkin.libraryTitle') }}
+              </h2>
+              <div class="text-xs opacity-60 mt-0.5 truncate">
+                {{ t('userSkin.librarySubtitle') }}
+              </div>
             </div>
           </div>
 
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 flex-shrink-0">
             <v-btn
               color="primary"
               size="default"
-              class="font-medium"
+              rounded="xl"
+              class="font-semibold px-4"
               @click="openAddEditor"
             >
               <v-icon start size="18">add</v-icon>
@@ -348,20 +382,38 @@
         </div>
 
         <!-- Filter and Search Row -->
-        <div class="flex items-center justify-between gap-3 mb-4">
-          <v-text-field
-            v-model="searchQuery"
-            :placeholder="t('shared.search')"
-            prepend-inner-icon="search"
-            variant="outlined"
-            density="compact"
-            hide-details
-            clearable
-            class="max-w-[280px]"
-          />
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div class="flex items-center gap-2.5 flex-1 min-w-[220px]">
+            <v-text-field
+              v-model="searchQuery"
+              :placeholder="t('shared.search')"
+              prepend-inner-icon="search"
+              variant="outlined"
+              density="compact"
+              hide-details
+              clearable
+              class="max-w-[240px] closet-search-field"
+            />
 
-          <div class="text-xs opacity-60 font-medium px-2 py-1 rounded-md bg-[rgba(var(--v-theme-on-surface),0.05)]">
-            {{ customSkins.length }} {{ t('userSkin.savedCount') }}
+            <div class="closet-filter-pills flex items-center gap-1 p-1 rounded-xl border">
+              <button
+                v-for="tab of modelFilterTabs"
+                :key="tab.id"
+                type="button"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer"
+                :class="modelFilter === tab.id
+                  ? 'bg-primary text-white shadow-sm'
+                  : 'opacity-70 hover:opacity-100 hover:bg-white/[0.06]'"
+                @click="modelFilter = tab.id"
+              >
+                {{ tab.label }}
+              </button>
+            </div>
+          </div>
+
+          <div class="closet-count-pill text-xs font-semibold px-3 py-1.5 rounded-xl border flex items-center gap-1.5">
+            <v-icon size="14" color="primary">checkroom</v-icon>
+            <span>{{ customSkins.length }} {{ t('userSkin.savedCount') }}</span>
           </div>
         </div>
 
@@ -369,7 +421,7 @@
         <div class="flex-1 overflow-y-auto pr-1">
           <div
             v-if="filteredSkins.length > 0"
-            class="grid grid-cols-4 gap-3"
+            class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 animate-stagger-in pb-2"
           >
             <UserSkinCard
               v-for="item in filteredSkins"
@@ -387,11 +439,25 @@
           <!-- Empty State -->
           <div
             v-else
-            class="w-full h-full flex flex-col items-center justify-center text-center opacity-50 py-16"
+            class="w-full h-full flex flex-col items-center justify-center text-center py-14 px-6"
           >
-            <v-icon size="56" class="mb-3">face</v-icon>
-            <div class="text-base font-semibold">{{ t('userSkin.noSkinsFound') }}</div>
-            <div class="text-xs opacity-60 mt-1 max-w-[280px]">{{ t('userSkin.tryAddingOne') }}</div>
+            <div class="w-16 h-16 rounded-2xl bg-sky-500/12 border border-sky-400/25 flex items-center justify-center mb-3">
+              <v-icon size="36" color="primary">face</v-icon>
+            </div>
+            <div class="text-base font-bold opacity-85">{{ t('userSkin.noSkinsFound') }}</div>
+            <div class="text-xs opacity-55 mt-1 max-w-[290px]">{{ t('userSkin.tryAddingOne') }}</div>
+            <v-btn
+              v-if="customSkins.length === 0"
+              color="primary"
+              variant="tonal"
+              rounded="xl"
+              size="small"
+              class="mt-4 font-semibold"
+              @click="openAddEditor"
+            >
+              <v-icon start size="16">add</v-icon>
+              {{ t('userSkin.newSkin') }}
+            </v-btn>
           </div>
         </div>
         </template>
@@ -401,6 +467,7 @@
 </template>
 
 <script lang="ts" setup>
+import SkinStanceSelector from '@/components/SkinStanceSelector.vue'
 import SkinView from '@/components/SkinView.vue'
 import UserSkinCard from '@/components/UserSkinCard.vue'
 import { getDropFilePaths } from '@/composables/dropHandler'
@@ -423,7 +490,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-const { selectedAnimation, activeAnimationOption, options: animationOptions } = useSkinAnimation()
+const { activeAnimationOption } = useSkinAnimation()
 const { notify } = useNotifier()
 const toLocaleError = useLocaleError()
 const { customSkins, allSkins, equippedSkinIds, refresh, addSkin, removeSkin, updateSkin, setEquippedSkin, fetchSkinFromUsername } = useUserSkinLibrary()
@@ -434,6 +501,18 @@ const skinModel = inject(UserSkinModel)
 const canUploadSkin = computed(() => skinModel?.canUploadSkin.value ?? false)
 
 const searchQuery = ref('')
+const modelFilter = ref<'all' | 'classic' | 'slim'>('all')
+const previewMotion = ref<'idle' | 'walking' | 'running'>('idle')
+const previewPoses = [
+  { id: 'idle' as const, icon: 'accessibility', label: 'Idle' },
+  { id: 'walking' as const, icon: 'directions_walk', label: 'Walk' },
+  { id: 'running' as const, icon: 'directions_run', label: 'Run' },
+]
+const modelFilterTabs = computed(() => [
+  { id: 'all' as const, label: t('userSkin.all') },
+  { id: 'classic' as const, label: t('userSkin.classic') },
+  { id: 'slim' as const, label: t('userSkin.slim') },
+])
 const selectedSkin = ref<SkinLibraryItem | null>(null)
 const isEditorOpen = ref(false)
 const editingSkin = ref<SkinLibraryItem | null>(null)
@@ -482,9 +561,13 @@ const activeProfileSlim = computed(() => {
 })
 
 const filteredSkins = computed(() => {
-  if (!searchQuery.value) return allSkins.value
-  const q = searchQuery.value.toLowerCase()
-  return allSkins.value.filter(s => s.name.toLowerCase().includes(q))
+  const q = searchQuery.value.trim().toLowerCase()
+  return allSkins.value.filter((s) => {
+    if (modelFilter.value === 'classic' && s.slim) return false
+    if (modelFilter.value === 'slim' && !s.slim) return false
+    if (q && !s.name.toLowerCase().includes(q)) return false
+    return true
+  })
 })
 
 const currentEquippedSkinId = computed(() => {
@@ -775,12 +858,123 @@ function onEquipItem(item: SkinLibraryItem) {
 
 <style scoped>
 .skin-library-dialog {
-  background: rgba(var(--v-theme-surface), 0.95);
-  backdrop-filter: blur(20px);
+  background: rgba(var(--v-theme-surface), 0.9);
+  border-color: rgba(56, 189, 248, 0.28) !important;
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.65), 0 0 36px rgba(56, 189, 248, 0.16);
+}
+
+.closet-preview-pane {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.42) 0%, rgba(15, 23, 42, 0.25) 100%);
+  border-color: rgba(56, 189, 248, 0.16) !important;
+}
+
+.closet-preview-aurora {
+  position: absolute;
+  top: -30px;
+  left: -15%;
+  right: -15%;
+  height: 320px;
+  background: radial-gradient(
+    circle at 50% 45%,
+    color-mix(in srgb, var(--closet-stance-accent, #38bdf8) 22%, transparent) 0%,
+    rgba(56, 189, 248, 0.08) 48%,
+    transparent 74%
+  );
+  filter: blur(28px);
+  transition: background 0.45s ease;
+}
+
+.closet-preview-chip {
+  background: rgba(var(--v-theme-surface), 0.55);
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+  backdrop-filter: blur(8px);
+}
+
+.closet-3d-stage {
+  background: radial-gradient(
+    circle at 50% 56%,
+    color-mix(in srgb, var(--closet-stance-accent, #38bdf8) 14%, rgba(15, 23, 42, 0.28)) 0%,
+    rgba(15, 23, 42, 0.18) 70%,
+    transparent 100%
+  );
+  border: 1px solid rgba(56, 189, 248, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.closet-stage-halo {
+  position: absolute;
+  top: 48%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 210px;
+  height: 210px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--closet-stance-accent, #38bdf8) 28%, transparent) 0%,
+    transparent 70%
+  );
+  filter: blur(24px);
+  transition: background 0.45s ease;
+}
+
+.closet-stage-pedestal {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 140px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--closet-stance-accent, #38bdf8) 40%, transparent) 0%,
+    rgba(56, 189, 248, 0.1) 58%,
+    transparent 80%
+  );
+  border: 1px solid color-mix(in srgb, var(--closet-stance-accent, #38bdf8) 48%, rgba(255, 255, 255, 0.22));
+  box-shadow: 0 0 20px color-mix(in srgb, var(--closet-stance-accent, #38bdf8) 34%, transparent);
+}
+
+.closet-motion-toggle {
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(125, 211, 252, 0.24);
+  backdrop-filter: blur(10px);
+}
+
+.closet-selected-meta {
+  background: rgba(var(--v-theme-on-surface), 0.04);
+  border-color: rgba(56, 189, 248, 0.18) !important;
+}
+
+.equip-cta-btn--equipped.v-btn--disabled {
+  opacity: 0.85 !important;
+  color: #34d399 !important;
+}
+
+.closet-gallery-pane {
+  background: rgba(var(--v-theme-surface), 0.55);
+}
+
+.closet-header-emblem {
+  background: linear-gradient(135deg, rgba(var(--v-theme-primary), 0.24), rgba(56, 189, 248, 0.12));
+  border: 1px solid rgba(var(--v-theme-primary), 0.35);
+  box-shadow: 0 4px 16px rgba(56, 189, 248, 0.18);
+}
+
+.closet-filter-pills {
+  background: rgba(var(--v-theme-on-surface), 0.04);
+  border-color: rgba(var(--v-theme-on-surface), 0.1) !important;
+}
+
+.closet-count-pill {
+  background: rgba(var(--v-theme-primary), 0.1);
+  border-color: rgba(var(--v-theme-primary), 0.25) !important;
 }
 
 .file-drop-zone {
-  background: rgba(var(--v-theme-surface), 0.5);
+  background: rgba(var(--v-theme-surface), 0.55);
 }
 
 .authority-select {

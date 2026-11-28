@@ -10,6 +10,18 @@
     <div class="relative inline-flex items-center gap-4">
       <!-- Frost Launch Button Container -->
       <div class="relative group">
+        <!-- Expanding Frost Shockwave Burst on Launch Click -->
+        <span
+          v-if="isRippling"
+          class="frost-launch-shockwave"
+          aria-hidden="true"
+          @animationend="isRippling = false"
+        />
+        <span
+          v-if="loading"
+          class="frost-launch-charging-ring"
+          aria-hidden="true"
+        />
 
         <!-- Floating Snow Sparkles & Particles Drifting Upwards -->
         <div class="snow-particles-emitter" aria-hidden="true">
@@ -129,6 +141,7 @@
           @mouseenter="onHoverEnter"
           @mouseleave="onHoverLeave"
         >
+          <span class="frost-btn-shimmer" aria-hidden="true" />
           <span
             v-if="isGamepadActive"
             class="gp-btn__key gp-btn__key--primary mr-2"
@@ -254,6 +267,7 @@
                 @mouseenter="onHoverEnter"
                 @mouseleave="onHoverLeave"
               >
+                <span class="frost-btn-shimmer" aria-hidden="true" />
                 <v-icon
                   size="30"
                   color="white"
@@ -281,6 +295,7 @@ import { vRovingTabindex } from '@/directives/rovingTabindex'
 import { kInstance } from '@/composables/instance'
 import { useHasMinecraftLicense } from '@/composables/minecraftLicense'
 import { useGamepad } from '@/composables/gamepad'
+import { playLaunchClickSound } from '@/util/uiAudio'
 import { isBedrockInstance } from '@xmcl/instance'
 
 defineProps<{ compact?: boolean; top?: boolean }>()
@@ -299,6 +314,8 @@ const shouldHideLaunchButton = computed(() => isBedrock.value && !hasMinecraftLi
 
 const isShown = ref(false)
 const isSpinning = ref(false)
+const isRippling = ref(false)
+let rippleFallbackTimer: ReturnType<typeof setTimeout> | undefined
 
 function onHoverEnter() {
   emit('mouseenter')
@@ -308,8 +325,21 @@ function onHoverLeave() {
 }
 function onPlayClick() {
   isSpinning.value = true
+  isRippling.value = false
+  requestAnimationFrame(() => {
+    isRippling.value = true
+  })
+  if (rippleFallbackTimer) clearTimeout(rippleFallbackTimer)
+  rippleFallbackTimer = setTimeout(() => {
+    isRippling.value = false
+  }, 850)
+  playLaunchClickSound()
   onClick()
 }
+
+onUnmounted(() => {
+  if (rippleFallbackTimer) clearTimeout(rippleFallbackTimer)
+})
 </script>
 
 <style scoped>
@@ -325,7 +355,37 @@ function onPlayClick() {
   position: relative;
   cursor: pointer;
   outline: none;
-  overflow: visible;
+  overflow: hidden;
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1), background 0.25s ease;
+}
+
+/* Liquid light sweep animation */
+.frost-btn-shimmer {
+  position: absolute;
+  top: 0;
+  left: -130%;
+  width: 75%;
+  height: 100%;
+  background: linear-gradient(75deg, transparent 0%, rgba(255, 255, 255, 0.05) 20%, rgba(255, 255, 255, 0.48) 50%, rgba(255, 255, 255, 0.05) 80%, transparent 100%);
+  transform: skewX(-20deg);
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.frost-btn:hover .frost-btn-shimmer {
+  opacity: 1;
+  animation: frost-btn-liquid-sweep 1.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+@keyframes frost-btn-liquid-sweep {
+  0% {
+    left: -130%;
+  }
+  65%, 100% {
+    left: 170%;
+  }
 }
 
 /* Glossy Ice Sheen Overlay across upper half */
@@ -345,19 +405,21 @@ function onPlayClick() {
 .frost-btn:hover {
   background: linear-gradient(180deg, #a5f3fc 0%, #38bdf8 30%, #0284c7 75%, #0284c7 100%);
   box-shadow:
-    0 0 45px rgba(56, 189, 248, 0.95),
-    0 10px 28px rgba(0, 0, 0, 0.5),
+    0 0 52px rgba(56, 189, 248, 1),
+    0 0 26px rgba(186, 230, 253, 0.75),
+    0 12px 32px rgba(0, 0, 0, 0.52),
     inset 0 2px 6px rgba(255, 255, 255, 1),
     inset 0 -3px 8px rgba(3, 105, 161, 0.95);
-  transform: translateY(-2px) scale(1.02);
+  transform: translateY(-3px) scale(1.035);
 }
 
 .frost-btn:active {
-  transform: translateY(1px) scale(0.98);
+  transform: translateY(2px) scale(0.965);
   box-shadow:
-    0 0 20px rgba(56, 189, 248, 0.6),
-    0 4px 10px rgba(0, 0, 0, 0.35),
-    inset 0 2px 4px rgba(0, 0, 0, 0.3);
+    0 0 22px rgba(56, 189, 248, 0.7),
+    0 4px 12px rgba(0, 0, 0, 0.4),
+    inset 0 2px 5px rgba(0, 0, 0, 0.35);
+  transition: transform 0.1s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .frost-btn--launch {
@@ -637,14 +699,22 @@ function onPlayClick() {
 /* Icons */
 .frost-play-icon {
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
-  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
   z-index: 3;
+}
+
+.frost-btn:hover .frost-play-icon:not(.spin) {
+  transform: scale(1.15) translateX(2px);
 }
 
 .frost-settings-icon {
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
-  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
   z-index: 3;
+}
+
+.frost-btn:hover .frost-settings-icon:not(.is-active) {
+  transform: rotate(45deg) scale(1.12);
 }
 
 .frost-settings-icon.is-active {
@@ -664,6 +734,63 @@ function onPlayClick() {
   }
   to {
     transform: rotate(360deg) scale(1);
+  }
+}
+
+.frost-launch-shockwave {
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  border: 2px solid rgba(186, 230, 253, 0.92);
+  box-shadow:
+    0 0 22px rgba(56, 189, 248, 0.85),
+    inset 0 0 14px rgba(255, 255, 255, 0.55);
+  pointer-events: none;
+  z-index: 1;
+  animation: frostLaunchShockwave 0.68s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes frostLaunchShockwave {
+  0% {
+    transform: scale(0.96);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(1.26, 1.52);
+    opacity: 0;
+  }
+}
+
+.frost-launch-charging-ring {
+  position: absolute;
+  inset: -5px;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(125, 211, 252, 0.55);
+  pointer-events: none;
+  z-index: 1;
+  animation: frostChargingPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes frostChargingPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scale(1.06, 1.12);
+    opacity: 0.9;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frost-launch-shockwave,
+  .frost-launch-charging-ring,
+  .frost-btn--launch,
+  .frost-btn-shimmer,
+  .snow-flake,
+  .snow-glint,
+  .snow-reflection-beam {
+    animation: none !important;
   }
 }
 </style>

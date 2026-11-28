@@ -270,15 +270,17 @@ onMounted(() => {
 
 .java-memory__bar {
   position: relative;
-  height: 8px;
-  border-radius: 4px;
-  background: rgba(var(--v-theme-on-surface), 0.06);
+  height: 10px;
+  border-radius: 9999px;
+  background: rgba(var(--v-theme-on-surface), 0.08);
   overflow: hidden;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4);
 }
 .java-memory__bar-used {
   position: absolute;
   inset: 0 auto 0 0;
-  background: rgba(var(--v-theme-on-surface), 0.18);
+  background: rgba(var(--v-theme-on-surface), 0.22);
+  transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .java-memory__bar-range {
   position: absolute;
@@ -286,10 +288,26 @@ onMounted(() => {
   bottom: 0;
   background: linear-gradient(
     to right,
-    rgb(var(--v-theme-warning)),
-    rgb(var(--v-theme-primary))
+    #38bdf8,
+    #0284c7 60%,
+    #a855f7 100%
   );
-  border-radius: 4px;
+  border-radius: 9999px;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.6);
+  transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1), left 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+}
+.java-memory__bar-range::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.35) 50%, transparent 100%);
+  background-size: 200% 100%;
+  animation: ramShimmer 2.2s linear infinite;
+}
+@keyframes ramShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
 }
 .java-memory__row {
   display: grid;

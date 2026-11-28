@@ -64,6 +64,10 @@ function smoothstep(min: number, max: number, value: number) {
 class WaveAndPointAnimation extends PlayerAnimation {
   isHovered: boolean = false
   isLoading: boolean = false
+  targetHeadYaw: number = 0
+  targetHeadPitch: number = 0
+  currentHeadYaw: number = 0
+  currentHeadPitch: number = 0
 
   protected animate(player: PlayerObject): void {
     const cycle = 7.0
@@ -76,6 +80,10 @@ class WaveAndPointAnimation extends PlayerAnimation {
     player.skin.head.position.set(0, 0, 0)
     player.skin.rightLeg.position.set(-1.9, -12, -0.1)
     player.skin.leftLeg.position.set(1.9, -12, -0.1)
+
+    // Smooth lerp towards cursor look direction
+    this.currentHeadYaw = lerp(this.currentHeadYaw, this.targetHeadYaw, 0.08)
+    this.currentHeadPitch = lerp(this.currentHeadPitch, this.targetHeadPitch, 0.08)
 
     // When Minecraft is launching: energetic cheering jump!
     if (this.isLoading) {
@@ -150,9 +158,14 @@ class WaveAndPointAnimation extends PlayerAnimation {
     player.skin.leftArm.rotation.y = lerp(waveLeftArmY, pointLeftArmY, pointWeight)
     player.skin.leftArm.rotation.z = lerp(waveLeftArmZ, pointLeftArmZ, pointWeight)
 
-    player.skin.head.rotation.x = lerp(waveHeadX, pointHeadX, pointWeight)
-    player.skin.head.rotation.y = lerp(waveHeadY, pointHeadY, pointWeight)
-    player.skin.head.rotation.z = lerp(waveHeadZ, pointHeadZ, pointWeight)
+    const baseHeadX = lerp(waveHeadX, pointHeadX, pointWeight)
+    const baseHeadY = lerp(waveHeadY, pointHeadY, pointWeight)
+    const baseHeadZ = lerp(waveHeadZ, pointHeadZ, pointWeight)
+
+    // Blend animation head tilt with real-time cursor following
+    player.skin.head.rotation.x = baseHeadX + this.currentHeadPitch
+    player.skin.head.rotation.y = baseHeadY + this.currentHeadYaw
+    player.skin.head.rotation.z = baseHeadZ - (this.currentHeadYaw * 0.12)
 
     // Move whole player entity for gentle breathing / bounce without tearing
     player.position.y = lerp(waveBounceY, pointBounceY, pointWeight)
@@ -228,9 +241,32 @@ watch(() => props.loading, (loading) => {
   }
 })
 
+function onWindowMouseMove(e: MouseEvent) {
+  if (!canvasRef.value || !customAnim) return
+  const rect = canvasRef.value.getBoundingClientRect()
+  const charCenterX = rect.left + rect.width / 2
+  const charCenterY = rect.top + rect.height * 0.35
+
+  const dx = (e.clientX - charCenterX) / Math.max(1, window.innerWidth * 0.45)
+  const dy = (e.clientY - charCenterY) / Math.max(1, window.innerHeight * 0.45)
+
+  customAnim.targetHeadYaw = Math.max(-0.45, Math.min(0.45, dx * 0.5))
+  customAnim.targetHeadPitch = Math.max(-0.35, Math.min(0.35, dy * 0.35))
+}
+
+function onWindowMouseLeave() {
+  if (customAnim) {
+    customAnim.targetHeadYaw = 0
+    customAnim.targetHeadPitch = 0
+  }
+}
+
 onMounted(() => {
   if (!canvasRef.value) return
   isDisposed = false
+
+  window.addEventListener('mousemove', onWindowMouseMove, { passive: true })
+  document.addEventListener('mouseleave', onWindowMouseLeave)
 
   viewer = new SkinViewer({
     canvas: canvasRef.value,
@@ -265,6 +301,8 @@ onMounted(() => {
 
 onUnmounted(() => {
   isDisposed = true
+  window.removeEventListener('mousemove', onWindowMouseMove)
+  document.removeEventListener('mouseleave', onWindowMouseLeave)
   if (viewer) {
     viewer.dispose()
     viewer = undefined

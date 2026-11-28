@@ -10,8 +10,8 @@
   >
     <v-card
       data-testid="sidebar-account-menu"
-      class="sidebar-account-menu rounded-2xl border border-white/10 bg-surface/95 backdrop-blur-xl shadow-2xl overflow-hidden"
-      :min-width="260"
+      class="sidebar-account-menu rounded-2xl border border-sky-400/20 bg-surface/92 backdrop-blur-xl shadow-2xl overflow-hidden"
+      :min-width="272"
       :max-width="320"
       elevation="8"
     >

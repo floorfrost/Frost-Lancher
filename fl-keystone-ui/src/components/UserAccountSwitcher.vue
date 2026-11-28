@@ -12,7 +12,8 @@
       <template #activator="{ props: menuProps }">
         <div
           v-bind="hasUsers ? menuProps : {}"
-          class="user-account-switcher__identity surface-card-row flex items-center gap-3 rounded-2xl px-3 py-2.5"
+          v-glass-glow
+          class="user-account-switcher__identity surface-card-row relative overflow-hidden flex items-center gap-3 rounded-2xl px-3 py-2.5"
           data-testid="me-user-switcher"
           role="button"
           tabindex="0"
@@ -23,16 +24,28 @@
           @keydown.enter.prevent="onIdentityActivate"
           @keydown.space.prevent="onIdentityActivate"
         >
-          <div class="relative flex-shrink-0 group/avatar">
-            <PlayerAvatar
-              class="overflow-hidden rounded-full"
-              :src="gameProfile?.textures?.SKIN?.url"
-              :dimension="avatarDimension"
+          <span class="glass-spotlight-fx" aria-hidden="true" />
+          <div class="relative z-10 flex-shrink-0 group/avatar">
+            <div
+              class="switcher-avatar-ring p-0.5 rounded-full"
+              :class="currentUserExpired ? 'switcher-avatar-ring--expired' : 'switcher-avatar-ring--ok'"
+            >
+              <PlayerAvatar
+                class="overflow-hidden rounded-full block"
+                :src="gameProfile?.textures?.SKIN?.url"
+                :dimension="avatarDimension"
+              />
+            </div>
+            <span
+              v-if="hasUsers"
+              class="avatar-status-dot"
+              :class="currentUserExpired ? 'bg-red-500 shadow-[0_0_8px_#ef4444]' : 'bg-emerald-400 shadow-[0_0_8px_#34d399]'"
+              aria-hidden="true"
             />
             <button
               v-if="showRefresh && hasUsers"
               type="button"
-              class="user-account-switcher__avatar-refresh absolute inset-0 rounded-full bg-black/50 flex items-center justify-center opacity-0 group-hover/avatar:opacity-100 transition-opacity cursor-pointer"
+              class="user-account-switcher__avatar-refresh absolute inset-0 rounded-full bg-black/55 flex items-center justify-center opacity-0 group-hover/avatar:opacity-100 transition-opacity cursor-pointer"
               :aria-label="t('shared.refresh')"
               :disabled="refreshingUser"
               @click.stop="onRefreshUser"
@@ -40,13 +53,20 @@
               <v-icon size="18" color="white" aria-hidden="true" :class="{ 'animate-spin': refreshingUser }">refresh</v-icon>
             </button>
           </div>
-          <div class="flex flex-col flex-grow min-w-0">
-            <span class="font-bold truncate" :class="comfortable ? 'text-base' : 'text-sm'">
+          <div class="relative z-10 flex flex-col flex-grow min-w-0">
+            <span class="font-bold truncate tracking-tight" :class="comfortable ? 'text-base' : 'text-sm'">
               {{ gameProfile?.name || t('login.login') }}
             </span>
-            <span class="truncate" :class="[comfortable ? 'text-sm' : 'text-xs', currentUserExpired ? 'text-error' : 'opacity-60']">
-              {{ currentUserExpired ? t('user.tokenExpired') : authorityLabel }}
-            </span>
+            <div class="flex items-center gap-1.5 mt-0.5 min-w-0">
+              <span
+                class="inline-flex items-center gap-1 px-1.5 py-px rounded-md text-[10px] font-semibold truncate"
+                :class="currentUserExpired
+                  ? 'bg-red-500/15 text-error border border-red-400/25'
+                  : 'bg-sky-500/15 text-sky-300 border border-sky-400/25'"
+              >
+                {{ currentUserExpired ? t('user.tokenExpired') : authorityLabel }}
+              </span>
+            </div>
           </div>
           <v-btn
             v-if="showInlineDelete && hasUsers"
@@ -55,7 +75,7 @@
             variant="text"
             size="small"
             color="error"
-            class="flex-shrink-0"
+            class="relative z-10 flex-shrink-0 opacity-70 hover:opacity-100"
             :aria-label="t('userAccount.removeTitle')"
             :title="t('userAccount.removeTitle')"
             :loading="removingUser"
@@ -63,50 +83,52 @@
           >
             <v-icon size="18" aria-hidden="true">delete</v-icon>
           </v-btn>
-          <v-icon size="18" class="flex-shrink-0 opacity-60" aria-hidden="true">
+          <v-icon size="18" class="relative z-10 flex-shrink-0 opacity-65" aria-hidden="true">
             {{ hasUsers ? (userMenuOpen ? 'expand_less' : 'expand_more') : 'login' }}
           </v-icon>
         </div>
       </template>
 
-      <v-card class="overflow-hidden account-switcher-menu">
-        <v-list density="compact" class="py-1" bg-color="transparent" role="menu" :aria-label="t('userAccount.add')">
+      <v-card class="overflow-hidden account-switcher-menu rounded-2xl border border-sky-400/20 shadow-2xl">
+        <v-list density="compact" class="py-1.5 animate-stagger-in" bg-color="transparent" role="menu" :aria-label="t('userAccount.add')">
           <v-list-item
             v-for="entry of accountEntries"
             :key="entry.key"
             data-testid="account-item"
-            :class="{ 'bg-primary/10': entry.isCurrent }"
-            class="rounded-lg mx-1 my-0.5"
+            :class="entry.isCurrent
+              ? 'bg-primary/15 border border-primary/35 shadow-[0_0_16px_rgba(56,189,248,0.16)]'
+              : 'hover:bg-white/[0.06] border border-transparent'"
+            class="rounded-xl mx-1.5 my-0.5 transition-all"
             :aria-current="entry.isCurrent ? 'true' : undefined"
             @click="onSwitchAccount(entry)"
           >
             <template #prepend>
               <PlayerAvatar
-                class="overflow-hidden rounded-full mr-3"
+                class="overflow-hidden rounded-full mr-3 ring-1 ring-white/15"
                 :src="entry.profile?.textures?.SKIN?.url ?? ''"
                 :dimension="32"
               />
             </template>
-            <v-list-item-title class="text-sm font-medium">
+            <v-list-item-title class="text-sm font-semibold">
               {{ entry.profile?.name || entry.user.username }}
             </v-list-item-title>
-            <v-list-item-subtitle class="text-xs" :class="isUserExpired(entry.user) ? 'text-error' : ''">
+            <v-list-item-subtitle class="text-xs" :class="isUserExpired(entry.user) ? 'text-error' : 'opacity-70'">
               {{ isUserExpired(entry.user) ? t('user.tokenExpired') : getExpiryLabel(entry.user) }}
             </v-list-item-subtitle>
             <template #append>
-              <v-icon v-if="entry.isCurrent" size="16" color="primary" aria-hidden="true">check</v-icon>
+              <v-icon v-if="entry.isCurrent" size="16" color="primary" aria-hidden="true">check_circle</v-icon>
             </template>
           </v-list-item>
         </v-list>
-        <v-divider />
-        <div class="px-2 py-2">
+        <v-divider class="border-white/10" />
+        <div class="p-2 bg-white/[0.02]">
           <v-btn
             block
             data-testid="accounts-add"
             variant="tonal"
             color="primary"
             size="small"
-            class="rounded-lg"
+            class="rounded-xl font-semibold"
             @click="openAddAccountDialog"
           >
             <v-icon start size="16" aria-hidden="true">person_add</v-icon>
@@ -133,6 +155,7 @@ import SimpleDialog from '@/components/SimpleDialog.vue'
 import { useService } from '@/composables'
 import { kUserContext } from '@/composables/user'
 import { useUserMenuControl } from '@/composables/userMenu'
+import { vGlassGlow } from '@/directives/glassGlow'
 import { injection } from '@/util/inject'
 import { AUTHORITY_DEV, AUTHORITY_MICROSOFT, AUTHORITY_MOJANG, UserServiceKey } from '@xmcl/runtime-api'
 import type { GameProfileAndTexture, UserProfile } from '@xmcl/runtime-api'
@@ -294,8 +317,34 @@ function openAddAccountDialog() {
 }
 
 .account-switcher-menu {
-  background: rgba(var(--v-theme-surface), 0.95);
-  backdrop-filter: blur(20px);
+  background: rgba(var(--v-theme-surface), 0.92);
+  backdrop-filter: blur(22px) saturate(180%);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.5), 0 0 24px rgba(56, 189, 248, 0.14);
+}
+
+.switcher-avatar-ring {
+  transition: box-shadow 0.25s ease;
+}
+
+.switcher-avatar-ring--ok {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.85), rgba(52, 211, 153, 0.75));
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+}
+
+.switcher-avatar-ring--expired {
+  background: linear-gradient(135deg, rgba(248, 113, 113, 0.85), rgba(251, 146, 60, 0.75));
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.35);
+}
+
+.avatar-status-dot {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  border: 2px solid rgb(var(--v-theme-surface));
+  pointer-events: none;
 }
 
 .user-account-switcher__avatar-refresh {

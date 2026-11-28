@@ -208,7 +208,7 @@
             v-roving-tabindex
             role="group"
             :aria-labelledby="latestMinecraftHeadingId"
-            class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+            class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 animate-stagger-in"
           >
             <StoreExploreCardModern
               v-for="item in recentMinecraftItems"
@@ -258,7 +258,31 @@
             </div>
           </div>
           <div
-            v-if="items.length === 0"
+            v-if="isSearching && items.length === 0"
+            class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6 pb-20 animate-stagger-in"
+            aria-busy="true"
+          >
+            <div
+              v-for="n in 10"
+              :key="`skeleton-${n}`"
+              class="frost-skeleton-shimmer rounded-2xl overflow-hidden flex flex-col h-72"
+            >
+              <div class="aspect-[16/9] bg-white/5" />
+              <div class="p-4 flex flex-col gap-3 flex-1">
+                <div class="flex items-center gap-3">
+                  <div class="w-12 h-12 rounded-xl bg-white/10 shrink-0" />
+                  <div class="flex-1 flex flex-col gap-2">
+                    <div class="h-4 w-3/4 rounded bg-white/10" />
+                    <div class="h-3 w-1/2 rounded bg-white/5" />
+                  </div>
+                </div>
+                <div class="h-3 w-full rounded bg-white/5 mt-1" />
+                <div class="h-3 w-4/5 rounded bg-white/5" />
+              </div>
+            </div>
+          </div>
+          <div
+            v-else-if="items.length === 0"
             class="flex flex-col justify-center items-center h-96 text-center opacity-50"
           >
             <v-icon size="96" color="grey">mood_bad</v-icon>
@@ -270,7 +294,7 @@
             v-roving-tabindex
             role="group"
             :aria-labelledby="discoverHeadingId"
-            class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6 pb-20"
+            class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6 pb-20 animate-stagger-in"
           >
             <StoreExploreCardModern
               v-for="mod in items"

@@ -34,6 +34,11 @@
         class="absolute z-0 h-full w-full"
         :style="{ filter: `blur(${blur}px)` }"
       />
+      <Aurora
+        v-else-if="backgroundType === BackgroundType.AURORA"
+        class="absolute z-0 h-full w-full"
+        :style="{ filter: `blur(${blur}px)` }"
+      />
       <img
         v-else-if="backgroundImage?.type === 'image' && backgroundType === BackgroundType.IMAGE"
         :key="backgroundImage.url"
@@ -61,6 +66,7 @@
 <script lang="ts" setup>
 import defaultBgVideo from '@/assets/bg1.mp4'
 import bgPoster from '@/assets/bg_fallback.jpg'
+import Aurora from '@/components/Aurora.vue'
 import Halo from '@/components/Halo.vue'
 import Particles from '@/components/Particles.vue'
 import { injection } from '@/util/inject'
@@ -81,7 +87,12 @@ const effectiveVideo = computed(() => {
   if (backgroundImage.value?.type === 'image' && backgroundType.value === BackgroundType.IMAGE) {
     return ''
   }
-  if (backgroundType.value === BackgroundType.PARTICLE) {
+  if (
+    backgroundType.value === BackgroundType.PARTICLE ||
+    backgroundType.value === BackgroundType.HALO ||
+    backgroundType.value === BackgroundType.AURORA ||
+    backgroundType.value === BackgroundType.NONE
+  ) {
     return ''
   }
   if (backgroundType.value === BackgroundType.VIDEO && backgroundImage.value?.type === 'video' && backgroundImage.value.url) {

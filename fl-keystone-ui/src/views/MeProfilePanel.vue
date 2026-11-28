@@ -1,60 +1,111 @@
 <template>
-  <div class="me-profile-panel workspace-side-panel flex flex-col h-full overflow-hidden select-none">
-    <UserAccountSwitcher class="profile-header px-3 pt-3 pb-2 flex-shrink-0" show-inline-delete />
+  <div
+    class="me-profile-panel workspace-side-panel relative flex flex-col h-full overflow-y-auto invisible-scroll select-none"
+    :style="{ '--profile-stance-accent': activeAnimationOption.accentHex }"
+  >
+    <!-- Ambient Frost/Stance Backdrop Glow -->
+    <div class="profile-panel-aurora pointer-events-none" aria-hidden="true" />
 
-    <!-- Skin & Cape Card -->
-    <div class="skin-cape-card surface-panel mx-3 mt-1 mb-2 flex-shrink-0 overflow-hidden">
-      <!-- 3D Model with edit controls -->
-      <div
-        class="flex items-center justify-center py-3 cursor-default"
-      >
-        <UserSkin
-          :user="userProfile"
-          :profile="gameProfile"
-          :inspect="false"
-          :hide-controls="true"
-        />
+    <UserAccountSwitcher class="profile-header relative z-10 px-3 pt-3 pb-2 flex-shrink-0" show-inline-delete />
+
+    <!-- Hero Skin Showcase & Closet Card -->
+    <div
+      v-glass-glow="{ tilt: 2 }"
+      class="skin-cape-card surface-panel glass-glow-panel relative z-10 mx-3 mt-1 mb-2 flex-shrink-0 overflow-hidden"
+    >
+      <span class="glass-spotlight-fx" aria-hidden="true" />
+
+      <!-- 3D Model Showcase Stage -->
+      <div class="skin-showcase-stage relative flex flex-col items-center justify-center pt-2 pb-1 px-3 cursor-default">
+        <div class="skin-stage-glow pointer-events-none" aria-hidden="true" />
+
+        <!-- Top Stage Meta Badges -->
+        <div class="w-full flex items-center justify-between px-1 relative z-10">
+          <span class="stage-stance-pill inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold">
+            <v-icon size="11" :style="{ color: activeAnimationOption.accentHex }">{{ activeAnimationOption.icon }}</v-icon>
+            <span class="truncate max-w-[130px]">{{ activeAnimationOption.shortName }}</span>
+          </span>
+          <span
+            class="px-1.5 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider border"
+            :class="skinModel.slim.value
+              ? 'bg-purple-500/15 text-purple-300 border-purple-400/25'
+              : 'bg-sky-500/15 text-sky-300 border-sky-400/25'"
+          >
+            {{ skinModel.slim.value ? t('userSkin.slim') : t('userSkin.classic') }}
+          </span>
+        </div>
+
+        <div class="relative z-10 flex items-center justify-center">
+          <UserSkin
+            :user="userProfile"
+            :profile="gameProfile"
+            :inspect="false"
+            :hide-controls="true"
+            :height="184"
+          />
+          <div class="skin-stage-pedestal pointer-events-none" aria-hidden="true" />
+        </div>
       </div>
 
-      <!-- Skin Library Button -->
-      <div v-if="canUploadSkin" class="skin-row border-t px-3 py-2"
-        style="border-color: rgba(var(--v-theme-on-surface), 0.06);"
+      <!-- Skin Closet Action Row -->
+      <div
+        v-if="canUploadSkin"
+        class="skin-row relative z-10 border-t px-3 py-2.5"
+        style="border-color: rgba(var(--v-theme-on-surface), 0.08);"
       >
-        <v-btn
-          variant="tonal"
-          size="small"
-          block
-          color="primary"
-          class="rounded-lg font-medium text-xs tracking-normal"
+        <button
+          v-glass-glow
+          type="button"
+          data-testid="open-local-closet-btn"
+          class="closet-cta-btn relative w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer overflow-hidden"
           @click="isSkinLibraryOpen = true"
         >
-          <v-icon start size="16">accessibility</v-icon>
-          {{ t('userSkin.libraryTitle') }}
-        </v-btn>
+          <span class="glass-spotlight-fx" aria-hidden="true" />
+          <span class="relative z-10 flex items-center gap-2 min-w-0">
+            <span class="closet-cta-icon w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0">
+              <v-icon size="15" color="primary">accessibility</v-icon>
+            </span>
+            <span class="truncate">{{ t('userSkin.libraryTitle') }}</span>
+          </span>
+          <span class="relative z-10 flex items-center gap-1 flex-shrink-0">
+            <span
+              v-if="customSkins.length > 0"
+              class="closet-count-chip px-1.5 py-0.5 rounded-md text-[10px] font-bold"
+            >
+              {{ customSkins.length }}
+            </span>
+            <v-icon size="16" class="closet-cta-chevron opacity-70 transition-transform">chevron_right</v-icon>
+          </span>
+        </button>
       </div>
 
       <!-- Cape row -->
-      <div v-if="capes.length > 0" class="cape-row border-t px-3 py-2.5"
-        style="border-color: rgba(var(--v-theme-on-surface), 0.06);"
+      <div
+        v-if="capes.length > 0"
+        class="cape-row relative z-10 border-t px-3 py-2.5"
+        style="border-color: rgba(var(--v-theme-on-surface), 0.08);"
       >
-        <div class="text-[10px] font-semibold uppercase tracking-widest opacity-50 mb-1.5">
-          {{ t('userCape.changeTitle') }}
+        <div class="text-[10px] font-semibold uppercase tracking-widest opacity-60 mb-2 flex items-center justify-between gap-2">
+          <span>{{ t('userCape.changeTitle') }}</span>
+          <span class="text-primary text-[10px] font-semibold truncate max-w-[115px] normal-case tracking-normal">
+            {{ activeCapeLabel }}
+          </span>
         </div>
         <div
           ref="capeScroller"
           v-roving-tabindex
           role="radiogroup"
           :aria-label="t('userCape.changeTitle')"
-          class="cape-scroll flex gap-1.5 overflow-x-auto"
+          class="cape-scroll flex gap-2 overflow-x-auto pb-0.5"
           @wheel.prevent="onCapeWheel"
         >
           <!-- No cape -->
           <div
             v-shared-tooltip.top="() => t('userCape.noCape')"
-            class="cape-thumb flex-shrink-0 cursor-pointer rounded-lg border transition-all flex items-center justify-center hover:scale-110 hover:-translate-y-0.5"
+            class="cape-thumb flex-shrink-0 cursor-pointer rounded-xl border transition-all flex items-center justify-center"
             :class="!skinModel.cape.value
-              ? 'border-primary bg-primary/15 shadow-sm shadow-primary/20'
-              : 'border-transparent hover:border-[rgba(var(--v-theme-on-surface),0.15)] hover:bg-[rgba(var(--v-theme-on-surface),0.05)]'"
+              ? 'cape-thumb--active border-primary bg-primary/15'
+              : 'border-white/10 bg-white/[0.03] hover:border-sky-400/50 hover:bg-white/[0.08]'"
             role="radio"
             tabindex="0"
             :aria-checked="!skinModel.cape.value"
@@ -63,8 +114,8 @@
             @keydown.enter.prevent="selectCape(undefined)"
             @keydown.space.prevent="selectCape(undefined)"
           >
-            <div class="w-full h-full border border-dashed border-current rounded opacity-30 flex items-center justify-center">
-              <v-icon size="12" aria-hidden="true">block</v-icon>
+            <div class="w-full h-full border border-dashed border-current rounded-lg opacity-35 flex items-center justify-center">
+              <v-icon size="13" aria-hidden="true">block</v-icon>
             </div>
           </div>
           <!-- Capes -->
@@ -72,10 +123,10 @@
             v-for="c of capes"
             :key="c.id"
             v-shared-tooltip.top="() => c.alias || c.id"
-            class="cape-thumb flex-shrink-0 cursor-pointer rounded-lg border transition-all overflow-hidden hover:scale-110 hover:-translate-y-0.5"
+            class="cape-thumb flex-shrink-0 cursor-pointer rounded-xl border transition-all overflow-hidden"
             :class="skinModel.cape.value === c.url
-              ? 'border-primary bg-primary/15 shadow-sm shadow-primary/20'
-              : 'border-transparent hover:border-[rgba(var(--v-theme-on-surface),0.15)] hover:bg-[rgba(var(--v-theme-on-surface),0.05)]'"
+              ? 'cape-thumb--active border-primary bg-primary/15'
+              : 'border-white/10 bg-white/[0.03] hover:border-sky-400/50 hover:bg-white/[0.08]'"
             role="radio"
             tabindex="0"
             :aria-checked="skinModel.cape.value === c.url"
@@ -93,35 +144,14 @@
 
       <!-- Animation selection row -->
       <div
-        class="animation-row border-t px-3 py-2.5"
-        style="border-color: rgba(var(--v-theme-on-surface), 0.06);"
+        class="animation-row relative z-10 border-t px-3 py-2.5"
+        style="border-color: rgba(var(--v-theme-on-surface), 0.08);"
       >
-        <div class="text-[10px] font-semibold uppercase tracking-widest opacity-50 mb-1.5 flex items-center justify-between">
-          <span>{{ t('userSkin.stageAnimation', 'Stage Animation') }}</span>
-          <span class="text-primary text-[10px] font-semibold truncate max-w-[150px] text-right">
-            {{ activeAnimationOption.name }}
-          </span>
-        </div>
-        <div class="flex gap-1.5">
-          <button
-            v-for="opt of animationOptions"
-            :key="opt.id"
-            type="button"
-            class="flex-1 py-1.5 px-2 rounded-lg border text-xs font-medium flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-            :class="selectedAnimation === opt.id
-              ? 'border-primary bg-primary/15 text-primary shadow-sm shadow-primary/20 font-semibold'
-              : 'border-[rgba(var(--v-theme-on-surface),0.1)] hover:border-[rgba(var(--v-theme-on-surface),0.25)] hover:bg-[rgba(var(--v-theme-on-surface),0.05)] opacity-80'"
-            :title="opt.name"
-            @click="selectedAnimation = opt.id"
-          >
-            <v-icon size="14" :color="selectedAnimation === opt.id ? 'primary' : undefined">{{ opt.icon }}</v-icon>
-            <span class="truncate">{{ opt.shortName }}</span>
-          </button>
-        </div>
+        <SkinStanceSelector />
       </div>
     </div>
     <div
-      class="friends-section flex-shrink-0 px-3 py-3 flex-grow flex flex-col"
+      class="friends-section flex-shrink-0 px-3 pt-1.5 pb-2.5 flex-grow flex flex-col"
       role="region"
       :aria-label="t('minecraftFriends.friends')"
     >
@@ -182,7 +212,7 @@
             <div
               v-bind="props"
               data-testid="minecraft-friends-menu-activator"
-              class="surface-card-row friends-menu-activator flex items-center justify-between rounded-xl px-3 py-4.5"
+              class="surface-card-row friends-menu-activator flex items-center justify-between rounded-xl px-3 py-3"
               :class="{ 'opacity-50 pointer-events-none': preferences?.friendsEnabled === false }"
               role="button"
               :tabindex="preferences?.friendsEnabled === false ? -1 : 0"
@@ -326,6 +356,7 @@
 import MinecraftFriendRow from '@/components/MinecraftFriendRow.vue'
 import PlayerCape from '@/components/PlayerCape.vue'
 import SkinView from '@/components/SkinView.vue'
+import SkinStanceSelector from '@/components/SkinStanceSelector.vue'
 import UserAccountSwitcher from '@/components/UserAccountSwitcher.vue'
 import UserSkin from '@/components/UserSkin.vue'
 import UserSkinLibraryDialog from '@/components/UserSkinLibraryDialog.vue'
@@ -335,6 +366,8 @@ import { kMinecraftFriends } from '@/composables/minecraftFriends'
 import { kUserContext } from '@/composables/user'
 import { UserSkinModel, UserSkinRenderPaused, useUserSkin } from '@/composables/userSkin'
 import { useSkinAnimation } from '@/composables/userSkinAnimation'
+import { useUserSkinLibrary } from '@/composables/userSkinLibrary'
+import { vGlassGlow } from '@/directives/glassGlow'
 import { vRovingTabindex } from '@/directives/rovingTabindex'
 import { vSharedTooltip } from '@/directives/sharedTooltip'
 import { injection } from '@/util/inject'
@@ -358,7 +391,8 @@ const {
 
 const paused = inject(UserSkinRenderPaused, ref(false))
 
-const { selectedAnimation, activeAnimationOption, options: animationOptions } = useSkinAnimation()
+const { activeAnimationOption } = useSkinAnimation()
+const { customSkins } = useUserSkinLibrary()
 
 const skinModel = useUserSkin(
   computed(() => userProfile.value.id),
@@ -390,6 +424,12 @@ watch(isSkinLibraryOpen, (open) => {
 })
 
 const capes = computed(() => gameProfile.value?.capes ?? [])
+const activeCapeLabel = computed(() => {
+  const url = skinModel.cape.value
+  if (!url) return t('userCape.noCape')
+  const match = capes.value.find((c) => c.url === url)
+  return match?.alias || match?.id || t('userCape.noCape')
+})
 const capeScroller = ref<HTMLElement | null>(null)
 
 function selectCape(url: string | undefined) {
@@ -429,21 +469,149 @@ async function onRemoveFriend(f: MinecraftFriend) {
 
 <style scoped>
 .me-profile-panel {
-  --workspace-side-panel-width: 280px;
+  --workspace-side-panel-width: 304px;
+}
+
+.profile-panel-aurora {
+  position: absolute;
+  top: -40px;
+  left: -20%;
+  right: -20%;
+  height: 360px;
+  background: radial-gradient(
+    ellipse at 50% 35%,
+    color-mix(in srgb, var(--profile-stance-accent, #38bdf8) 18%, transparent) 0%,
+    rgba(56, 189, 248, 0.06) 45%,
+    transparent 75%
+  );
+  filter: blur(28px);
+  z-index: 0;
+  transition: background 0.5s ease;
+}
+
+.glass-glow-panel {
+  transform: perspective(900px) rotateX(var(--glass-tilt-x, 0deg)) rotateY(var(--glass-tilt-y, 0deg));
+}
+
+.skin-showcase-stage {
+  background: radial-gradient(
+    circle at 50% 58%,
+    color-mix(in srgb, var(--profile-stance-accent, #38bdf8) 16%, transparent) 0%,
+    rgba(15, 23, 42, 0.25) 68%,
+    transparent 100%
+  );
+}
+
+.skin-stage-glow {
+  position: absolute;
+  top: 48%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--profile-stance-accent, #38bdf8) 30%, transparent) 0%,
+    transparent 70%
+  );
+  filter: blur(22px);
+  transition: background 0.45s ease;
+}
+
+.skin-stage-pedestal {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 108px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--profile-stance-accent, #38bdf8) 38%, transparent) 0%,
+    rgba(125, 211, 252, 0.1) 58%,
+    transparent 80%
+  );
+  border: 1px solid color-mix(in srgb, var(--profile-stance-accent, #38bdf8) 45%, rgba(255, 255, 255, 0.2));
+  box-shadow: 0 0 18px color-mix(in srgb, var(--profile-stance-accent, #38bdf8) 32%, transparent);
+}
+
+.stage-stance-pill {
+  background: rgba(var(--v-theme-surface), 0.65);
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+  backdrop-filter: blur(8px);
+}
+
+.closet-cta-btn {
+  background: linear-gradient(
+    135deg,
+    rgba(var(--v-theme-primary), 0.22) 0%,
+    rgba(56, 189, 248, 0.12) 100%
+  );
+  border: 1px solid rgba(var(--v-theme-primary), 0.38);
+  color: inherit;
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.closet-cta-btn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(var(--v-theme-primary), 0.85);
+  background: linear-gradient(
+    135deg,
+    rgba(var(--v-theme-primary), 0.34) 0%,
+    rgba(56, 189, 248, 0.2) 100%
+  );
+  box-shadow: 0 6px 20px rgba(56, 189, 248, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.closet-cta-btn:hover .closet-cta-chevron {
+  transform: translateX(2px);
+}
+
+.closet-cta-icon {
+  background: rgba(var(--v-theme-primary), 0.16);
+  border: 1px solid rgba(var(--v-theme-primary), 0.28);
+}
+
+.closet-count-chip {
+  background: rgba(var(--v-theme-primary), 0.22);
+  color: rgb(var(--v-theme-primary));
+  border: 1px solid rgba(var(--v-theme-primary), 0.35);
 }
 
 .skin-thumb,
 .cape-thumb {
-  width: 36px;
-  height: 52px;
+  width: 38px;
+  height: 54px;
   padding: 3px;
+}
+
+.cape-thumb:hover {
+  transform: translateY(-2px) scale(1.06);
+}
+
+.cape-thumb--active {
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
 .cape-scale-wrapper {
   width: 80px;
   height: 120px;
-  transform: scale(0.375);
+  transform: scale(0.39);
   transform-origin: top left;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-glow-panel,
+  .closet-cta-btn,
+  .closet-cta-chevron,
+  .cape-thumb,
+  .profile-panel-aurora,
+  .skin-stage-glow {
+    transition: none !important;
+    transform: none !important;
+  }
 }
 
 .skin-scroll,

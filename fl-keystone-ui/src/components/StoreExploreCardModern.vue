@@ -1,6 +1,7 @@
 <template>
   <div
     ref="el"
+    v-glass-glow="{ tilt: 2.2 }"
     data-testid="store-project-card"
     class="explore-card surface-card-clickable group relative overflow-hidden flex flex-col h-full"
     role="button"
@@ -10,6 +11,7 @@
     @keydown.enter.prevent="$emit('click')"
     @keydown.space.prevent="$emit('click')"
   >
+    <span class="glass-spotlight-fx" aria-hidden="true" />
     <!-- Image Area -->
     <div class="explore-card__media aspect-[16/9] relative overflow-hidden">
       <transition name="fade-transition" mode="out-in">
@@ -105,6 +107,7 @@
 </template>
 
 <script setup lang="ts">
+import { vGlassGlow } from '@/directives/glassGlow'
 import { vSharedTooltip } from '@/directives/sharedTooltip'
 import { useElementHover, useInterval } from '@vueuse/core'
 
@@ -197,6 +200,10 @@ export interface ExploreProjectModern {
    keep the component-specific media/CTA/avatar polish here. */
 .explore-card {
   z-index: 1;
+}
+
+.explore-card:hover {
+  transform: perspective(900px) rotateX(var(--glass-tilt-x, 0deg)) rotateY(var(--glass-tilt-y, 0deg)) translateY(-5px) scale(1.014) !important;
 }
 
 .explore-card__media {

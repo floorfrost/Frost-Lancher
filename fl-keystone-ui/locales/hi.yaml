@@ -1748,6 +1748,7 @@ setting:
   backgroundType: पृष्ठभूमि प्रकार
   backgroundTypeDescription: पृष्ठभूमि पर विशेष प्रभाव दिखाएं (यह प्रदर्शन को प्रभावित कर सकता है)
   backgroundTypes:
+    aurora: ऑरोरा (Aurora)
     halo: हेलो (Halo)
     image: छवि
     none: कोई नहीं

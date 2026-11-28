@@ -182,6 +182,7 @@ import { injection } from '@/util/inject'
 import { ProjectEntry, ProjectFile } from '@/util/search'
 import { getExpectedSize } from '@/util/size'
 import { getSWRV } from '@/util/swrvGet'
+import { playInstallPackSound } from '@/util/uiAudio'
 import { Ref } from 'vue'
 import { Resource } from '@xmcl/resource'
 import TextComponent from './TextComponent'
@@ -387,6 +388,7 @@ const onInstall = async () => {
   try {
     installing.value = true
     await props.install?.(props.item)
+    playInstallPackSound()
   } finally {
     // Delay for the local file to be updated
     setTimeout(() => {
@@ -429,6 +431,21 @@ const onInstall = async () => {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  border-radius: 8px;
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+:deep(.v-list-item) {
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  border-radius: 12px !important;
+  margin: 1px 4px !important;
+}
+:deep(.v-list-item:hover) {
+  background: rgba(56, 189, 248, 0.08) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25), 0 0 12px rgba(56, 189, 248, 0.15) !important;
+  transform: translateX(3px);
+}
+:deep(.v-list-item:hover) .market-item__icon {
+  transform: scale(1.08);
 }
 .market-item__description {
   overflow: hidden;

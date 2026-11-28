@@ -369,6 +369,7 @@ import { vSharedTooltip } from '@/directives/sharedTooltip'
 import { injection } from '@/util/inject'
 import { useMagicKeys } from '@vueuse/core'
 import { ModsSearchSortField } from '@xmcl/curseforge'
+import { playSearchSound, playTabSwitchSound } from '@/util/uiAudio'
 import AppCollectionList from './AppCollectionList.vue'
 import AppLocalCollectionList from './AppLocalCollectionList.vue'
 import CurseforgeCategoryChip from './CurseforgeCategoryChip.vue'
@@ -441,6 +442,7 @@ watch(() => props.mode, (mode) => {
 })
 
 function onTabSelect(v: any) {
+  playTabSwitchSound()
   tab.value = v
   if (v === 0) {
     if (props.mode !== 'remote') emit('update:mode', 'remote')
@@ -552,6 +554,7 @@ watch(localSearchKey, (v) => {
 })
 watch(remoteSearchKey, (v) => {
   if (v) {
+    playSearchSound()
     nextTick(() => {
       onTabSelect(0)
     })

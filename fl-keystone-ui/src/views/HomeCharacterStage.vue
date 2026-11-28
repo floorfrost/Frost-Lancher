@@ -2,9 +2,10 @@
   <div
     ref="wrapperRef"
     class="home-character-stage-wrapper relative flex flex-col items-center justify-center select-none pointer-events-auto"
+    :class="{ 'is-launching': isLaunching }"
     :title="t('userSkin.libraryTitle')"
     @click="onClick"
-    @contextmenu.prevent="onContextMenu"
+    @contextmenu.prevent.stop="onContextMenu"
   >
     <!-- Floating 3D Character Canvas (Contained within stage wrapper) -->
     <div class="character-canvas-box absolute inset-0 pointer-events-none z-10 overflow-visible" aria-hidden="true">
@@ -14,6 +15,8 @@
         :class="{
           'gojo-active-canvas': selectedAnimation === 'gojo',
           'slayer-active-canvas': selectedAnimation === 'slayer',
+          'frost-active-canvas': selectedAnimation === 'frost',
+          'ender-active-canvas': selectedAnimation === 'ender',
         }"
       />
     </div>
@@ -217,6 +220,141 @@
       <div class="fire-spark fs10" />
     </div>
 
+    <!-- Frost Sovereign Glacial Halo, Snowflake Mandala & Nova Field -->
+    <div
+      v-else-if="selectedAnimation === 'frost'"
+      class="frost-stage-aura pointer-events-none absolute inset-0 flex items-center justify-center overflow-visible"
+      aria-hidden="true"
+    >
+      <div class="frost-aura-core" />
+      <div class="frost-nova-ring ring-1" />
+      <div class="frost-nova-ring ring-2" />
+
+      <!-- Rotating Glacial Snowflake Mandala & Frost Ribbons -->
+      <svg class="frost-sigil-svg" viewBox="0 0 520 520" fill="none">
+        <defs>
+          <linearGradient id="frostTendrilGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#0284c7" stop-opacity="0" />
+            <stop offset="35%" stop-color="#7dd3fc" stop-opacity="0.85" />
+            <stop offset="70%" stop-color="#ffffff" stop-opacity="0.95" />
+            <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+          </linearGradient>
+          <filter id="frostGlowFilter" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="3.5" result="blur" />
+            <feComposite in="SourceGraphic" in2="blur" operator="over" />
+          </filter>
+        </defs>
+
+        <!-- Outer Rotating Glacial Rune Ring -->
+        <g class="frost-rune-outer">
+          <circle cx="260" cy="245" r="188" stroke="rgba(125, 211, 252, 0.52)" stroke-width="1.5" stroke-dasharray="14 10 4 10" />
+          <circle cx="260" cy="245" r="170" stroke="rgba(224, 242, 254, 0.38)" stroke-width="1.2" stroke-dasharray="5 14" />
+          <polygon points="260,46 266,57 260,68 254,57" fill="#ffffff" opacity="0.92" filter="url(#frostGlowFilter)" />
+          <polygon points="260,422 266,433 260,444 254,433" fill="#ffffff" opacity="0.92" filter="url(#frostGlowFilter)" />
+          <polygon points="61,245 72,239 83,245 72,251" fill="#bae6fd" opacity="0.9" filter="url(#frostGlowFilter)" />
+          <polygon points="437,245 448,239 459,245 448,251" fill="#bae6fd" opacity="0.9" filter="url(#frostGlowFilter)" />
+        </g>
+
+        <!-- Inner Counter-Rotating 6-Pointed Snowflake Mandala -->
+        <g class="frost-rune-inner">
+          <circle cx="260" cy="245" r="134" stroke="rgba(186, 230, 253, 0.5)" stroke-width="1.4" stroke-dasharray="18 7" />
+          <polygon points="260,104 382,315 138,315" stroke="rgba(224, 242, 254, 0.45)" stroke-width="1.4" fill="none" />
+          <polygon points="260,386 382,175 138,175" stroke="rgba(56, 189, 248, 0.45)" stroke-width="1.4" fill="none" />
+          <line x1="260" y1="96" x2="260" y2="394" stroke="rgba(224, 242, 254, 0.35)" stroke-width="1.2" />
+          <line x1="131" y1="171" x2="389" y2="319" stroke="rgba(224, 242, 254, 0.35)" stroke-width="1.2" />
+          <line x1="389" y1="171" x2="131" y2="319" stroke="rgba(224, 242, 254, 0.35)" stroke-width="1.2" />
+          <polyline points="246,120 260,105 274,120" stroke="rgba(255, 255, 255, 0.55)" stroke-width="1.2" fill="none" />
+          <polyline points="246,370 260,385 274,370" stroke="rgba(255, 255, 255, 0.55)" stroke-width="1.2" fill="none" />
+        </g>
+
+        <!-- Swirling Frost Energy Ribbons -->
+        <path
+          d="M 110,430 C 70,310 105,205 215,150 C 325,95 435,145 430,235 C 425,315 345,385 265,405"
+          stroke="url(#frostTendrilGrad)"
+          stroke-width="3.0"
+          stroke-linecap="round"
+          class="frost-tendril tendril-1"
+          filter="url(#frostGlowFilter)"
+        />
+        <path
+          d="M 405,425 C 455,305 415,185 310,138 C 205,90 110,160 135,255 C 160,345 255,395 340,382"
+          stroke="url(#frostTendrilGrad)"
+          stroke-width="2.6"
+          stroke-linecap="round"
+          class="frost-tendril tendril-2"
+          filter="url(#frostGlowFilter)"
+        />
+      </svg>
+
+      <!-- Floating Crystalline Ice Diamonds -->
+      <div v-for="n in 10" :key="`fs-${n}`" class="frost-spark" :class="`frs${n}`" />
+    </div>
+
+    <!-- Ender Void Astral Rift Field -->
+    <div
+      v-else-if="selectedAnimation === 'ender'"
+      class="ender-stage-aura pointer-events-none absolute inset-0 flex items-center justify-center overflow-visible"
+      aria-hidden="true"
+    >
+      <div class="ender-aura-core" />
+      <div class="ender-rift-ring ring-1" />
+      <div class="ender-rift-ring ring-2" />
+
+      <!-- Rotating End-Portal Arcane Sigil & Tendrils -->
+      <svg class="ender-sigil-svg" viewBox="0 0 520 520" fill="none">
+        <defs>
+          <linearGradient id="enderTendrilGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#6b21a8" stop-opacity="0" />
+            <stop offset="35%" stop-color="#c084fc" stop-opacity="0.85" />
+            <stop offset="70%" stop-color="#67e8f9" stop-opacity="0.9" />
+            <stop offset="100%" stop-color="#e879f9" stop-opacity="0" />
+          </linearGradient>
+          <filter id="enderGlowFilter" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="4" result="blur" />
+            <feComposite in="SourceGraphic" in2="blur" operator="over" />
+          </filter>
+        </defs>
+
+        <!-- Outer Counter-Rotating End Rune Ring -->
+        <g class="ender-rune-outer">
+          <circle cx="260" cy="245" r="188" stroke="rgba(192, 132, 252, 0.34)" stroke-width="1.3" stroke-dasharray="10 14 3 14" />
+          <circle cx="260" cy="245" r="172" stroke="rgba(103, 232, 249, 0.24)" stroke-width="1" stroke-dasharray="4 18" />
+          <polygon points="260,48 265,57 260,66 255,57" fill="#e879f9" opacity="0.78" filter="url(#enderGlowFilter)" />
+          <polygon points="260,424 265,433 260,442 255,433" fill="#e879f9" opacity="0.78" filter="url(#enderGlowFilter)" />
+          <polygon points="63,245 72,240 81,245 72,250" fill="#67e8f9" opacity="0.75" filter="url(#enderGlowFilter)" />
+          <polygon points="439,245 448,240 457,245 448,250" fill="#67e8f9" opacity="0.75" filter="url(#enderGlowFilter)" />
+        </g>
+
+        <!-- Inner Astral Geometry Ring -->
+        <g class="ender-rune-inner">
+          <circle cx="260" cy="245" r="134" stroke="rgba(232, 121, 249, 0.32)" stroke-width="1.2" stroke-dasharray="22 10" />
+          <polygon points="260,104 382,315 138,315" stroke="rgba(192, 132, 252, 0.16)" stroke-width="1" fill="none" />
+          <polygon points="260,386 382,175 138,175" stroke="rgba(103, 232, 249, 0.14)" stroke-width="1" fill="none" />
+        </g>
+
+        <!-- Swirling Void Energy Ribbons -->
+        <path
+          d="M 110,430 C 70,310 105,205 215,150 C 325,95 435,145 430,235 C 425,315 345,385 265,405"
+          stroke="url(#enderTendrilGrad)"
+          stroke-width="3.2"
+          stroke-linecap="round"
+          class="ender-tendril tendril-1"
+          filter="url(#enderGlowFilter)"
+        />
+        <path
+          d="M 405,425 C 455,305 415,185 310,138 C 205,90 110,160 135,255 C 160,345 255,395 340,382"
+          stroke="url(#enderTendrilGrad)"
+          stroke-width="2.8"
+          stroke-linecap="round"
+          class="ender-tendril tendril-2"
+          filter="url(#enderGlowFilter)"
+        />
+      </svg>
+
+      <!-- Floating End-Dimension Spark Motes -->
+      <div v-for="n in 10" :key="`es-${n}`" class="ender-spark" :class="`es${n}`" />
+    </div>
+
     <!-- Realistic Screen-Wide Volumetric Sunlight & God Rays (Additive Blend Mode) -->
     <Teleport to="body">
       <div
@@ -330,6 +468,34 @@
       </div>
     </Teleport>
 
+    <!-- Frost Sovereign Fullscreen Arctic Aurora & Ice Sparkles -->
+    <Teleport to="body">
+      <div
+        v-if="selectedAnimation === 'frost'"
+        class="frost-screen-aura pointer-events-none fixed inset-0 overflow-hidden select-none"
+        aria-hidden="true"
+      >
+        <div class="frost-ambient-vignette" />
+        <div class="frost-top-aurora" />
+        <div class="frost-bottom-mist" />
+        <div v-for="n in 10" :key="`fsm-${n}`" class="screen-frost-mote" :class="`frm${n}`" />
+      </div>
+    </Teleport>
+
+    <!-- Ender Void Fullscreen Dimension Atmosphere -->
+    <Teleport to="body">
+      <div
+        v-if="selectedAnimation === 'ender'"
+        class="ender-screen-void pointer-events-none fixed inset-0 overflow-hidden select-none"
+        aria-hidden="true"
+      >
+        <div class="ender-ambient-vignette" />
+        <div class="ender-top-nebula" />
+        <div class="ender-bottom-rift" />
+        <div v-for="n in 10" :key="`esm-${n}`" class="screen-ender-mote" :class="`em${n}`" />
+      </div>
+    </Teleport>
+
     <!-- GTA 5 Style Circular Animation Switching Wheel (Opened on right click) -->
     <HomeAnimationRadialWheel
       v-model="showRadialWheel"
@@ -340,7 +506,7 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { PlayerAnimation, PlayerObject, SkinViewer } from 'skinview3d'
 import {
@@ -360,6 +526,14 @@ import {
   PointLight,
 } from 'three'
 import { injection } from '@/util/inject'
+import { kLaunchButton } from '@/composables/launchButton'
+import {
+  buildEnderVoidOrb,
+  buildFrostRoyalCrown,
+  buildFrostSovereignCore,
+  disposeThreeObjectResources,
+  Stage3DEffects,
+} from '@/composables/stage3dEffects'
 import { kUserContext } from '@/composables/user'
 import { useUserSkin } from '@/composables/userSkin'
 import { SkinAnimationType, useSkinAnimation } from '@/composables/userSkinAnimation'
@@ -372,12 +546,20 @@ const wrapperRef = ref<HTMLElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const showRadialWheel = ref(false)
 let viewer: SkinViewer | undefined
-let customAnim: (JettFloatingAnimation | GojoFloatingAnimation | SlayerFlameAnimation) | undefined
+let customAnim: PlayerAnimation | undefined
+const stageEffects = new Stage3DEffects()
 let sunLight: DirectionalLight | undefined
 let rimLight: DirectionalLight | undefined
 let swordPointLight: PointLight | undefined
 let fieryRimLight: DirectionalLight | undefined
 let fierySideLight: DirectionalLight | undefined
+let frostRimLight: DirectionalLight | undefined
+let frostAuraLight: PointLight | undefined
+let enderRimLight: DirectionalLight | undefined
+let enderAuraLight: PointLight | undefined
+
+const launchButtonCtx = inject(kLaunchButton, undefined)
+const isLaunching = computed(() => Boolean(launchButtonCtx?.loading.value))
 
 const { selectedAnimation } = useSkinAnimation()
 
@@ -389,6 +571,49 @@ const activeSkinUrl = computed(() => skin.value || steveSkin)
 const activeSlim = computed(() => slim.value)
 const activeCapeUrl = computed(() => cape.value)
 
+let targetHeadYaw = 0
+let targetHeadPitch = 0
+let currentHeadYaw = 0
+let currentHeadPitch = 0
+
+function onWindowMouseMove(e: MouseEvent) {
+  if (!canvasRef.value) return
+  const rect = canvasRef.value.getBoundingClientRect()
+  const charCenterX = rect.left + rect.width / 2
+  const charCenterY = rect.top + rect.height * 0.35
+
+  const dx = (e.clientX - charCenterX) / Math.max(1, window.innerWidth * 0.45)
+  const dy = (e.clientY - charCenterY) / Math.max(1, window.innerHeight * 0.45)
+
+  targetHeadYaw = Math.max(-0.48, Math.min(0.48, dx * 0.55))
+  targetHeadPitch = Math.max(-0.38, Math.min(0.38, dy * 0.4))
+}
+
+function onWindowMouseLeave() {
+  targetHeadYaw = 0
+  targetHeadPitch = 0
+}
+
+function applyTrackedHeadPose(
+  player: PlayerObject,
+  baseX: number,
+  baseY: number,
+  baseZ: number,
+) {
+  currentHeadYaw += (targetHeadYaw - currentHeadYaw) * 0.08
+  currentHeadPitch += (targetHeadPitch - currentHeadPitch) * 0.08
+  player.skin.head.rotation.x = baseX + currentHeadPitch
+  player.skin.head.rotation.y = baseY + currentHeadYaw
+  player.skin.head.rotation.z = baseZ - currentHeadYaw * 0.12
+}
+
+function resetCanonicalBodyAnchors(player: PlayerObject) {
+  player.skin.head.position.set(0, 0, 0)
+  player.skin.body.position.set(0, -6, 0)
+  player.skin.rightLeg.position.set(-1.9, -12, -0.1)
+  player.skin.leftLeg.position.set(1.9, -12, -0.1)
+}
+
 /**
  * Valorant Jett-style Airborne Floating / Levitation Animation
  */
@@ -397,10 +622,10 @@ class JettFloatingAnimation extends PlayerAnimation {
 
   protected animate(player: PlayerObject): void {
     const t = this.progress
-    const speed = this.isHovered ? 2.2 : 1.5
+    const speed = isLaunching.value ? 2.2 : 1.5
 
     // 1. Fluid vertical anti-gravity float (Valorant Jett levitating in mid-air in center of view)
-    const hoverY = Math.sin(t * speed) * 2.5
+    const hoverY = Math.sin(t * speed) * 2.5 + (isLaunching.value ? 1.5 : 0)
     player.position.y = hoverY
 
     // 2. Aerodynamic lateral drift & body banking into wind currents
@@ -411,10 +636,13 @@ class JettFloatingAnimation extends PlayerAnimation {
     player.rotation.y = 0
     player.rotation.x = -0.04
 
-    // 3. Head tilted slightly down towards viewer, confident airborne poise
-    player.skin.head.rotation.x = -0.08 + Math.sin(t * speed) * 0.02
-    player.skin.head.rotation.y = Math.sin(t * (speed * 0.5)) * 0.07
-    player.skin.head.rotation.z = 0
+    // 3. Head tilted slightly down towards viewer, confident airborne poise + smooth cursor tracking
+    applyTrackedHeadPose(
+      player,
+      -0.08 + Math.sin(t * speed) * 0.02,
+      Math.sin(t * (speed * 0.5)) * 0.07,
+      0,
+    )
 
     // 4. Arms floating naturally in updraft air resistance
     const armBreathe = Math.sin(t * speed) * 0.08
@@ -429,19 +657,8 @@ class JettFloatingAnimation extends PlayerAnimation {
     player.skin.rightLeg.rotation.x = -0.18 - Math.sin(t * speed) * 0.05
     player.skin.rightLeg.rotation.z = 0.09
 
-    // Base body alignment - ensure head and limbs maintain canonical anchor
-    player.skin.head.position.set(0, 0, 0)
-    player.skin.body.position.set(0, -6, 0)
-    player.skin.rightLeg.position.set(-1.9, -12, -0.1)
-    player.skin.leftLeg.position.set(1.9, -12, -0.1)
-
-    // Interactive Hover Wave
-    if (this.isHovered) {
-      const wave = Math.sin(t * 8) * 0.3
-      player.skin.rightArm.rotation.x = -0.25
-      player.skin.rightArm.rotation.z = -2.2 + wave
-      player.skin.head.rotation.y = 0.18
-    }
+    resetCanonicalBodyAnchors(player)
+    stageEffects.update(t, isLaunching.value)
   }
 }
 
@@ -472,10 +689,8 @@ class GojoFloatingAnimation extends PlayerAnimation {
     player.rotation.y = -0.22              // slight diagonal perspective matching the photo
     player.rotation.z = -0.14 + Math.sin(t * (speed * 0.6)) * 0.03 // relaxed lateral tilt
 
-    // 4. Head tilted back gazing directly into the divine golden rays above
-    player.skin.head.rotation.x = -0.32 + Math.sin(t * speed) * 0.02
-    player.skin.head.rotation.y = 0.12
-    player.skin.head.rotation.z = -0.06
+    // 4. Head tilted back gazing directly into the divine golden rays above + cursor tracking
+    applyTrackedHeadPose(player, -0.32 + Math.sin(t * speed) * 0.02, 0.12, -0.06)
 
     // 5. Arms spread outward & dangling peacefully in the sky
     const armDrift = Math.sin(t * speed) * 0.06
@@ -491,18 +706,8 @@ class GojoFloatingAnimation extends PlayerAnimation {
     player.skin.leftLeg.rotation.x = 0.22 - legDrift
     player.skin.leftLeg.rotation.z = -0.08
 
-    // Base body alignment - ensure head and limbs maintain canonical anchor
-    player.skin.head.position.set(0, 0, 0)
-    player.skin.body.position.set(0, -6, 0)
-    player.skin.rightLeg.position.set(-1.9, -12, -0.1)
-    player.skin.leftLeg.position.set(1.9, -12, -0.1)
-
-    // Interactive hover reaction: arms open wider, head tilts slightly deeper in ecstasy
-    if (this.isHovered) {
-      player.skin.rightArm.rotation.z = -0.85 + Math.sin(t * 3) * 0.06
-      player.skin.leftArm.rotation.z = 0.85 - Math.sin(t * 3) * 0.06
-      player.skin.head.rotation.x = -0.42
-    }
+    resetCanonicalBodyAnchors(player)
+    stageEffects.update(t, isLaunching.value)
   }
 }
 
@@ -904,10 +1109,8 @@ class SlayerFlameAnimation extends PlayerAnimation {
     player.rotation.x = 0.12 + breath
     player.rotation.z = -0.02
 
-    // 3. Fierce Head Stare focused forward along the blade
-    player.skin.head.rotation.x = 0.08 + Math.sin(t * speed) * 0.015
-    player.skin.head.rotation.y = 0.35
-    player.skin.head.rotation.z = -0.03
+    // 3. Fierce Head Stare focused forward along the blade + dynamic cursor tracking
+    applyTrackedHeadPose(player, 0.08 + Math.sin(t * speed) * 0.015, 0.35, -0.03)
 
     // 4. Authentic Two-Handed Katana Guard (Chudan-no-Kamae):
     // Right arm holds upper hilt in front of chest/torso
@@ -929,11 +1132,7 @@ class SlayerFlameAnimation extends PlayerAnimation {
     player.skin.leftLeg.rotation.y = 0.12
     player.skin.leftLeg.rotation.z = -0.1
 
-    // Base body alignment
-    player.skin.head.position.set(0, 0, 0)
-    player.skin.body.position.set(0, -6, 0)
-    player.skin.rightLeg.position.set(-1.9, -12, -0.1)
-    player.skin.leftLeg.position.set(1.9, -12, -0.1)
+    resetCanonicalBodyAnchors(player)
 
     // 6. Dynamic Blade Edge & Tip Flame Animation (Licking strictly from sharp points)
     const flameSpeed = t * 12
@@ -961,6 +1160,254 @@ class SlayerFlameAnimation extends PlayerAnimation {
       ember.scale.setScalar(pulse)
       ember.rotation.z = eTime * 0.4
     }
+
+    stageEffects.update(t, isLaunching.value)
+  }
+}
+
+/**
+ * Frost Sovereign Stance — Glacial Monarch wearing a floating 3D Royal Frost Crown
+ * and channeling a faceted Glacial Star Core above their palm.
+ */
+class FrostSovereignAnimation extends PlayerAnimation {
+  crownGroup: Group | null = null
+  crownSpires: Mesh[] = []
+  coreGroup: Group | null = null
+  coreDiamond: Mesh | null = null
+  coreInnerRing: Mesh | null = null
+  coreOuterRing: Mesh | null = null
+  coreSplinters: Mesh[] = []
+  private attachedPlayer: PlayerObject | null = null
+
+  private ensureArtifacts(player: PlayerObject) {
+    if (
+      this.crownGroup &&
+      (this.crownGroup.parent as any) === player.skin.head &&
+      this.coreGroup &&
+      (this.coreGroup.parent as any) === player.skin.rightArm
+    ) {
+      return
+    }
+
+    const head = player.skin.head as any
+    const rightArm = player.skin.rightArm as any
+    const existingCrown = head?.getObjectByName('frostRoyalCrown')
+    if (existingCrown) head.remove(existingCrown)
+    const existingCore = rightArm?.getObjectByName('frostSovereignCore')
+    if (existingCore) rightArm.remove(existingCore)
+
+    const crown = buildFrostRoyalCrown()
+    this.crownGroup = crown.crownGroup
+    this.crownSpires = crown.spires
+    this.crownGroup.position.set(0, 9.8, 0)
+    head?.add(this.crownGroup)
+
+    const core = buildFrostSovereignCore()
+    this.coreGroup = core.coreGroup
+    this.coreDiamond = core.diamond
+    this.coreInnerRing = core.innerRing
+    this.coreOuterRing = core.outerRing
+    this.coreSplinters = core.splinters
+    this.coreGroup.position.set(0.0, -14.2, 3.6)
+    rightArm?.add(this.coreGroup)
+
+    this.attachedPlayer = player
+  }
+
+  public detach() {
+    if (this.attachedPlayer) {
+      const head = this.attachedPlayer.skin.head as any
+      const rightArm = this.attachedPlayer.skin.rightArm as any
+      if (this.crownGroup) {
+        head?.remove(this.crownGroup)
+        disposeThreeObjectResources(this.crownGroup)
+      }
+      if (this.coreGroup) {
+        rightArm?.remove(this.coreGroup)
+        disposeThreeObjectResources(this.coreGroup)
+      }
+    }
+    this.crownGroup = null
+    this.crownSpires = []
+    this.coreGroup = null
+    this.coreDiamond = null
+    this.coreInnerRing = null
+    this.coreOuterRing = null
+    this.coreSplinters = []
+    this.attachedPlayer = null
+  }
+
+  protected animate(player: PlayerObject): void {
+    this.ensureArtifacts(player)
+
+    const t = this.progress
+    const speed = isLaunching.value ? 1.85 : 1.15
+
+    // 1. Regal figure-8 glacial levitation
+    const frostWave = Math.pow(Math.max(0, Math.sin(t * 0.5)), 8)
+    player.position.y = Math.sin(t * speed) * 2.15 + Math.sin(t * speed * 0.5) * 0.45 + (isLaunching.value ? 1.7 : 0)
+    player.position.x = Math.sin(t * (speed * 0.42)) * 0.85
+
+    player.rotation.y = -0.2 + Math.sin(t * 0.42) * 0.09
+    player.rotation.x = -0.09 + Math.sin(t * speed) * 0.025
+    player.rotation.z = Math.sin(t * (speed * 0.5)) * 0.032
+
+    applyTrackedHeadPose(player, -0.04 + Math.sin(t * speed) * 0.02, 0.16, 0)
+
+    // Right arm raised gracefully channeling the Glacial Star Core; left arm swept outward
+    const pulse = Math.sin(t * speed * 1.3) * 0.07
+    player.skin.rightArm.rotation.set(-1.14 + pulse * 0.7, -0.18, -0.3)
+    player.skin.leftArm.rotation.set(0.22 - pulse * 0.6, 0.12, 0.44 + pulse * 0.35)
+
+    // Sovereign mid-air stride
+    player.skin.rightLeg.rotation.set(-0.26 + pulse * 0.45, 0.04, 0.07)
+    player.skin.leftLeg.rotation.set(0.32 - pulse * 0.45, -0.04, -0.09)
+
+    resetCanonicalBodyAnchors(player)
+
+    // Animate floating Royal Frost Crown above head
+    if (this.crownGroup) {
+      this.crownGroup.position.set(0, 9.8 + Math.sin(t * 2.0) * 0.35, 0)
+      this.crownGroup.rotation.y = t * 0.55
+      this.crownGroup.rotation.z = Math.sin(t * 1.1) * 0.045
+      for (let i = 0; i < this.crownSpires.length; i++) {
+        this.crownSpires[i].rotation.y = t * 1.5 + i
+      }
+    }
+
+    // Animate Glacial Star Core above channeling palm
+    if (this.coreGroup && this.coreDiamond && this.coreInnerRing && this.coreOuterRing) {
+      const hover = Math.sin(t * 2.2) * 0.5
+      this.coreGroup.position.set(0.0, -14.2 + hover, 3.6)
+      const scale = 1.08 + frostWave * 0.14 + (isLaunching.value ? 0.1 : 0)
+      this.coreGroup.scale.setScalar(scale)
+
+      this.coreDiamond.rotation.y = t * 1.4
+      this.coreDiamond.rotation.z = Math.sin(t * 0.9) * 0.15
+      this.coreInnerRing.rotation.z = t * 1.9
+      this.coreInnerRing.rotation.y = t * 0.95
+      this.coreOuterRing.rotation.z = -t * 1.35
+      this.coreOuterRing.rotation.x = -Math.PI * 0.32 + Math.sin(t * 0.8) * 0.22
+
+      for (let i = 0; i < this.coreSplinters.length; i++) {
+        const s = this.coreSplinters[i]
+        const a = t * 2.2 + (i * Math.PI * 2) / this.coreSplinters.length
+        s.position.set(Math.cos(a) * 3.7, Math.sin(t * 2.7 + i) * 0.8, Math.sin(a) * 3.7)
+        s.rotation.y = a * 1.5
+        s.rotation.z = Math.sin(t * 2 + i) * 0.3
+      }
+    }
+
+    if (frostAuraLight) {
+      frostAuraLight.intensity = 2.0 + frostWave * 1.4 + Math.sin(t * 2.0) * 0.25
+    }
+
+    stageEffects.update(t, isLaunching.value)
+  }
+}
+
+/**
+ * Ender Void Stance — Zero-gravity astral levitation channeling a glowing Eye of Ender Singularity
+ */
+class EnderVoidAnimation extends PlayerAnimation {
+  orbGroup: Group | null = null
+  orbCore: Mesh | null = null
+  orbInnerRing: Mesh | null = null
+  orbOuterRing: Mesh | null = null
+  orbShards: Mesh[] = []
+  private attachedPlayer: PlayerObject | null = null
+
+  private ensureOrb(player: PlayerObject) {
+    if (this.orbGroup && (this.orbGroup.parent as any) === player.skin.rightArm) {
+      return
+    }
+    const existing = (player.skin.rightArm as any).getObjectByName('enderVoidOrb')
+    if (existing) {
+      ;(player.skin.rightArm as any).remove(existing)
+    }
+    const built = buildEnderVoidOrb()
+    this.orbGroup = built.orbGroup
+    this.orbCore = built.core
+    this.orbInnerRing = built.innerRing
+    this.orbOuterRing = built.outerRing
+    this.orbShards = built.shards
+    this.attachedPlayer = player
+
+    // Float cleanly just below/ahead of the raised channeling hand (arm local -Y points down-arm)
+    this.orbGroup.position.set(0.4, -14.2, 2.2)
+    ;(player.skin.rightArm as any).add(this.orbGroup)
+  }
+
+  public detach() {
+    if (this.attachedPlayer && this.orbGroup) {
+      ;(this.attachedPlayer.skin.rightArm as any).remove(this.orbGroup)
+      disposeThreeObjectResources(this.orbGroup)
+      this.orbGroup = null
+      this.orbCore = null
+      this.orbInnerRing = null
+      this.orbOuterRing = null
+      this.orbShards = []
+      this.attachedPlayer = null
+    }
+  }
+
+  protected animate(player: PlayerObject): void {
+    this.ensureOrb(player)
+
+    const t = this.progress
+    const speed = isLaunching.value ? 1.9 : 1.18
+
+    // 1. Majestic figure-8 weightless levitation
+    const phaseWave = Math.pow(Math.max(0, Math.sin(t * 0.55)), 8)
+    player.position.y = Math.sin(t * speed) * 2.4 + Math.sin(t * speed * 0.5) * 0.6 + (isLaunching.value ? 1.8 : 0)
+    player.position.x = Math.sin(t * (speed * 0.5)) * 1.15
+
+    // 2. Weightless sovereign body tilt
+    player.rotation.y = 0.24 + Math.sin(t * 0.45) * 0.12
+    player.rotation.x = -0.14 + Math.sin(t * speed) * 0.03
+    player.rotation.z = Math.cos(t * 0.6) * 0.045
+
+    // 3. Calm gaze + cursor tracking
+    applyTrackedHeadPose(player, -0.04 + Math.sin(t * speed) * 0.02, -0.16, 0)
+
+    // 4. Right arm raised forward channeling the Eye of Ender Orb; left arm poised gracefully out
+    const floatBreath = Math.sin(t * speed) * 0.07
+    player.skin.rightArm.rotation.set(-1.18 + floatBreath * 0.7, -0.18, -0.32)
+    player.skin.leftArm.rotation.set(0.18 - floatBreath * 0.8, 0.14, 0.54 + floatBreath * 0.4)
+
+    // 5. Staggered mid-air mage stride
+    player.skin.rightLeg.rotation.set(-0.34 + floatBreath * 0.5, 0.05, 0.08)
+    player.skin.leftLeg.rotation.set(0.32 - floatBreath * 0.5, -0.05, -0.09)
+
+    resetCanonicalBodyAnchors(player)
+
+    // 6. Animate Eye of Ender Singularity Orb & Orbiting Micro-Shards
+    if (this.orbGroup && this.orbCore && this.orbInnerRing && this.orbOuterRing) {
+      const orbHover = Math.sin(t * 2.4) * 0.55
+      this.orbGroup.position.set(0.4, -14.2 + orbHover, 2.3)
+      const orbScale = 1.0 + phaseWave * 0.14 + (isLaunching.value ? 0.1 : 0)
+      this.orbGroup.scale.setScalar(orbScale)
+
+      this.orbCore.rotation.y = -Math.PI * 0.5 + Math.sin(t * 0.9) * 0.32
+      this.orbInnerRing.rotation.z = t * 2.2
+      this.orbInnerRing.rotation.y = t * 1.1
+      this.orbOuterRing.rotation.z = -t * 1.6
+      this.orbOuterRing.rotation.x = -Math.PI * 0.3 + Math.sin(t * 0.9) * 0.25
+
+      for (let i = 0; i < this.orbShards.length; i++) {
+        const s = this.orbShards[i]
+        const a = t * 2.6 + (i * Math.PI * 2) / this.orbShards.length
+        s.position.set(Math.cos(a) * 3.6, Math.sin(t * 3 + i) * 0.85, Math.sin(a) * 3.6)
+        s.rotation.y = a * 2
+        s.rotation.x = t * 1.8
+      }
+    }
+
+    if (enderAuraLight) {
+      enderAuraLight.intensity = 2.2 + phaseWave * 1.6 + Math.sin(t * 2.4) * 0.3
+    }
+
+    stageEffects.update(t, isLaunching.value)
   }
 }
 
@@ -1000,13 +1447,23 @@ function updateCameraFraming() {
   viewer.camera.lookAt(0, targetY, 0)
 }
 
+function hideAllStanceLights() {
+  if (sunLight) sunLight.visible = false
+  if (rimLight) rimLight.visible = false
+  if (swordPointLight) swordPointLight.visible = false
+  if (fieryRimLight) fieryRimLight.visible = false
+  if (fierySideLight) fierySideLight.visible = false
+  if (frostRimLight) frostRimLight.visible = false
+  if (frostAuraLight) frostAuraLight.visible = false
+  if (enderRimLight) enderRimLight.visible = false
+  if (enderAuraLight) enderAuraLight.visible = false
+}
+
 function updateLighting() {
   if (!viewer) return
-  if (selectedAnimation.value === 'gojo') {
-    if (swordPointLight) swordPointLight.visible = false
-    if (fieryRimLight) fieryRimLight.visible = false
-    if (fierySideLight) fierySideLight.visible = false
+  hideAllStanceLights()
 
+  if (selectedAnimation.value === 'gojo') {
     if (!sunLight) {
       // Main overhead warm sunlight
       sunLight = new DirectionalLight(0xfff7d6, 3.2)
@@ -1025,10 +1482,6 @@ function updateLighting() {
     viewer.globalLight.color.setHex(0xfffaed)
     viewer.globalLight.intensity = 2.4
   } else if (selectedAnimation.value === 'slayer') {
-    if (sunLight) sunLight.visible = false
-    if (rimLight) rimLight.visible = false
-    if (fierySideLight) fierySideLight.visible = false
-
     // KEEP SKIN COLOR 100% NATURAL: Pure clean white ambient light
     viewer.globalLight.color.setHex(0xffffff)
     viewer.globalLight.intensity = 3.0
@@ -1047,37 +1500,83 @@ function updateLighting() {
     }
     swordPointLight.visible = true
     fieryRimLight.visible = true
-  } else {
-    if (sunLight) sunLight.visible = false
-    if (rimLight) rimLight.visible = false
-    if (swordPointLight) swordPointLight.visible = false
-    if (fieryRimLight) fieryRimLight.visible = false
-    if (fierySideLight) fierySideLight.visible = false
+  } else if (selectedAnimation.value === 'frost') {
+    viewer.globalLight.color.setHex(0xf0f9ff)
+    viewer.globalLight.intensity = 2.75
 
+    if (!frostRimLight) {
+      frostRimLight = new DirectionalLight(0x38bdf8, 2.4)
+      frostRimLight.position.set(0, 35, -45)
+      ;(viewer.scene as any).add(frostRimLight)
+    }
+    if (!frostAuraLight) {
+      frostAuraLight = new PointLight(0x7dd3fc, 2.0, 42)
+      frostAuraLight.position.set(6, 4, 14)
+      ;(viewer.scene as any).add(frostAuraLight)
+    }
+    frostRimLight.visible = true
+    frostAuraLight.visible = true
+  } else if (selectedAnimation.value === 'ender') {
+    viewer.globalLight.color.setHex(0xfaf5ff)
+    viewer.globalLight.intensity = 2.65
+
+    if (!enderRimLight) {
+      enderRimLight = new DirectionalLight(0xc084fc, 2.5)
+      enderRimLight.position.set(0, 30, -45)
+      ;(viewer.scene as any).add(enderRimLight)
+    }
+    if (!enderAuraLight) {
+      enderAuraLight = new PointLight(0xe879f9, 2.2, 42)
+      enderAuraLight.position.set(-6, 2, 14)
+      ;(viewer.scene as any).add(enderAuraLight)
+    }
+    enderRimLight.visible = true
+    enderAuraLight.visible = true
+  } else {
     viewer.globalLight.color.setHex(0xffffff)
     viewer.globalLight.intensity = 3.0
   }
 }
 
+function detachPlayerArtifacts() {
+  if (
+    customAnim instanceof SlayerFlameAnimation ||
+    customAnim instanceof FrostSovereignAnimation ||
+    customAnim instanceof EnderVoidAnimation
+  ) {
+    customAnim.detach()
+  }
+  const rightArm = viewer?.playerObject?.skin?.rightArm as any
+  if (rightArm) {
+    for (const objName of ['nichirinKatana', 'frostSovereignCore', 'enderVoidOrb']) {
+      const existing = rightArm.getObjectByName(objName)
+      if (existing) rightArm.remove(existing)
+    }
+  }
+  const head = viewer?.playerObject?.skin?.head as any
+  const existingCrown = head?.getObjectByName('frostRoyalCrown')
+  if (existingCrown) head.remove(existingCrown)
+}
+
 function applyAnimation() {
   if (!viewer) return
 
-  if (customAnim instanceof SlayerFlameAnimation) {
-    customAnim.detach()
-  }
-  const existingKatana = (viewer.playerObject?.skin?.rightArm as any)?.getObjectByName('nichirinKatana')
-  if (existingKatana && viewer.playerObject?.skin?.rightArm) {
-    ;(viewer.playerObject.skin.rightArm as any).remove(existingKatana)
-  }
+  detachPlayerArtifacts()
 
-  if (selectedAnimation.value === 'gojo') {
+  const stance = selectedAnimation.value
+  if (stance === 'gojo') {
     customAnim = new GojoFloatingAnimation()
-  } else if (selectedAnimation.value === 'slayer') {
+  } else if (stance === 'slayer') {
     customAnim = new SlayerFlameAnimation()
+  } else if (stance === 'frost') {
+    customAnim = new FrostSovereignAnimation()
+  } else if (stance === 'ender') {
+    customAnim = new EnderVoidAnimation()
   } else {
     customAnim = new JettFloatingAnimation()
   }
   viewer.animation = customAnim
+  stageEffects.attach(viewer.scene, stance)
   updateCameraFraming()
   updateLighting()
 }
@@ -1164,38 +1663,31 @@ watch([activeSkinUrl, activeSlim, activeCapeUrl], async () => {
 onMounted(() => {
   initViewer()
   window.addEventListener('resize', handleResize)
+  window.addEventListener('mousemove', onWindowMouseMove, { passive: true })
+  document.addEventListener('mouseleave', onWindowMouseLeave)
 })
 
 onUnmounted(() => {
   window.removeEventListener('resize', handleResize)
+  window.removeEventListener('mousemove', onWindowMouseMove)
+  document.removeEventListener('mouseleave', onWindowMouseLeave)
   if (viewer) {
-    if (customAnim instanceof SlayerFlameAnimation) {
-      customAnim.detach()
+    stageEffects.detach()
+    detachPlayerArtifacts()
+    for (const light of [sunLight, rimLight, swordPointLight, fieryRimLight, fierySideLight, frostRimLight, frostAuraLight, enderRimLight, enderAuraLight]) {
+      if (light) {
+        ;(viewer.scene as any).remove(light)
+      }
     }
-    const existingKatana = (viewer.playerObject?.skin?.rightArm as any)?.getObjectByName('nichirinKatana')
-    if (existingKatana && viewer.playerObject?.skin?.rightArm) {
-      ;(viewer.playerObject.skin.rightArm as any).remove(existingKatana)
-    }
-    if (sunLight) {
-      ;(viewer.scene as any).remove(sunLight)
-      sunLight = undefined
-    }
-    if (rimLight) {
-      ;(viewer.scene as any).remove(rimLight)
-      rimLight = undefined
-    }
-    if (swordPointLight) {
-      ;(viewer.scene as any).remove(swordPointLight)
-      swordPointLight = undefined
-    }
-    if (fieryRimLight) {
-      ;(viewer.scene as any).remove(fieryRimLight)
-      fieryRimLight = undefined
-    }
-    if (fierySideLight) {
-      ;(viewer.scene as any).remove(fierySideLight)
-      fierySideLight = undefined
-    }
+    sunLight = undefined
+    rimLight = undefined
+    swordPointLight = undefined
+    fieryRimLight = undefined
+    fierySideLight = undefined
+    frostRimLight = undefined
+    frostAuraLight = undefined
+    enderRimLight = undefined
+    enderAuraLight = undefined
     viewer.dispose()
     viewer = undefined
   }
@@ -1209,6 +1701,11 @@ onUnmounted(() => {
   width: 540px;
   height: 520px;
   max-width: 100%;
+  transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.home-character-stage-wrapper.is-launching {
+  transform: translateY(-8px) scale(1.045);
 }
 
 .character-canvas-box {
@@ -1233,6 +1730,18 @@ onUnmounted(() => {
 
 .slayer-active-canvas {
   filter: drop-shadow(0 4px 16px rgba(255, 68, 0, 0.22));
+}
+
+.frost-active-canvas {
+  filter: drop-shadow(0 0 22px rgba(56, 189, 248, 0.42)) drop-shadow(0 6px 24px rgba(14, 165, 233, 0.25));
+}
+
+.ender-active-canvas {
+  filter: drop-shadow(0 0 22px rgba(192, 132, 252, 0.45)) drop-shadow(0 6px 26px rgba(168, 85, 247, 0.28));
+}
+
+.is-launching .character-canvas {
+  filter: drop-shadow(0 0 34px rgba(56, 189, 248, 0.55)) brightness(1.08);
 }
 
 /* Valorant Jett Wind & Air Draft Effects */
@@ -1884,6 +2393,388 @@ onUnmounted(() => {
   100% {
     transform: translateY(-105vh) translateX(-20px) scale(0.2);
     opacity: 0;
+  }
+}
+
+/* Frost Sovereign Glacial Halo & Nova Rings */
+.frost-stage-aura,
+.ender-stage-aura {
+  width: 100%;
+  height: 100%;
+}
+
+.frost-aura-core {
+  position: absolute;
+  top: 47%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 390px;
+  height: 390px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(224, 242, 254, 0.36) 0%,
+    rgba(56, 189, 248, 0.24) 40%,
+    rgba(14, 165, 233, 0.1) 62%,
+    rgba(12, 74, 110, 0.08) 76%,
+    transparent 86%
+  );
+  filter: blur(32px);
+  animation: frostAuraBreathe 3.6s ease-in-out infinite alternate;
+}
+
+.frost-sigil-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.frost-rune-outer {
+  transform-origin: 260px 245px;
+  animation: enderRuneSpin 40s linear infinite;
+}
+
+.frost-rune-inner {
+  transform-origin: 260px 245px;
+  animation: enderRuneSpin 26s linear infinite reverse;
+}
+
+.frost-tendril {
+  stroke-dasharray: 220 180;
+  animation: flameStreamDash 3.6s linear infinite;
+}
+
+.frost-spark {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  transform: rotate(45deg);
+  border-radius: 1px;
+  background: #ffffff;
+  box-shadow: 0 0 10px 2px #38bdf8, 0 0 18px 3px #bae6fd;
+  pointer-events: none;
+  animation: frostSparkDrift 3.8s ease-in-out infinite;
+}
+
+.frs1 { left: 32%; top: 76%; animation-delay: 0.2s; }
+.frs2 { left: 64%; top: 78%; animation-delay: 0.9s; }
+.frs3 { left: 26%; top: 62%; animation-delay: 1.6s; }
+.frs4 { left: 72%; top: 64%; animation-delay: 0.5s; }
+.frs5 { left: 40%; top: 54%; animation-delay: 2.2s; }
+.frs6 { left: 58%; top: 48%; animation-delay: 1.3s; }
+.frs7 { left: 30%; top: 40%; animation-delay: 2.6s; }
+.frs8 { left: 68%; top: 36%; animation-delay: 1.0s; }
+.frs9 { left: 46%; top: 28%; animation-delay: 1.8s; }
+.frs10 { left: 54%; top: 22%; animation-delay: 3.0s; }
+
+@keyframes frostSparkDrift {
+  0% {
+    transform: translateY(-10px) rotate(45deg) scale(0.5);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.95;
+    transform: translateY(16px) rotate(90deg) scale(1.1);
+  }
+  70% {
+    opacity: 0.75;
+    transform: translateY(68px) translateX(-8px) rotate(135deg) scale(0.85);
+  }
+  100% {
+    transform: translateY(112px) translateX(6px) rotate(180deg) scale(0.2);
+    opacity: 0;
+  }
+}
+
+.frost-screen-aura {
+  z-index: 1;
+  mix-blend-mode: screen;
+}
+
+.frost-ambient-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 48%, transparent 38%, rgba(14, 165, 233, 0.1) 74%, rgba(3, 105, 161, 0.2) 100%);
+}
+
+.frost-top-aurora {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 36vh;
+  background: radial-gradient(ellipse at 50% 0%, rgba(125, 211, 252, 0.18) 0%, rgba(224, 242, 254, 0.08) 45%, transparent 100%);
+}
+
+.frost-bottom-mist {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 220px;
+  background: linear-gradient(to top, rgba(56, 189, 248, 0.15) 0%, rgba(186, 230, 253, 0.05) 55%, transparent 100%);
+}
+
+.screen-frost-mote {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 1px;
+  transform: rotate(45deg);
+  background: #e0f2fe;
+  box-shadow: 0 0 10px 2px #38bdf8, 0 0 16px 2px #ffffff;
+  animation: screenFrostFall 7.2s linear infinite;
+}
+
+.frm1 { left: 10%; top: -10px; animation-delay: 0.2s; animation-duration: 6.8s; }
+.frm2 { left: 22%; top: -10px; animation-delay: 1.9s; animation-duration: 7.4s; }
+.frm3 { left: 34%; top: -10px; animation-delay: 0.7s; animation-duration: 6.2s; }
+.frm4 { left: 48%; top: -10px; animation-delay: 3.1s; animation-duration: 7.6s; }
+.frm5 { left: 60%; top: -10px; animation-delay: 1.3s; animation-duration: 6.5s; }
+.frm6 { left: 74%; top: -10px; animation-delay: 2.6s; animation-duration: 7.1s; }
+.frm7 { left: 86%; top: -10px; animation-delay: 0.9s; animation-duration: 6.0s; }
+.frm8 { left: 93%; top: -10px; animation-delay: 3.8s; animation-duration: 7.3s; }
+.frm9 { left: 16%; top: -10px; animation-delay: 4.4s; animation-duration: 6.9s; }
+.frm10 { left: 80%; top: -10px; animation-delay: 2.1s; animation-duration: 6.4s; }
+
+@keyframes screenFrostFall {
+  0% {
+    transform: translateY(0) translateX(0) rotate(45deg) scale(0.5);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.88;
+  }
+  80% {
+    opacity: 0.65;
+    transform: translateY(72vh) translateX(24px) rotate(225deg) scale(1.0);
+  }
+  100% {
+    transform: translateY(105vh) translateX(-16px) rotate(315deg) scale(0.2);
+    opacity: 0;
+  }
+}
+
+@keyframes frostAuraBreathe {
+  0% {
+    transform: translate(-50%, -50%) scale(0.92);
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.12);
+    opacity: 0.95;
+  }
+}
+
+.frost-nova-ring {
+  position: absolute;
+  top: 50%;
+  margin-top: 138px;
+  width: 270px;
+  height: 58px;
+  border: 1.8px solid rgba(125, 211, 252, 0.78);
+  border-radius: 50%;
+  filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.8));
+  animation: updraftRingPulse 3.1s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+/* Ender Void Astral Rift & Arcane Portal Sigil */
+.ender-aura-core {
+  position: absolute;
+  top: 47%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 390px;
+  height: 390px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(232, 121, 249, 0.34) 0%,
+    rgba(168, 85, 247, 0.24) 38%,
+    rgba(103, 232, 249, 0.1) 58%,
+    rgba(59, 7, 100, 0.08) 74%,
+    transparent 86%
+  );
+  filter: blur(32px);
+  animation: frostAuraBreathe 3.2s ease-in-out infinite alternate;
+}
+
+.ender-sigil-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.ender-rune-outer {
+  transform-origin: 260px 245px;
+  animation: enderRuneSpin 36s linear infinite;
+}
+
+.ender-rune-inner {
+  transform-origin: 260px 245px;
+  animation: enderRuneSpin 24s linear infinite reverse;
+}
+
+@keyframes enderRuneSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.ender-tendril {
+  stroke-dasharray: 220 180;
+  animation: flameStreamDash 3.4s linear infinite;
+}
+
+.tendril-2 {
+  stroke-dasharray: 200 170;
+  animation-duration: 3.9s;
+  animation-direction: reverse;
+}
+
+.ender-spark {
+  position: absolute;
+  width: 4.5px;
+  height: 4.5px;
+  border-radius: 1.2px;
+  background: #f5d0fe;
+  box-shadow: 0 0 10px 2px #c084fc, 0 0 18px 3px #67e8f9;
+  pointer-events: none;
+  animation: enderSparkDrift 3.6s ease-in-out infinite;
+}
+
+.es1 { left: 34%; top: 76%; animation-delay: 0.1s; }
+.es2 { left: 62%; top: 80%; animation-delay: 0.8s; }
+.es3 { left: 26%; top: 64%; animation-delay: 1.5s; }
+.es4 { left: 72%; top: 66%; animation-delay: 0.5s; }
+.es5 { left: 42%; top: 56%; animation-delay: 2.1s; }
+.es6 { left: 56%; top: 50%; animation-delay: 1.2s; }
+.es7 { left: 30%; top: 42%; animation-delay: 2.5s; }
+.es8 { left: 68%; top: 38%; animation-delay: 0.9s; }
+.es9 { left: 46%; top: 32%; animation-delay: 1.8s; }
+.es10 { left: 54%; top: 24%; animation-delay: 2.9s; }
+
+@keyframes enderSparkDrift {
+  0% {
+    transform: translateY(8px) rotate(0deg) scale(0.5);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.95;
+    transform: translateY(-22px) rotate(45deg) scale(1.1);
+  }
+  70% {
+    opacity: 0.75;
+    transform: translateY(-76px) translateX(10px) rotate(135deg) scale(0.85);
+  }
+  100% {
+    transform: translateY(-126px) translateX(-8px) rotate(180deg) scale(0.2);
+    opacity: 0;
+  }
+}
+
+.ender-rift-ring {
+  position: absolute;
+  top: 50%;
+  margin-top: 138px;
+  width: 285px;
+  height: 62px;
+  border: 1.8px solid rgba(192, 132, 252, 0.82);
+  border-radius: 50%;
+  filter: drop-shadow(0 0 12px rgba(192, 132, 252, 0.85));
+  animation: updraftRingPulse 2.9s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.frost-nova-ring.ring-2,
+.ender-rift-ring.ring-2 {
+  animation-delay: 1.45s;
+}
+
+/* Fullscreen Ender Void Atmospheric Nebula & Motes */
+.ender-screen-void {
+  z-index: 1;
+  mix-blend-mode: screen;
+}
+
+.ender-ambient-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 48%, transparent 38%, rgba(126, 34, 206, 0.1) 74%, rgba(59, 7, 100, 0.22) 100%);
+}
+
+.ender-top-nebula {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 36vh;
+  background: radial-gradient(ellipse at 50% 0%, rgba(192, 132, 252, 0.16) 0%, rgba(103, 232, 249, 0.06) 45%, transparent 100%);
+}
+
+.ender-bottom-rift {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 220px;
+  background: linear-gradient(to top, rgba(147, 51, 234, 0.16) 0%, rgba(192, 132, 252, 0.05) 55%, transparent 100%);
+}
+
+.screen-ender-mote {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 1px;
+  background: #e879f9;
+  box-shadow: 0 0 10px 2px #a855f7, 0 0 16px 2px #67e8f9;
+  animation: screenEmberRise 6.8s linear infinite;
+}
+
+.em1 { left: 10%; bottom: -10px; animation-delay: 0.2s; animation-duration: 6.4s; }
+.em2 { left: 22%; bottom: -10px; animation-delay: 1.9s; animation-duration: 7.1s; }
+.em3 { left: 34%; bottom: -10px; animation-delay: 0.7s; animation-duration: 5.9s; }
+.em4 { left: 48%; bottom: -10px; animation-delay: 3.1s; animation-duration: 7.4s; }
+.em5 { left: 60%; bottom: -10px; animation-delay: 1.3s; animation-duration: 6.2s; }
+.em6 { left: 74%; bottom: -10px; animation-delay: 2.6s; animation-duration: 6.9s; }
+.em7 { left: 86%; bottom: -10px; animation-delay: 0.9s; animation-duration: 5.7s; }
+.em8 { left: 93%; bottom: -10px; animation-delay: 3.8s; animation-duration: 7.0s; }
+.em9 { left: 16%; bottom: -10px; animation-delay: 4.4s; animation-duration: 6.6s; }
+.em10 { left: 80%; bottom: -10px; animation-delay: 2.1s; animation-duration: 6.1s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .home-character-stage-wrapper,
+  .character-canvas,
+  .updraft-wind-ring,
+  .wind-stream,
+  .air-particle,
+  .divine-aura-glow,
+  .sun-solar-core,
+  .slayer-fire-aura-core,
+  .slayer-fire-shockwave,
+  .flame-stream,
+  .fire-spark,
+  .screen-fire-mote,
+  .frost-aura-core,
+  .frost-nova-ring,
+  .frost-rune-outer,
+  .frost-rune-inner,
+  .frost-tendril,
+  .frost-spark,
+  .screen-frost-mote,
+  .ender-aura-core,
+  .ender-rift-ring,
+  .ender-rune-outer,
+  .ender-rune-inner,
+  .ender-tendril,
+  .ender-spark,
+  .screen-ender-mote {
+    animation: none !important;
+    transition: none !important;
   }
 }
 </style>

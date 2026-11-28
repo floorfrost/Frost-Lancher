@@ -1,6 +1,7 @@
 <template>
   <div
     v-if="!isHorizontal"
+    ref="classicSidebarRef"
     data-testid="app-sidebar"
     role="navigation"
     aria-orientation="vertical"
@@ -8,6 +9,11 @@
     class="sidebar moveable z-10"
     :style="{ 'backdrop-filter': `blur(${blurSidebar}px) saturate(190%)`, '-webkit-backdrop-filter': `blur(${blurSidebar}px) saturate(190%)`, backgroundColor: sideBarColor }"
   >
+    <div
+      class="sidebar-classic__active-indicator"
+      :style="classicIndicatorStyle"
+      aria-hidden="true"
+    />
     <div v-roving-tabindex role="group" class="sidebar__section">
       <button
         v-shared-tooltip.right="() => t('shared.back')"
@@ -279,8 +285,10 @@ import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import { useAgentChatEntry, useAgentChatStatus } from '@/composables/agentChat'
 import { useDragAutoScroll } from '@/composables/dragAutoScroll'
 import { kMultiplayerEntry } from '@/composables/multiplayerEntry'
+import { kInstances } from '@/composables/instances'
 import { kSettingsState } from '@/composables/setting'
 import { useInjectSidebarSettings } from '@/composables/sidebarSettings'
+import { useSlidingIndicator } from '@/composables/slidingIndicator'
 import { kTheme } from '@/composables/theme'
 import { kUserContext } from '@/composables/user'
 import { vRovingTabindex } from '@/directives/rovingTabindex'
@@ -352,10 +360,20 @@ useEventListener(window, 'keydown', (e: KeyboardEvent) => {
 // duration of the drag.)
 const instancesScrollEl = ref<HTMLDivElement | null>(null)
 useDragAutoScroll(instancesScrollEl)
+
+const classicSidebarRef = ref<HTMLElement | null>(null)
+const { selectedInstance, instances } = injection(kInstances)
+const { indicatorStyle: classicIndicatorStyle } = useSlidingIndicator(classicSidebarRef, {
+  selector: '.router-link-active .sidebar-item__content, .sidebar-item--active .sidebar-item__content, .sidebar-instance--active .sidebar-instance__content',
+  padding: 4,
+  scrollContainer: instancesScrollEl,
+  deps: [() => route.fullPath, selectedInstance, () => instances.value.length, isHorizontal],
+})
 </script>
 
 <style scoped>
 .sidebar {
+  position: relative;
   min-width: 80px;
   width: 80px;
   max-height: 100%;
@@ -369,6 +387,33 @@ useDragAutoScroll(instancesScrollEl)
   border-right: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: 4px 0 24px rgba(0, 0, 0, 0.25), inset -1px 0 1px 0 rgba(255, 255, 255, 0.1);
   transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.sidebar > :not(.sidebar-classic__active-indicator) {
+  position: relative;
+  z-index: 1;
+}
+
+.sidebar-classic__active-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 16px;
+  background: radial-gradient(circle at center, rgba(56, 189, 248, 0.22) 0%, rgba(56, 189, 248, 0.06) 100%);
+  box-shadow: 0 0 22px rgba(56, 189, 248, 0.32), inset 0 0 0 1px rgba(125, 211, 252, 0.42);
+  pointer-events: none;
+  z-index: 0;
+  transition:
+    transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1),
+    width 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+    height 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.2s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-classic__active-indicator {
+    transition: opacity 0.15s ease;
+  }
 }
 
 .sidebar:hover {

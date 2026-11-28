@@ -19,8 +19,10 @@
       >
         <template v-if="!javaIssue">
           <div class="mx-10 my-2 flex flex-col items-center justify-center gap-1.5">
-            <div class="text-sm font-bold tracking-wide text-cyan-300 drop-shadow">
-              {{ instance?.name || 'Minecraft' }}
+            <div class="text-sm font-bold tracking-wide text-cyan-300 drop-shadow flex items-center gap-1.5">
+              <span class="text-xs">❄️</span>
+              <span>{{ instance?.name || 'Minecraft' }}</span>
+              <span class="text-xs">❄️</span>
             </div>
             <VTypical
               class="blink text-base font-semibold text-white tracking-wide"
@@ -299,13 +301,18 @@ function onLaunchAnyway() {
 
 <style scoped="true">
 .launch-status-card {
-  background: rgba(15, 23, 42, 0.78) !important;
-  backdrop-filter: blur(32px) saturate(190%) !important;
-  -webkit-backdrop-filter: blur(32px) saturate(190%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  position: relative !important;
+  background: rgba(15, 23, 42, 0.88) !important;
+  backdrop-filter: blur(36px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(36px) saturate(190%) !important;
+  border: 1px solid rgba(56, 189, 248, 0.28) !important;
   border-radius: 24px !important;
-  box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.65), inset 0 1px 1px 0 rgba(255, 255, 255, 0.25) !important;
-  padding: 8px 4px;
+  box-shadow:
+    0 24px 60px -12px rgba(0, 0, 0, 0.75),
+    0 0 36px rgba(56, 189, 248, 0.18),
+    inset 0 1px 1px 0 rgba(56, 189, 248, 0.15) !important;
+  padding: 12px 6px;
+  overflow: hidden !important;
 }
 
 .blink::after {

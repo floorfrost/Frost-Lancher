@@ -1,5 +1,6 @@
 import { useEventListener } from '@vueuse/core'
 import { Ref } from 'vue'
+import { playSearchSound } from '@/util/uiAudio'
 
 export function useTextFieldBehavior(
   searchTextField: Ref<any>,
@@ -14,6 +15,7 @@ export function useTextFieldBehavior(
         e.preventDefault()
         // e.stopPropagation()
         searchTextField.value?.focus()
+        playSearchSound()
       }
       // ctrl+a
       if (searchTextFieldFocused.value && e.ctrlKey && e.code === 'KeyA') {

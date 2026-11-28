@@ -130,5 +130,31 @@ function onDoubleClick(event: MouseEvent) {
   opacity: 0.20;
   background: var(--color-primary);
 }
+
+.sidebar-notch-item.router-link-active::after,
+.sidebar-notch-item--active::after {
+  content: '';
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 14px;
+  height: 3px;
+  border-radius: 9999px;
+  background: var(--color-primary, #38bdf8);
+  box-shadow: 0 0 10px var(--color-primary, #38bdf8);
+  animation: notchActiveDotPop 0.26s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes notchActiveDotPop {
+  0% {
+    width: 0;
+    opacity: 0;
+  }
+  100% {
+    width: 14px;
+    opacity: 1;
+  }
+}
 </style>
 

@@ -684,6 +684,7 @@ const backgroundTypes = computed(() => [
   { value: BackgroundType.IMAGE, text: t('setting.backgroundTypes.image') },
   { value: BackgroundType.PARTICLE, text: t('setting.backgroundTypes.particle') },
   { value: BackgroundType.HALO, text: t('setting.backgroundTypes.halo') },
+  { value: BackgroundType.AURORA, text: t('setting.backgroundTypes.aurora') },
   { value: BackgroundType.VIDEO, text: t('setting.backgroundTypes.video') },
 ])
 function selectImage() {

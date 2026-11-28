@@ -24,6 +24,11 @@
         class="sidebar-notch__container"
         :style="containerStyles"
       >
+        <div
+          class="sidebar-notch__active-indicator"
+          :style="activeIndicatorStyle"
+          aria-hidden="true"
+        />
         <!-- My Stuff -->
         <AppSideBarNotchItem
           id="my-stuff-button"
@@ -171,15 +176,17 @@ import { kInstances } from '@/composables/instances'
 import { kSettingsState } from '@/composables/setting'
 import { useInjectSidebarSettings } from '@/composables/sidebarSettings'
 import { kTheme } from '@/composables/theme'
+import { useSlidingIndicator } from '@/composables/slidingIndicator'
 import { kUserContext } from '@/composables/user'
 import { injection } from '@/util/inject'
-import { computed, ref } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
 import AppSideBarAccountMenu from './AppSideBarAccountMenu.vue'
 import AppSideBarNotchItem from './AppSideBarNotchItem.vue'
 import AppSideBarNotchItemGroup from './AppSideBarNotchItemGroup.vue'
 import AppSideBarNotchItemInstance from './AppSideBarNotchItemInstance.vue'
 
 const accountMenu = ref<InstanceType<typeof AppSideBarAccountMenu>>()
+const container = ref<HTMLElement | null>(null)
 
 function onAccountContextMenu(event: MouseEvent) {
   accountMenu.value?.open(event)
@@ -365,6 +372,21 @@ const instanceItems = computed(() => {
       return getAccessTime(b) - getAccessTime(a)
     })
     .slice(0, 4)
+})
+
+const { selectedInstance } = injection(kInstances)
+
+const { indicatorStyle: activeIndicatorStyle } = useSlidingIndicator(container, {
+  selector: '.router-link-active, .sidebar-notch-item--active',
+  scale,
+  deps: [() => route.fullPath, selectedInstance, position, align, scale, instanceItems],
+})
+
+onUnmounted(() => {
+  if (hideTimeout) {
+    clearTimeout(hideTimeout)
+    hideTimeout = null
+  }
 })
 </script>
 
@@ -573,6 +595,7 @@ const instanceItems = computed(() => {
 }
 
 .sidebar-notch__container {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 3px;
@@ -582,6 +605,34 @@ const instanceItems = computed(() => {
   box-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.45), inset 0 1px 1px 0 rgba(255, 255, 255, 0.22);
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   pointer-events: auto; /* Re-enable pointer events ONLY for the container */
+}
+
+.sidebar-notch__container > :not(.sidebar-notch__active-indicator) {
+  position: relative;
+  z-index: 1;
+}
+
+.sidebar-notch__active-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 12px;
+  background: radial-gradient(circle at center, rgba(56, 189, 248, 0.24) 0%, rgba(56, 189, 248, 0.08) 100%);
+  border: 1px solid rgba(56, 189, 248, 0.48);
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.32), inset 0 1px 1px rgba(255, 255, 255, 0.28);
+  pointer-events: none;
+  z-index: 0;
+  transition:
+    transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1),
+    width 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+    height 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.2s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-notch__active-indicator {
+    transition: opacity 0.15s ease;
+  }
 }
 
 .sidebar-notch__container:hover {
