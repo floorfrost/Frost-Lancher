@@ -2,7 +2,7 @@
   <div v-if="currentUrl" class="non-moveable flex flex-grow-0 items-center">
     <span class="max-w-40 overflow-hidden overflow-ellipsis whitespace-nowrap">
       <span class="bar_content">
-        {{ basename(currentUrl, '/') }}
+        {{ displayTitle }}
       </span>
     </span>
     <v-btn icon variant="text" size="x-small" @click="prev">
@@ -38,35 +38,95 @@
         @wheel="onWheel"
       />
     </v-menu>
-    <audio ref="audio" :src="currentUrl" :type="currentMineType" />
+    <audio ref="audio" :src="currentUrl" :type="currentMimeType" preload="auto" />
   </div>
 </template>
 <script lang="ts" setup>
 import { injection } from '@/util/inject'
-import { basename } from '@/util/basename'
 import { useLocalStorage, useMediaControls } from '@vueuse/core'
-import { kTheme } from '@/composables/theme'
+import { getBackgroundMusicDisplayName, kTheme } from '@/composables/theme'
 import { kInstanceLaunch } from '@/composables/instanceLaunch'
 
 defineProps<{}>()
+
+const DEFAULT_VOLUME = 0.45
 
 const { currentTheme } = injection(kTheme)
 const index = ref(0)
 const currentBackgroundMusics = computed(() => currentTheme.value?.backgroundMusic || [])
 const currentUrl = computed(() => currentBackgroundMusics.value[index.value]?.url)
-const currentMineType = computed(() => currentBackgroundMusics.value[index.value]?.mimeType)
+const currentMimeType = computed(() => currentBackgroundMusics.value[index.value]?.mimeType)
+const displayTitle = computed(() => (currentUrl.value ? getBackgroundMusicDisplayName(currentUrl.value) : ''))
 
 const audio = ref<HTMLAudioElement | null>(null)
 const { playing, volume, ended } = useMediaControls(audio)
 
 const shuffle = useLocalStorage('audioShuffle', false)
+const storedPlaying = localStorage.getItem('audioPlaying')
+const userWantsPlaying = ref(storedPlaying === null ? true : storedPlaying === 'true')
+
+let unlockListenerAttached = false
+function detachUnlockListeners() {
+  if (!unlockListenerAttached) return
+  unlockListenerAttached = false
+  window.removeEventListener('pointerdown', onFirstInteraction)
+  window.removeEventListener('keydown', onFirstInteraction)
+}
+
+function onFirstInteraction() {
+  detachUnlockListeners()
+  if (userWantsPlaying.value && !playing.value) {
+    tryPlay()
+  }
+}
+
+function attachUnlockListeners() {
+  if (unlockListenerAttached) return
+  unlockListenerAttached = true
+  window.addEventListener('pointerdown', onFirstInteraction, { once: true })
+  window.addEventListener('keydown', onFirstInteraction, { once: true })
+}
+
+async function tryPlay() {
+  const el = audio.value
+  if (!el || !currentUrl.value) return
+  try {
+    await el.play()
+    detachUnlockListeners()
+  } catch (err) {
+    // Preserve intent and resume automatically on the first user gesture if blocked by autoplay policy.
+    if (err instanceof DOMException && err.name === 'NotAllowedError') {
+      attachUnlockListeners()
+    }
+  }
+}
 
 onMounted(() => {
-  playing.value = localStorage.getItem('audioPlaying') === 'true'
+  const v = localStorage.getItem('audioVolume')
+  const parsed = v !== null ? parseFloat(v) : Number.NaN
+  volume.value = Number.isFinite(parsed) ? parsed : DEFAULT_VOLUME
+  if (userWantsPlaying.value) {
+    nextTick(() => tryPlay())
+  }
 })
 
-watch(playing, (v) => {
-  localStorage.setItem('audioPlaying', v.toString())
+onBeforeUnmount(() => {
+  detachUnlockListeners()
+})
+
+watch(currentBackgroundMusics, (musics) => {
+  if (index.value >= musics.length) {
+    index.value = 0
+  }
+})
+
+watch(currentUrl, (url) => {
+  if (url && userWantsPlaying.value) {
+    nextTick(() => {
+      audio.value?.load()
+      tryPlay()
+    })
+  }
 })
 
 const { gameProcesses } = injection(kInstanceLaunch)
@@ -80,25 +140,26 @@ watch(
       audio.value?.pause()
     } else if (cur === 0 && last > 0) {
       if (lastState) {
-        audio.value?.play()
+        tryPlay()
       }
     }
   },
 )
-
-onMounted(() => {
-  const v = localStorage.getItem('audioVolume')
-  if (v) {
-    volume.value = parseFloat(v)
-  }
-})
 
 watch(volume, (v) => {
   localStorage.setItem('audioVolume', v.toString())
 })
 
 const play = () => {
-  playing.value = !playing.value
+  const nextPlaying = !playing.value
+  userWantsPlaying.value = nextPlaying
+  localStorage.setItem('audioPlaying', nextPlaying.toString())
+  if (nextPlaying) {
+    tryPlay()
+  } else {
+    detachUnlockListeners()
+    audio.value?.pause()
+  }
 }
 const next = async () => {
   audio.value?.pause()
@@ -114,7 +175,9 @@ const next = async () => {
     index.value = nextIndex
   }
   await nextTick()
-  audio.value?.play()
+  if (userWantsPlaying.value) {
+    tryPlay()
+  }
 }
 const prev = async () => {
   audio.value?.pause()
@@ -122,15 +185,18 @@ const prev = async () => {
   index.value =
     (index.value - 1 + currentBackgroundMusics.value.length) % currentBackgroundMusics.value.length
   await nextTick()
-  audio.value?.play()
+  if (userWantsPlaying.value) {
+    tryPlay()
+  }
 }
 
 watch(ended, (isEnded) => {
   if (isEnded) {
     if (currentBackgroundMusics.value.length > 1) {
       next()
-    } else {
-      audio.value?.play()
+    } else if (audio.value && userWantsPlaying.value) {
+      audio.value.currentTime = 0
+      tryPlay()
     }
   }
 })

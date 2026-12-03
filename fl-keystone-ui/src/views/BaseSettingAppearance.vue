@@ -80,6 +80,8 @@ async function toggleInstanceTheme(enabled: boolean) {
           } catch {
             // Skip failed copies
           }
+        } else if (music?.url) {
+          newMusic.push(music)
         }
       }
       themeCopy.backgroundMusic = newMusic

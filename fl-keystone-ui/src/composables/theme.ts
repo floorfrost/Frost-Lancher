@@ -1,3 +1,4 @@
+import defaultBgMusicUrl from '@/assets/Acoustic Fury.mp3'
 import { injection } from '@/util/inject'
 import { clearLegacyThemeStorage, loadV1Theme } from '@/util/theme.v0'
 import { deserialize, deserialize as deserializeV0, serialize } from '@/util/theme.v1'
@@ -9,6 +10,65 @@ import { useTheme as useVuetifyTheme } from 'vuetify'
 import { useService } from './service'
 
 export const kTheme: InjectionKey<ReturnType<typeof useTheme>> = Symbol('theme')
+
+export const DEFAULT_BACKGROUND_MUSIC_NAME = 'Acoustic Fury.mp3'
+const DEFAULT_BACKGROUND_MUSIC_SEEDED_KEY = 'frostDefaultMusicSeeded'
+
+function safeDecodeURIComponent(value: string): string {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+}
+
+/**
+ * Returns the built-in default background music asset descriptor.
+ */
+export function getDefaultBackgroundMusic(): MediaData {
+  return {
+    url: defaultBgMusicUrl,
+    type: 'audio',
+    mimeType: 'audio/mpeg',
+  }
+}
+
+/**
+ * Checks whether a track URL refers to the bundled Acoustic Fury default track.
+ */
+export function isDefaultBackgroundMusicUrl(url?: string): boolean {
+  if (!url) return false
+  if (url === defaultBgMusicUrl) return true
+  if (url.startsWith('http://launcher/') || /^https?:\/\//i.test(url)) return false
+  const fileName = safeDecodeURIComponent(url.split('?')[0].split('/').pop() || '')
+  return /^Acoustic Fury(-[A-Za-z0-9_-]+)?\.mp3$/i.test(fileName)
+}
+
+/**
+ * Formats a theme audio URL into a readable track filename.
+ */
+export function getBackgroundMusicDisplayName(url: string): string {
+  if (isDefaultBackgroundMusicUrl(url)) return DEFAULT_BACKGROUND_MUSIC_NAME
+  return safeDecodeURIComponent(url.substring(url.lastIndexOf('/') + 1).split('?')[0])
+}
+
+/**
+ * Remaps any stale hashed URL for the bundled default music to the current bundle URL.
+ */
+export function syncDefaultBackgroundMusic(theme: UIThemeDataV1): boolean {
+  let changed = false
+  if (!Array.isArray(theme.backgroundMusic)) {
+    theme.backgroundMusic = []
+    changed = true
+  }
+  for (const track of theme.backgroundMusic) {
+    if (track && isDefaultBackgroundMusicUrl(track.url) && track.url !== defaultBgMusicUrl) {
+      track.url = defaultBgMusicUrl
+      changed = true
+    }
+  }
+  return changed
+}
 
 export enum ParticleMode {
   PUSH = 'push',
@@ -82,7 +142,7 @@ export interface UIThemeDataV1 {
 export function getDefaultTheme(): UIThemeDataV1 {
   return {
     dark: 'system',
-    backgroundMusic: [],
+    backgroundMusic: [getDefaultBackgroundMusic()],
     backgroundMusicPlayOrder: 'sequential',
     colors: {
       lightAppBarColor: '#0c1529cc',
@@ -619,9 +679,9 @@ export function useThemeWritter(
   async function removeMusic(index: number) {
     const theme = currentTheme.value
     if (!theme) return
-    const m = theme.backgroundMusic.splice(index, 1)
-    if (m) {
-      await _removeMedia(m[0].url).catch(() => {})
+    const [removed] = theme.backgroundMusic.splice(index, 1)
+    if (removed?.url?.startsWith('http://launcher/')) {
+      await _removeMedia(removed.url).catch(() => {})
     }
     writeTheme()
   }
@@ -829,20 +889,36 @@ export function useTheme(
       // "revert" on reload because saveCurrentTheme only persists to backend.
       migratedFromLegacy = true
     }
+    const loadedFromDefault = !theme
     if (!theme) {
       theme = getDefaultTheme()
     }
 
     normalizeThemeColors(theme)
+    let needsSave = syncDefaultBackgroundMusic(theme)
+
+    const hasStorage = typeof localStorage !== 'undefined'
+    const seeded = hasStorage && localStorage.getItem(DEFAULT_BACKGROUND_MUSIC_SEEDED_KEY) === '1'
+    if (!seeded) {
+      if (theme.backgroundMusic.length === 0) {
+        theme.backgroundMusic.push(getDefaultBackgroundMusic())
+        needsSave = true
+      }
+      if (hasStorage) {
+        localStorage.setItem(DEFAULT_BACKGROUND_MUSIC_SEEDED_KEY, '1')
+      }
+    }
 
     currentTheme.value = theme
 
-    if (migratedFromLegacy) {
-      // Persist the migrated theme to the backend, then clear the legacy
-      // localStorage entries so future loads come from the backend.
+    if (migratedFromLegacy || loadedFromDefault || needsSave) {
+      // Persist the migrated or newly seeded default theme to the backend, then
+      // clear legacy localStorage entries so future loads come from backend.
       try {
         await saveCurrentTheme()
-        clearLegacyThemeStorage()
+        if (migratedFromLegacy) {
+          clearLegacyThemeStorage()
+        }
       } catch (e) {
         console.error('Failed to migrate legacy theme to backend', e)
       }
@@ -873,6 +949,7 @@ export function useTheme(
         // theme - e.g. background image/font - are cleared instead of lingering
         // from the previous theme and pointing at now-deleted media files.
         normalizeThemeColors(theme)
+        syncDefaultBackgroundMusic(theme)
         currentTheme.value = theme
       }
     }

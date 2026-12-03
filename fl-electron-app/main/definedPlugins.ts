@@ -27,6 +27,7 @@ import {
   pluginUncaughtError,
 } from '@xmcl/runtime/infra/plugins'
 import { pluginLaunchPrecheck } from '@xmcl/runtime/launch/pluginLaunchPrecheck'
+import { pluginFrostPresence } from '@xmcl/runtime/launch/pluginFrostPresence'
 import { pluginMarketProvider } from '@xmcl/runtime/market/pluginMarketProvider'
 import { pluginNativeReplacer } from '@xmcl/runtime/nativeReplacer/pluginNativeReplacer'
 import { pluginNetworkInterface } from '@xmcl/runtime/network/pluginNetworkInterface'
@@ -64,6 +65,7 @@ export const definedPlugins: LauncherAppPlugin[] = [
   pluginSaveWorker,
   pluginSetup,
   pluginLaunchPrecheck,
+  pluginFrostPresence,
   pluginLinuxDisplay,
   pluginDiscreteGPULinux,
   pluginUncaughtError,

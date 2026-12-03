@@ -2,7 +2,7 @@ import { deserialize, serialize } from '@/util/theme.v1'
 import { InstanceThemeServiceKey } from '@xmcl/runtime-api'
 import { InjectionKey, Ref } from 'vue'
 import { useService } from './service'
-import { UIThemeDataV1 } from './theme'
+import { UIThemeDataV1, syncDefaultBackgroundMusic } from './theme'
 
 export const kInstanceTheme: InjectionKey<ReturnType<typeof useInstanceTheme>> = Symbol('InstanceTheme')
 
@@ -27,7 +27,9 @@ export function useInstanceTheme(instancePath: Ref<string>) {
         customCss.value = ''
         return
       }
-      instanceTheme.value = deserialize(theme)
+      const loaded = deserialize(theme)
+      syncDefaultBackgroundMusic(loaded)
+      instanceTheme.value = loaded
       customCss.value = await getInstanceCustomCss(instancePath.value).catch(() => '')
     } finally {
       loading.value = false

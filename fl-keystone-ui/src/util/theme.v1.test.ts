@@ -1,5 +1,12 @@
 import { describe, expect, test } from 'vitest'
-import { getDefaultTheme } from '../composables/theme'
+import {
+  DEFAULT_BACKGROUND_MUSIC_NAME,
+  getBackgroundMusicDisplayName,
+  getDefaultBackgroundMusic,
+  getDefaultTheme,
+  isDefaultBackgroundMusicUrl,
+  syncDefaultBackgroundMusic,
+} from '../composables/theme'
 import { deserialize, serialize } from './theme.v1'
 
 describe('theme.v1 round-trip', () => {
@@ -55,5 +62,34 @@ describe('theme.v1 round-trip', () => {
     theme.colors.darkPrimaryColor = '#abcdef'
     const restored = deserialize(serialize(theme))
     expect(restored.colors.darkPrimaryColor).toBe('#abcdef')
+  })
+
+  test('includes Acoustic Fury as default background music and round-trips it', () => {
+    const theme = getDefaultTheme()
+    const defaultTrack = getDefaultBackgroundMusic()
+    expect(theme.backgroundMusic).toEqual([defaultTrack])
+    expect(defaultTrack.type).toBe('audio')
+    expect(defaultTrack.mimeType).toBe('audio/mpeg')
+    expect(getBackgroundMusicDisplayName(defaultTrack.url)).toBe(DEFAULT_BACKGROUND_MUSIC_NAME)
+
+    const restored = deserialize(serialize(theme))
+    expect(restored.backgroundMusic).toEqual([defaultTrack])
+  })
+
+  test('recognizes and remaps hashed built-in Acoustic Fury asset URLs without touching custom tracks', () => {
+    const defaultTrack = getDefaultBackgroundMusic()
+    expect(isDefaultBackgroundMusicUrl('assets/Acoustic%20Fury-C9ab1234.mp3')).toBe(true)
+    expect(getBackgroundMusicDisplayName('assets/Acoustic%20Fury-C9ab1234.mp3')).toBe(DEFAULT_BACKGROUND_MUSIC_NAME)
+    expect(isDefaultBackgroundMusicUrl('http://launcher/theme-media/Acoustic%20Fury.mp3')).toBe(false)
+    expect(isDefaultBackgroundMusicUrl('https://example.com/Acoustic%20Fury.mp3')).toBe(false)
+
+    const theme = getDefaultTheme()
+    theme.backgroundMusic = [
+      { url: 'assets/Acoustic%20Fury-OldHash99.mp3', type: 'audio', mimeType: 'audio/mpeg' },
+      { url: 'http://launcher/theme-media/Custom.mp3', type: 'audio', mimeType: 'audio/mpeg' },
+    ]
+    expect(syncDefaultBackgroundMusic(theme)).toBe(true)
+    expect(theme.backgroundMusic[0].url).toBe(defaultTrack.url)
+    expect(theme.backgroundMusic[1].url).toBe('http://launcher/theme-media/Custom.mp3')
   })
 })

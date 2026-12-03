@@ -6,6 +6,9 @@ import { app } from 'electron'
 // eslint-disable-next-line import/first
 import ElectronLauncherApp from './ElectronLauncherApp'
 
+// Allow bundled default background music to start automatically on launch
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required')
+
 // Disable sandbox for AppImage to avoid chrome-sandbox permission issues
 // AppImage mounts to /tmp which cannot have proper setuid permissions
 if (process.env.APPIMAGE) {
