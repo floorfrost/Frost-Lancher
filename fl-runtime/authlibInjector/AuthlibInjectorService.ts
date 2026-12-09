@@ -7,7 +7,7 @@ import {
   InstallAuthlibInjectorTask,
   InstallAuthlibInjectorTrackerEvents,
 } from '@xmcl/runtime-api'
-import { readFile, writeFile } from 'fs-extra'
+import { readFile, stat, writeFile } from 'fs-extra'
 import { Inject, LauncherAppKey, type PathResolver, kGameDataPath } from '~/app'
 import { GFW, kGFW, kTasks, type Tasks } from '~/infra'
 import { kDownloadOptions } from '~/network'
@@ -20,6 +20,8 @@ import { Tracker, onDownloadSingle } from '@xmcl/installer'
 import { getTracker } from '~/util/taskHelper'
 
 const AUTHLIB_ORG_NAME = 'org.to2mbn:authlibinjector'
+const AUTHLIB_CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000
+const AUTHLIB_METADATA_TIMEOUT_MS = 3_000
 
 /**
  * Majorly support the third party skin using authlib injector
@@ -119,18 +121,29 @@ export class AuthlibInjectorService extends AbstractService implements IAuthlibI
     }
 
     let path: string
+    const localCache = await this.#tryReadValidLocal(jsonPath, mc)
+    if (localCache?.fresh) {
+      return localCache.path
+    }
 
     try {
+      const timeoutSignal = AbortSignal.timeout(AUTHLIB_METADATA_TIMEOUT_MS)
+      const signal = typeof AbortSignal.any === 'function'
+        ? AbortSignal.any([this.#abortController.signal, timeoutSignal])
+        : this.#abortController.signal
       const response = await this.app.fetch(
         'https://authlib-injector.yushi.moe/artifact/latest.json',
         {
-          signal: this.#abortController.signal,
+          signal,
         },
       )
       const body = await response.json()
       await writeFile(jsonPath, JSON.stringify(body))
       path = await doDownload(body)
     } catch (e) {
+      if (localCache) {
+        return localCache.path
+      }
       const content = await readFile(jsonPath, 'utf-8')
         .then(JSON.parse)
         .catch(() => undefined)
@@ -142,6 +155,25 @@ export class AuthlibInjectorService extends AbstractService implements IAuthlibI
     }
 
     return path
+  }
+
+  async #tryReadValidLocal(jsonPath: string, mc: MinecraftFolder) {
+    const [fstat, content] = await Promise.all([
+      stat(jsonPath).catch(() => undefined),
+      readFile(jsonPath, 'utf-8').then(JSON.parse).catch(() => undefined),
+    ])
+    if (!fstat || !content?.version || !content?.checksums?.sha256) {
+      return undefined
+    }
+    const info = LibraryInfo.resolve(`${AUTHLIB_ORG_NAME}:${content.version}`)
+    const jarPath = mc.getLibraryByPath(info.path)
+    if (!(await validateSha256(jarPath, content.checksums.sha256))) {
+      return undefined
+    }
+    return {
+      path: jarPath,
+      fresh: Date.now() - fstat.mtimeMs < AUTHLIB_CACHE_MAX_AGE_MS,
+    }
   }
 
   async isAuthlibInjectorReady() {

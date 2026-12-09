@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "com.frostlauncher.client.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "ScreenMixin",
+    "TitleScreenMixin",
+    "LogoRendererMixin",
+    "ButtonMixin",
+    "PlayerSkinMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

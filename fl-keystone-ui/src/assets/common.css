@@ -253,7 +253,15 @@ html ::-webkit-scrollbar {
 }
 
 .v-tooltip__content {
-    background-color: #000 !important;
+    background-color: rgba(15, 23, 42, 0.92) !important;
+    color: #f8fafc !important;
+}
+
+html:not(.dark) .v-tooltip__content {
+    background-color: rgba(255, 255, 255, 0.94) !important;
+    color: #0f172a !important;
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    box-shadow: 0 10px 24px -6px rgba(15, 23, 42, 0.18);
 }
 
 .v-list-item {
@@ -700,19 +708,28 @@ a {
 }
 
 .markdown-body code {
-    background-color: unset !important;
+    background-color: rgba(15, 23, 42, 0.08) !important;
     border-radius: .75rem;
-    color: #ecf9fb;
+    color: #0f172a;
     font-size: 80%;
     padding: 0.2em 0.4em;
 }
 
+.dark .markdown-body code {
+    background-color: unset !important;
+    color: #ecf9fb;
+}
+
 .markdown-body pre {
-    background-color: hsla(0, 0%, 100%, .1);
+    background-color: rgba(15, 23, 42, 0.06);
     border-radius: .75rem;
     margin-top: 1rem;
     overflow-x: auto;
     padding: 14px;
+}
+
+.dark .markdown-body pre {
+    background-color: hsla(0, 0%, 100%, .1);
 }
 
 .markdown-body img,
@@ -826,13 +843,19 @@ a {
 
 .project-description .codeStyle,
 .project-description code {
-    background-color: #262626;
+    background-color: #f1f5f9;
     display: inline-block;
     vertical-align: middle;
     white-space: pre-wrap;
     overflow: auto;
     padding: 2px 4px;
-    border: 1px solid #4d4d4d
+    border: 1px solid #cbd5e1;
+}
+
+.dark .project-description .codeStyle,
+.dark .project-description code {
+    background-color: #262626;
+    border: 1px solid #4d4d4d;
 }
 
 .project-description hr {
@@ -913,45 +936,80 @@ input, textarea, [contenteditable="true"] {
 }
 
 /* ══════════════════════════════════════════════════════════════
-   Pure Frosted Glass Glow (Glowing on the Glass Surfaces)
+   Pure Frosted Glass Glow (Light & Dark Adaptive)
    ══════════════════════════════════════════════════════════════ */
 .liquid-glass,
 .frost-glass {
-  background: rgba(15, 23, 42, 0.65) !important;
+  background: rgba(255, 255, 255, 0.82) !important;
+  color: #0f172a;
   -webkit-backdrop-filter: blur(28px) saturate(190%);
   backdrop-filter: blur(28px) saturate(190%);
+  border: 1px solid rgba(14, 165, 233, 0.24) !important;
+  box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.14), 0 0 16px rgba(56, 189, 248, 0.12), inset 0 1px 0 0 rgba(255, 255, 255, 0.95) !important;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.dark .liquid-glass,
+.dark .frost-glass {
+  background: rgba(15, 23, 42, 0.65) !important;
+  color: inherit;
   border: 1px solid rgba(56, 189, 248, 0.28) !important;
   box-shadow: 0 16px 40px -8px rgba(0, 0, 0, 0.55), 0 0 20px rgba(56, 189, 248, 0.15), inset 0 1px 1px 0 rgba(255, 255, 255, 0.22) !important;
-  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease, border-color 0.25s ease;
 }
 
 .liquid-glass:hover,
 .frost-glass:hover {
+  border-color: rgba(2, 132, 199, 0.65) !important;
+  box-shadow: 0 16px 38px -8px rgba(14, 165, 233, 0.22), 0 0 24px rgba(56, 189, 248, 0.20), inset 0 1px 0 0 rgba(255, 255, 255, 0.95) !important;
+}
+
+.dark .liquid-glass:hover,
+.dark .frost-glass:hover {
   border-color: rgba(56, 189, 248, 0.90) !important;
   box-shadow: 0 20px 48px -8px rgba(0, 0, 0, 0.60), 0 0 36px rgba(56, 189, 248, 0.55), 0 0 64px rgba(56, 189, 248, 0.25), inset 0 1px 2px 0 rgba(255, 255, 255, 0.35) !important;
 }
 
 /* Surface Subsections & Clickable Panels with Ambient Glass Glow */
 .surface-card-subsection {
+  border: 1px solid rgba(14, 165, 233, 0.20) !important;
+  box-shadow: 0 10px 28px -6px rgba(15, 23, 42, 0.12), 0 0 14px rgba(56, 189, 248, 0.08), inset 0 1px 0 0 rgba(255, 255, 255, 0.92) !important;
+  transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+
+.dark .surface-card-subsection {
   border: 1px solid rgba(56, 189, 248, 0.22) !important;
   box-shadow: 0 8px 32px -4px rgba(0, 0, 0, 0.40), 0 0 16px rgba(56, 189, 248, 0.10), inset 0 1px 1px 0 rgba(255, 255, 255, 0.18) !important;
-  transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
 }
 
 .surface-card-subsection:hover {
   transform: translateY(-2px) scale(1.006) !important;
+  border-color: rgba(2, 132, 199, 0.60) !important;
+  box-shadow: 0 14px 36px -6px rgba(14, 165, 233, 0.20), 0 0 24px rgba(56, 189, 248, 0.18), inset 0 1px 0 0 rgba(255, 255, 255, 0.96) !important;
+}
+
+.dark .surface-card-subsection:hover {
   border-color: rgba(56, 189, 248, 0.85) !important;
   box-shadow: 0 16px 44px -4px rgba(0, 0, 0, 0.55), 0 0 36px rgba(56, 189, 248, 0.50), 0 0 64px rgba(56, 189, 248, 0.25), inset 0 1px 2px 0 rgba(255, 255, 255, 0.35) !important;
 }
 
 .surface-panel {
+  border: 1px solid rgba(15, 23, 42, 0.12) !important;
+  box-shadow: 0 10px 30px -6px rgba(15, 23, 42, 0.12), inset 0 1px 0 0 rgba(255, 255, 255, 0.90) !important;
+  transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+
+.dark .surface-panel {
   border: 1px solid rgba(56, 189, 248, 0.22) !important;
   box-shadow: 0 12px 36px -6px rgba(0, 0, 0, 0.45), 0 0 16px rgba(56, 189, 248, 0.10), inset 0 1px 1px 0 rgba(255, 255, 255, 0.18) !important;
-  transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
 }
 
 .surface-panel:hover {
   transform: translateY(-2px) scale(1.004) !important;
+  border-color: rgba(2, 132, 199, 0.60) !important;
+  box-shadow: 0 14px 36px -6px rgba(14, 165, 233, 0.20), 0 0 22px rgba(56, 189, 248, 0.18), inset 0 1px 0 0 rgba(255, 255, 255, 0.95) !important;
+}
+
+.dark .surface-panel:hover {
   border-color: rgba(56, 189, 248, 0.85) !important;
   box-shadow: 0 20px 48px -8px rgba(0, 0, 0, 0.60), 0 0 36px rgba(56, 189, 248, 0.50), 0 0 64px rgba(56, 189, 248, 0.25), inset 0 1px 2px 0 rgba(255, 255, 255, 0.35) !important;
 }
@@ -959,9 +1017,14 @@ input, textarea, [contenteditable="true"] {
 .surface-card-clickable {
   position: relative;
   overflow: hidden;
+  border: 1px solid rgba(15, 23, 42, 0.12) !important;
+  box-shadow: 0 10px 28px -6px rgba(15, 23, 42, 0.12), inset 0 1px 0 0 rgba(255, 255, 255, 0.92) !important;
+  transition: box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+
+.dark .surface-card-clickable {
   border: 1px solid rgba(56, 189, 248, 0.24) !important;
   box-shadow: 0 12px 36px -8px rgba(0, 0, 0, 0.45), 0 0 18px rgba(56, 189, 248, 0.12), inset 0 1px 1px 0 rgba(255, 255, 255, 0.20) !important;
-  transition: box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
 }
 
 .surface-card-clickable::before {
@@ -996,6 +1059,11 @@ input, textarea, [contenteditable="true"] {
 
 .surface-card-clickable:hover {
   transform: translateY(-5px) scale(1.014) !important;
+  border-color: rgba(2, 132, 199, 0.72) !important;
+  box-shadow: 0 18px 40px -8px rgba(14, 165, 233, 0.24), 0 0 24px rgba(56, 189, 248, 0.20), inset 0 1px 0 0 rgba(255, 255, 255, 0.96) !important;
+}
+
+.dark .surface-card-clickable:hover {
   border-color: rgba(56, 189, 248, 0.95) !important;
   box-shadow: 0 22px 50px -8px rgba(0, 0, 0, 0.65), 0 0 36px rgba(56, 189, 248, 0.55), 0 0 64px rgba(56, 189, 248, 0.25), inset 0 1px 2px 0 rgba(255, 255, 255, 0.40) !important;
 }
@@ -1006,13 +1074,23 @@ input, textarea, [contenteditable="true"] {
 
 /* List Row Micro-interactions */
 .surface-card-row {
+  border: 1px solid rgba(15, 23, 42, 0.10) !important;
+  box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.10) !important;
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease, border-color 0.22s ease, background-color 0.2s ease !important;
+}
+
+.dark .surface-card-row {
   border: 1px solid rgba(56, 189, 248, 0.16) !important;
   box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.35) !important;
-  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease, border-color 0.22s ease, background-color 0.2s ease !important;
 }
 
 .surface-card-row:hover {
   transform: translateX(4px) scale(1.006) !important;
+  border-color: rgba(2, 132, 199, 0.60) !important;
+  box-shadow: 0 8px 22px -4px rgba(14, 165, 233, 0.18) !important;
+}
+
+.dark .surface-card-row:hover {
   border-color: rgba(56, 189, 248, 0.85) !important;
   box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.50), 0 0 20px rgba(56, 189, 248, 0.35) !important;
 }
@@ -1056,10 +1134,15 @@ input, textarea, [contenteditable="true"] {
 .frost-skeleton-shimmer {
   position: relative;
   overflow: hidden;
-  background: rgba(15, 23, 42, 0.52);
-  border: 1px solid rgba(56, 189, 248, 0.18);
+  background: rgba(241, 245, 249, 0.85);
+  border: 1px solid rgba(15, 23, 42, 0.10);
   backdrop-filter: blur(20px) saturate(160%);
   -webkit-backdrop-filter: blur(20px) saturate(160%);
+}
+
+.dark .frost-skeleton-shimmer {
+  background: rgba(15, 23, 42, 0.52);
+  border: 1px solid rgba(56, 189, 248, 0.18);
 }
 
 .frost-skeleton-shimmer::after {
@@ -1110,10 +1193,17 @@ input, textarea, [contenteditable="true"] {
 .v-menu > .v-overlay__content > .v-list {
   -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
   backdrop-filter: blur(28px) saturate(190%) !important;
-  border: 1px solid rgba(56, 189, 248, 0.32) !important;
-  box-shadow: 0 16px 40px -8px rgba(0, 0, 0, 0.6), 0 0 24px rgba(56, 189, 248, 0.2) !important;
+  border: 1px solid rgba(15, 23, 42, 0.12) !important;
+  box-shadow: 0 14px 34px -8px rgba(15, 23, 42, 0.18), 0 0 18px rgba(56, 189, 248, 0.12) !important;
   animation: menuGlassPop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1) both;
   transform-origin: top left;
+}
+
+.dark .v-menu > .v-overlay__content > .v-card,
+.dark .v-menu > .v-overlay__content > .v-sheet,
+.dark .v-menu > .v-overlay__content > .v-list {
+  border: 1px solid rgba(56, 189, 248, 0.32) !important;
+  box-shadow: 0 16px 40px -8px rgba(0, 0, 0, 0.6), 0 0 24px rgba(56, 189, 248, 0.2) !important;
 }
 
 @keyframes menuGlassPop {
@@ -1132,6 +1222,10 @@ input, textarea, [contenteditable="true"] {
   animation: scrimFadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
   backdrop-filter: blur(12px) saturate(140%) !important;
   -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
+}
+
+html:not(.dark) .v-overlay--active .v-overlay__scrim {
+  background-color: rgba(241, 245, 249, 0.72) !important;
 }
 
 @keyframes scrimFadeIn {

@@ -26,7 +26,7 @@
           :style="{
             fontSize: headerFontSize
           }"
-          class="home-title overflow-hidden overflow-ellipsis whitespace-nowrap transition-all font-bold tracking-tight text-white drop-shadow-lg"
+          class="home-title overflow-hidden overflow-ellipsis whitespace-nowrap transition-all font-bold tracking-tight text-slate-900 dark:text-white drop-shadow-sm dark:drop-shadow-lg"
         >{{ name || `Minecraft ${version.minecraft}` }}</span>
         <router-view name="route" />
         <div class="flex-grow" />

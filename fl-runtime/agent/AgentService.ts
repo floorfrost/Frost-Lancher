@@ -66,7 +66,7 @@ export class AgentService extends AbstractService implements IAgentService {
         .catch(() => undefined)
     return {
       endpoint,
-      model: (!settings.agentModel || settings.agentModel === 'xmcl-agent') ? 'Frost Agent' : settings.agentModel,
+      model: settings.agentModel === 'xmcl-agent' ? DEFAULT_AGENT_MODEL : (settings.agentModel || DEFAULT_AGENT_MODEL),
       configured,
       mode: provider.mode,
     }
@@ -105,11 +105,22 @@ export class AgentService extends AbstractService implements IAgentService {
 
   async [kResolvedAgentProvider](): Promise<ResolvedAgentProvider> {
     const settings = await this.app.registry.get(kSettings)
-    const endpoint = settings.agentEndpoint.trim() || BUILTIN_AGENT_ENDPOINT
-    const model = settings.agentModel.trim() || BUILTIN_AGENT_MODEL
-    const apiKey = (await this.apiKeys.get(endpoint)) || (await this.apiKeys.get(BUILTIN_AGENT_ENDPOINT))
-    if (apiKey) {
-      return { mode: 'custom', endpoint, model, apiKey }
+    const endpoint = settings.agentEndpoint.trim()
+    const model = settings.agentModel.trim()
+    if (endpoint || model) {
+      if (!endpoint || !model) {
+        return { mode: 'unconfigured' }
+      }
+      const apiKey = await this.apiKeys.get(endpoint)
+      if (apiKey) {
+        return { mode: 'custom', endpoint, model, apiKey }
+      }
+      return { mode: 'unconfigured' }
+    }
+
+    const builtinKey = await this.apiKeys.get(BUILTIN_AGENT_ENDPOINT)
+    if (builtinKey) {
+      return { mode: 'custom', endpoint: BUILTIN_AGENT_ENDPOINT, model: BUILTIN_AGENT_MODEL, apiKey: builtinKey }
     }
 
     const flights = await this.app.registry.get(kFlights).catch((): Record<string, any> => ({}))

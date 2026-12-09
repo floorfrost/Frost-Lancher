@@ -199,7 +199,11 @@ class NodeZipFileSystem extends FileSystem {
     if (!entry) {
       throw new Error(`Not found file named ${name}`)
     }
-    const buffer = await readEntry(this.zip, entry)
+    const method = entry.compressionMethod
+    const buffer =
+      !entry.isEncrypted() && (method === 0 || method === 8) && entry.compressedSize > 0
+        ? await readEntryBuffered(this.zip, entry)
+        : await readEntry(this.zip, entry)
     if (encoding === 'utf-8') {
       return buffer.toString('utf-8')
     }

@@ -40,7 +40,7 @@ describe('electron-updater AppImage path compatibility', () => {
     const unlink = vi.fn()
     const exec = vi.fn()
     const dependencies: Record<string, unknown> = {
-      path,
+      path: path.posix,
       fs: { unlinkSync: unlink },
       'child_process': { execFileSync: exec },
       'fs-extra': {},

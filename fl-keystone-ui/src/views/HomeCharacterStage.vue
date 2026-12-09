@@ -536,6 +536,9 @@ import {
 } from '@/composables/stage3dEffects'
 import { kUserContext } from '@/composables/user'
 import { useUserSkin } from '@/composables/userSkin'
+import { attachCapeToSkinViewer, type CapeAnimationHandle } from '@/composables/animatedCape'
+import { useFrostCosmetics } from '@/composables/frostCosmetics'
+import { getCappedDevicePixelRatio, useRenderPause } from '@/composables/renderPause'
 import { SkinAnimationType, useSkinAnimation } from '@/composables/userSkinAnimation'
 import steveSkin from '@/assets/steve_skin.png'
 import HomeAnimationRadialWheel from './HomeAnimationRadialWheel.vue'
@@ -547,6 +550,8 @@ const canvasRef = ref<HTMLCanvasElement | null>(null)
 const showRadialWheel = ref(false)
 let viewer: SkinViewer | undefined
 let customAnim: PlayerAnimation | undefined
+let capeAnimHandle: CapeAnimationHandle | undefined
+let stageDisposed = false
 const stageEffects = new Stage3DEffects()
 let sunLight: DirectionalLight | undefined
 let rimLight: DirectionalLight | undefined
@@ -560,16 +565,18 @@ let enderAuraLight: PointLight | undefined
 
 const launchButtonCtx = inject(kLaunchButton, undefined)
 const isLaunching = computed(() => Boolean(launchButtonCtx?.loading.value))
+const { shouldPauseRender } = useRenderPause()
 
 const { selectedAnimation } = useSkinAnimation()
 
 const { userProfile, gameProfile } = injection(kUserContext)
 const userId = computed(() => userProfile.value?.id || '')
 const { skin, slim, cape } = useUserSkin(userId, gameProfile, userProfile)
+const { activeCapeUrl: frostCapeUrl } = useFrostCosmetics()
 
 const activeSkinUrl = computed(() => skin.value || steveSkin)
 const activeSlim = computed(() => slim.value)
-const activeCapeUrl = computed(() => cape.value)
+const activeCapeUrl = computed(() => frostCapeUrl.value || cape.value)
 
 let targetHeadYaw = 0
 let targetHeadPitch = 0
@@ -577,7 +584,7 @@ let currentHeadYaw = 0
 let currentHeadPitch = 0
 
 function onWindowMouseMove(e: MouseEvent) {
-  if (!canvasRef.value) return
+  if (shouldPauseRender.value || !canvasRef.value) return
   const rect = canvasRef.value.getBoundingClientRect()
   const charCenterX = rect.left + rect.width / 2
   const charCenterY = rect.top + rect.height * 0.35
@@ -1598,8 +1605,16 @@ function initViewer() {
       height,
       skin: activeSkinUrl.value,
       model: activeSlim.value ? 'slim' : 'default',
-      cape: activeCapeUrl.value,
+      pixelRatio: getCappedDevicePixelRatio(),
+      renderPaused: shouldPauseRender.value,
     })
+
+    if (activeCapeUrl.value) {
+      capeAnimHandle = attachCapeToSkinViewer(viewer, activeCapeUrl.value, {
+        isDisposed: () => stageDisposed,
+        isPaused: () => shouldPauseRender.value,
+      })
+    }
 
     if (viewer.controls) {
       viewer.controls.enableRotate = false
@@ -1642,14 +1657,20 @@ watch(selectedAnimation, () => {
   applyAnimation()
 })
 
+watch(shouldPauseRender, (paused) => {
+  if (viewer) {
+    viewer.renderPaused = paused
+  }
+})
+
 watch([activeSkinUrl, activeSlim, activeCapeUrl], async () => {
   if (viewer) {
     await viewer.loadSkin(activeSkinUrl.value, { model: activeSlim.value ? 'slim' : 'default' })
-    if (activeCapeUrl.value) {
-      await viewer.loadCape(activeCapeUrl.value)
-    } else {
-      viewer.resetCape()
-    }
+    capeAnimHandle?.stop()
+    capeAnimHandle = attachCapeToSkinViewer(viewer, activeCapeUrl.value, {
+      isDisposed: () => stageDisposed,
+      isPaused: () => shouldPauseRender.value,
+    })
     viewer.playerObject.traverse((obj) => {
       if ((obj as any).isMesh) {
         obj.frustumCulled = false
@@ -1668,6 +1689,9 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  stageDisposed = true
+  capeAnimHandle?.stop()
+  capeAnimHandle = undefined
   window.removeEventListener('resize', handleResize)
   window.removeEventListener('mousemove', onWindowMouseMove)
   document.removeEventListener('mouseleave', onWindowMouseLeave)

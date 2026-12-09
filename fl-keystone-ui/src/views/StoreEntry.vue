@@ -156,7 +156,7 @@
             height="400"
             hide-delimiter-background
             show-arrows="hover"
-            color="white"
+            :color="arrowColor"
             class="rounded-3xl overflow-hidden"
             interval="6000"
           >

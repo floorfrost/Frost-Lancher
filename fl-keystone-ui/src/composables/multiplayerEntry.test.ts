@@ -26,7 +26,7 @@ describe('multiplayer entry', () => {
     controller.dispose()
   })
 
-  it('waits for XMCL login before opening the multiplayer window', async () => {
+  it('opens the multiplayer window directly even when no XMCL account is logged in', () => {
     const account = ref<{ accountId: string }>()
     const shown = ref(false)
     const openWindow = vi.fn()
@@ -43,20 +43,14 @@ describe('multiplayer entry', () => {
     )
 
     controller.request()
-    expect(shown.value).toBe(true)
-    expect(openWindow).not.toHaveBeenCalled()
-
-    account.value = { accountId: 'account' }
-    await nextTick()
-
     expect(shown.value).toBe(false)
     expect(openWindow).toHaveBeenCalledOnce()
     controller.dispose()
   })
 
-  it('does nothing after the login dialog is dismissed', async () => {
+  it('closes the login dialog on cancel without opening another window', async () => {
     const account = ref<{ accountId: string }>()
-    const shown = ref(false)
+    const shown = ref(true)
     const openWindow = vi.fn()
     const controller = createMultiplayerEntryController(
       account,
@@ -70,10 +64,10 @@ describe('multiplayer entry', () => {
       openWindow,
     )
 
-    controller.request()
+    controller.cancel()
     await nextTick()
-    shown.value = false
-    await nextTick()
+    expect(shown.value).toBe(false)
+
     account.value = { accountId: 'account' }
     await nextTick()
 
@@ -81,9 +75,9 @@ describe('multiplayer entry', () => {
     controller.dispose()
   })
 
-  it('restores the login dialog after a delegated login is cancelled', async () => {
+  it('hides the login dialog during a delegated login handoff without spurious opens', async () => {
     const account = ref<{ accountId: string }>()
-    const shown = ref(false)
+    const shown = ref(true)
     const openWindow = vi.fn()
     const login = Promise.withResolvers<void>()
     const controller = createMultiplayerEntryController(
@@ -98,8 +92,6 @@ describe('multiplayer entry', () => {
       openWindow,
     )
 
-    controller.request()
-    await nextTick()
     const handoff = controller.handoff(() => login.promise)
     await nextTick()
 
@@ -107,7 +99,7 @@ describe('multiplayer entry', () => {
     login.resolve()
     await handoff
 
-    expect(shown.value).toBe(true)
+    expect(shown.value).toBe(false)
     expect(openWindow).not.toHaveBeenCalled()
     controller.dispose()
   })

@@ -1,8 +1,8 @@
 import { LauncherApp, LauncherAppPlugin } from '@xmcl/runtime/app'
 import { LaunchService } from '@xmcl/runtime/launch'
 
-import { exec } from 'child_process'
-import { powerMonitor, app as elec } from 'electron'
+import { execFile } from 'child_process'
+import { powerMonitor } from 'electron'
 import { ensureElevateExe } from './utils/elevate'
 import { AnyError } from '@xmcl/utils'
 import { kSettings } from '~/settings'
@@ -12,6 +12,8 @@ const enum PerformanceType {
   POWER_SAVING = 1,
   HIGH_PERFORMANCE = 2,
 }
+
+const REGISTRY_KEY = 'HKEY_CURRENT_USER\\SOFTWARE\\Microsoft\\DirectX\\UserGpuPreferences'
 
 export const pluginPowerMonitor: LauncherAppPlugin = async (app) => {
   if (app.platform.os !== 'windows') return
@@ -27,26 +29,32 @@ export const pluginPowerMonitor: LauncherAppPlugin = async (app) => {
 
   log(`Detected GPUs [${gpus.join(', ')}]. Trying to assign Minecraft JVM to high performance GPU`)
 
+  const verifiedJavaPaths = new Set<string>()
+
   app.registry.get(LaunchService).then((servi) => {
     servi.registerMiddleware({
       name: 'gpu-optimization',
       async onBeforeLaunch(input, payload) {
         if (payload.side === 'server') return
         const javaPath = payload.options.javaPath
+        if (verifiedJavaPaths.has(javaPath)) return
         const settings = await app.registry.get(kSettings)
         if (settings.enableDedicatedGPUOptimization) {
           try {
             const result = await queryGPUStatus(javaPath)
+            verifiedJavaPaths.add(javaPath)
             log(`JVM GPU setting: ${result}`)
           } catch (e) {
             // No GPU status
             warn(`No GPU assignment: ${(e as any).message}`)
             try {
               await addRegistryKey(app, javaPath, powerMonitor.onBatteryPower ? PerformanceType.POWER_SAVING : PerformanceType.HIGH_PERFORMANCE)
+              verifiedJavaPaths.add(javaPath)
               log('Assigned Minecraft JVM to high performance GPU')
             } catch (e) {
               if (e instanceof Error) {
                 e.name = 'GPUOptimizationError'
+                error(e)
               } else {
                 error(new AnyError('GPUOptimizationError', 'Failed to assign Minecraft JVM to high performance GPU', { cause: e }))
               }
@@ -60,9 +68,9 @@ export const pluginPowerMonitor: LauncherAppPlugin = async (app) => {
 
 function queryGPUStatus(javaPath: string) {
   return new Promise<string>((resolve, reject) => {
-    exec(`@chcp 65001 >nul & cmd /d/s/c REG QUERY HKEY_CURRENT_USER\\SOFTWARE\\Microsoft\\DirectX\\UserGpuPreferences /v "${javaPath}"`, (err, out, stderr) => {
+    execFile('reg', ['query', REGISTRY_KEY, '/v', javaPath], { windowsHide: true }, (err, out, stderr) => {
       if (err) {
-        reject(new Error(stderr))
+        reject(new Error(stderr || err.message))
       } else {
         resolve(out)
       }
@@ -74,9 +82,9 @@ async function addRegistryKey(app: LauncherApp, javaPath: string, type: Performa
   const elevate = await ensureElevateExe(app.appDataPath)
   return new Promise<string>((resolve, reject) => {
     const val = `GpuPreference=${type};`
-    exec(`@chcp 65001 >nul & "${elevate}" cmd /d/s/c REG ADD HKEY_CURRENT_USER\\SOFTWARE\\Microsoft\\DirectX\\UserGpuPreferences /v "${javaPath}" /t REG_SZ /d ${val} /f`, (err, out, stderr) => {
+    execFile(elevate, ['reg', 'add', REGISTRY_KEY, '/v', javaPath, '/t', 'REG_SZ', '/d', val, '/f'], { windowsHide: true }, (err, out, stderr) => {
       if (err) {
-        reject(new Error(stderr))
+        reject(new Error(stderr || err.message))
       } else {
         resolve(out)
       }

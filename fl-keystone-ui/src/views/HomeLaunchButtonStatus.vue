@@ -2,10 +2,10 @@
   <!-- Install Status when task is running -->
   <div
     v-if="status === 0"
-    class="frost-glass-task-pill w-48 cursor-pointer select-none text-gray-400 hover:text-unset transition-all flex flex-col gap-1"
+    class="frost-glass-task-pill w-48 cursor-pointer select-none text-slate-600 dark:text-gray-400 hover:text-unset transition-all flex flex-col gap-1"
     @click="showTask()"
   >
-    <span class="whitespace-nowrap text-center text-sm font-bold text-white/90">
+    <span class="whitespace-nowrap text-center text-sm font-bold text-slate-900 dark:text-white/90">
       {{ taskName }}
     </span>
     <v-progress-linear
@@ -14,7 +14,7 @@
       :model-value="percentage"
       height="6"
     />
-    <span class="whitespace-nowrap text-center text-xs text-white/70">
+    <span class="whitespace-nowrap text-center text-xs text-slate-600 dark:text-white/70">
       {{ getExpectedSize(Math.abs(progress)) + ' / ' + getExpectedSize(Math.abs(total)) }}
     </span>
   </div>
@@ -108,28 +108,28 @@ function onMouseLeave() {
 <style scoped>
 .frost-glass-status-pill {
   padding: 6px 16px;
-  background: rgba(15, 23, 42, 0.55);
+  background: var(--frost-pill-bg);
   backdrop-filter: blur(20px) saturate(190%);
   -webkit-backdrop-filter: blur(20px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid var(--frost-glass-border);
   border-radius: 9999px;
-  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.35), inset 0 1px 1px 0 rgba(255, 255, 255, 0.2);
+  box-shadow: var(--frost-glass-shadow);
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .frost-glass-status-pill:hover {
-  background: rgba(15, 23, 42, 0.72);
+  background: var(--frost-pill-hover-bg);
   border-color: rgba(56, 189, 248, 0.45);
-  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.45), 0 0 16px rgba(56, 189, 248, 0.22), inset 0 1px 1px 0 rgba(255, 255, 255, 0.28);
+  box-shadow: 0 8px 24px -4px rgba(14, 165, 233, 0.22), 0 0 16px rgba(56, 189, 248, 0.18);
 }
 
 .frost-glass-task-pill {
   padding: 6px 16px;
-  background: rgba(15, 23, 42, 0.55);
+  background: var(--frost-pill-bg);
   backdrop-filter: blur(20px) saturate(190%);
   -webkit-backdrop-filter: blur(20px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid var(--frost-glass-border);
   border-radius: 12px;
-  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.35), inset 0 1px 1px 0 rgba(255, 255, 255, 0.2);
+  box-shadow: var(--frost-glass-shadow);
 }
 </style>

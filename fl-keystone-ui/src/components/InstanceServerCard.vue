@@ -1,7 +1,7 @@
 <template>
   <div
     v-if="instance?.server?.host"
-    class="server-card mt-2 p-2.5 bg-[#252525]/80 rounded-lg border border-[#333]/50 backdrop-blur-sm overflow-hidden"
+    class="server-card mt-2 p-2.5 bg-white/85 dark:bg-[#252525]/80 rounded-lg border border-slate-200 dark:border-[#333]/50 backdrop-blur-sm overflow-hidden"
   >
     <div class="flex items-center gap-2.5">
       <!-- Server favicon -->
@@ -20,11 +20,11 @@
 
       <!-- Server info -->
       <div class="flex-1 min-w-0">
-        <div class="text-sm font-medium text-white truncate">
+        <div class="text-sm font-medium text-slate-900 dark:text-white truncate">
           {{ displayName }}
         </div>
         <div class="flex items-center gap-1.5 mt-0.5">
-          <span class="text-xs text-gray-400 truncate">
+          <span class="text-xs text-slate-500 dark:text-gray-400 truncate">
             {{ instance.server.host }}:{{ instance.server.port || 25565 }}
           </span>
           <v-icon

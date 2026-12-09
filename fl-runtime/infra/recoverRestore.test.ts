@@ -1,3 +1,4 @@
+import { join } from 'path'
 import { describe, expect, test, vi } from 'vitest'
 const recover = vi.hoisted(() => vi.fn())
 vi.mock('~/backup/restoreTransaction', () => ({ RestoreTransaction: { recover } }))
@@ -9,7 +10,7 @@ describe('startup restore recovery', () => {
     const first = recoverRestore(app)
     expect(recoverRestore(app)).toBe(first)
     await first
-    expect(recover).toHaveBeenCalledWith('/launcher-data/restore-transactions')
+    expect(recover).toHaveBeenCalledWith(join('/launcher-data', 'restore-transactions'))
   })
   test('keeps recovery failure rejected for every reader, rather than loading fallback data', async () => {
     recover.mockRejectedValue(new Error('recovery evidence retained'))

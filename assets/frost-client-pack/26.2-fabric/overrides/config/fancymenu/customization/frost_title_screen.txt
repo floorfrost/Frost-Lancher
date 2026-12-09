@@ -1,0 +1,194 @@
+type = fancymenu_layout
+
+layout-meta {
+  identifier = title_screen
+  render_custom_elements_behind_vanilla = false
+  last_edited_time = 1733552000000
+  is_enabled = true
+  randommode = false
+  randomgroup = 1
+  randomonlyfirsttime = false
+  layout_index = 0
+}
+
+customization {
+  action = setscale
+  scale = 3.0
+}
+
+menu_background {
+  color = #0b1220ff
+  background_type = color_fancymenu
+}
+
+customization {
+  keep_aspect_ratio = false
+  action = backgroundoptions
+}
+
+scroll_list_customization {
+  preserve_scroll_list_header_footer_aspect_ratio = true
+  render_scroll_list_header_shadow = true
+  render_scroll_list_footer_shadow = true
+  show_scroll_list_header_footer_preview_in_editor = false
+}
+
+vanilla_button {
+  button_element_executable_block_identifier = 4c8d1f50-frost-sp
+  is_hidden = false
+  automated_button_clicks = 0
+  nine_slice_slider_handle = false
+  nine_slice_slider_handle_border_x = 5
+  nine_slice_slider_handle_border_y = 5
+  backgroundhovered = #0284c7ff
+  backgroundnormal = #16243bff
+  nine_slice_custom_background = false
+  nine_slice_border_x = 5
+  nine_slice_border_y = 5
+  hoverlabel = &bSingleplayer
+  label = &fSingleplayer
+  navigatable = true
+  element_type = vanilla_button
+  instance_identifier = mc_titlescreen_singleplayer_button
+  appearance_delay = no_delay
+  appearance_delay_seconds = 1.0
+  fade_in_v2 = no_fade
+  fade_in_speed = 1.0
+  fade_out = no_fade
+  fade_out_speed = 1.0
+  base_opacity = 1.0
+  auto_sizing = false
+  auto_sizing_base_screen_width = 0
+  auto_sizing_base_screen_height = 0
+  sticky_anchor = false
+  anchor_point = mid-centered
+  x = -110
+  y = -20
+  width = 220
+  height = 24
+  stretch_x = false
+  stretch_y = false
+  stay_on_screen = true
+  element_loading_requirement_container_identifier = frost_req_sp
+  enable_loading_requirements = false
+}
+
+vanilla_button {
+  button_element_executable_block_identifier = 4c8d1f50-frost-mp
+  is_hidden = false
+  automated_button_clicks = 0
+  backgroundhovered = #0284c7ff
+  backgroundnormal = #16243bff
+  hoverlabel = &bMultiplayer
+  label = &fMultiplayer
+  navigatable = true
+  element_type = vanilla_button
+  instance_identifier = mc_titlescreen_multiplayer_button
+  anchor_point = mid-centered
+  x = -110
+  y = 10
+  width = 220
+  height = 24
+  stretch_x = false
+  stretch_y = false
+  stay_on_screen = true
+}
+
+vanilla_button {
+  button_element_executable_block_identifier = 4c8d1f50-frost-realms
+  is_hidden = true
+  element_type = vanilla_button
+  instance_identifier = mc_titlescreen_realms_button
+}
+
+vanilla_button {
+  button_element_executable_block_identifier = 4c8d1f50-frost-mods
+  is_hidden = false
+  backgroundhovered = #0284c7ff
+  backgroundnormal = #16243bff
+  hoverlabel = &bMods
+  label = &fMods
+  navigatable = true
+  element_type = vanilla_button
+  instance_identifier = modmenu_titlescreen_mods_button
+  anchor_point = mid-centered
+  x = -110
+  y = 40
+  width = 106
+  height = 24
+  stay_on_screen = true
+}
+
+vanilla_button {
+  button_element_executable_block_identifier = 4c8d1f50-frost-options
+  is_hidden = false
+  backgroundhovered = #0284c7ff
+  backgroundnormal = #16243bff
+  hoverlabel = &bOptions
+  label = &fOptions
+  navigatable = true
+  element_type = vanilla_button
+  instance_identifier = mc_titlescreen_options_button
+  anchor_point = mid-centered
+  x = 4
+  y = 40
+  width = 106
+  height = 24
+  stay_on_screen = true
+}
+
+vanilla_button {
+  button_element_executable_block_identifier = 4c8d1f50-frost-quit
+  is_hidden = false
+  backgroundhovered = #dc2626ff
+  backgroundnormal = #16243bff
+  hoverlabel = &cQuit Game
+  label = &fQuit Game
+  navigatable = true
+  element_type = vanilla_button
+  instance_identifier = mc_titlescreen_quit_button
+  anchor_point = mid-centered
+  x = -110
+  y = 70
+  width = 220
+  height = 24
+  stay_on_screen = true
+}
+
+vanilla_button {
+  is_hidden = true
+  element_type = vanilla_button
+  instance_identifier = title_screen_copyright_button
+}
+
+element {
+  source = [source:local]/config/fancymenu/assets/frost_logo.jpg
+  repeat_texture = false
+  nine_slice_texture = false
+  element_type = image
+  instance_identifier = frost-logo-badge
+  anchor_point = mid-centered
+  x = -26
+  y = -110
+  width = 52
+  height = 52
+  stay_on_screen = true
+}
+
+element {
+  interactable = false
+  source = &b&lFROST CLIENT
+  source_mode = direct
+  shadow = true
+  scale = 2.0
+  base_color = #ffffffff
+  text_border = 2
+  element_type = text_v2
+  instance_identifier = frost-title-text
+  anchor_point = mid-centered
+  x = -90
+  y = -50
+  width = 180
+  height = 24
+  stay_on_screen = true
+}

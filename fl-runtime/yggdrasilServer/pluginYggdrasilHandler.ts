@@ -1,4 +1,4 @@
-import { AUTHORITY_DEV } from '@xmcl/runtime-api'
+import { AUTHORITY_DEV, AUTHORITY_MICROSOFT } from '@xmcl/runtime-api'
 import { YggdrasilTexture, YggdrasilTexturesInfo } from '@xmcl/user'
 import { sign } from 'crypto'
 import { Readable } from 'stream'
@@ -6,6 +6,37 @@ import { finished } from 'stream/promises'
 import { LauncherAppPlugin } from '~/app'
 import { kPeerFacade } from '~/peer'
 import { UserService } from '~/user'
+import { getFrostCapeOverride } from './frostCapeOverrides'
+
+export const FROST_YGGDRASIL_SKIN_DOMAINS = [
+  'localhost',
+  'textures.minecraft.net',
+  '.minecraft.net',
+  '.mojang.com',
+]
+
+export function getFrostYggdrasilMetadata() {
+  return {
+    meta: {
+      implementationName: 'fl-offline-server',
+      implementationVersion: '0.0.1',
+      serverName: 'FL Offline Server',
+    },
+    skinDomains: FROST_YGGDRASIL_SKIN_DOMAINS,
+    signaturePublickey: PUB,
+  }
+}
+
+async function readStreamBuffer(body: string | Buffer | Readable | undefined): Promise<Buffer | undefined> {
+  if (!body) return undefined
+  if (typeof body === 'string') return Buffer.from(body)
+  if (Buffer.isBuffer(body)) return body
+  const chunks: Buffer[] = []
+  for await (const chunk of body) {
+    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk))
+  }
+  return Buffer.concat(chunks)
+}
 
 export const pluginYggdrasilHandler: LauncherAppPlugin = (app) => {
   const logger = app.getLogger('YggdrasilServer')
@@ -13,10 +44,18 @@ export const pluginYggdrasilHandler: LauncherAppPlugin = (app) => {
   const getProfile = async (name: string) => {
     const userService = await app.registry.get(UserService)
     const peerService = await app.registry.get(kPeerFacade)
+    const matchProfile = (p: { id: string; name: string }) =>
+      p.name === name || p.id === name || p.id.replaceAll('-', '') === name
     const offline = Object.values(userService.state.users).find(v => v.authority === AUTHORITY_DEV)
     if (offline) {
-      const profiles = Object.values(offline.profiles)
-      const founded = profiles.find(p => p.name === name || p.id === name || p.id.replaceAll('-', '') === name)
+      const founded = Object.values(offline.profiles).find(matchProfile)
+      if (founded) {
+        return founded
+      }
+    }
+    for (const user of Object.values(userService.state.users)) {
+      if (user.authority === AUTHORITY_DEV) continue
+      const founded = Object.values(user.profiles).find(matchProfile)
       if (founded) {
         return founded
       }
@@ -28,37 +67,43 @@ export const pluginYggdrasilHandler: LauncherAppPlugin = (app) => {
     return undefined
   }
 
+  const signTextureValue = async (textureString: string) => {
+    return await new Promise<Buffer>((resolve, reject) => {
+      sign('RSA-SHA1', Buffer.from(textureString), PRIV, (e, d) => {
+        if (e) reject(e)
+        else resolve(d)
+      })
+    })
+  }
+
   const queryProfile = async (id: string, needSign?: boolean) => {
     const profile = await getProfile(id)
     logger.log(`Get profile for ${id}: %o`, profile)
 
     const addr = `http://localhost:${await app.serverPort}/yggdrasil`
     const transformTexture = (text?: YggdrasilTexture) => {
-      if (!text) return text
+      if (!text || !text.url) return text
       return { ...text, url: `${addr}/textures?href=${encodeURIComponent(text.url)}` }
     }
     if (profile) {
       const unsignedProfileId = profile.id.replaceAll('-', '')
+      const overrideCapeUrl = getFrostCapeOverride(unsignedProfileId) ?? getFrostCapeOverride(profile.name)
+      const effectiveCape: YggdrasilTexture | undefined = overrideCapeUrl
+        ? { url: overrideCapeUrl }
+        : profile.textures.CAPE
       const textureInfo: YggdrasilTexturesInfo = {
         timestamp: Date.now(),
         profileId: unsignedProfileId,
         profileName: profile.name,
         textures: {
           SKIN: transformTexture(profile.textures.SKIN),
-          CAPE: transformTexture(profile.textures.CAPE),
+          CAPE: transformTexture(effectiveCape),
           ELYTRA: transformTexture(profile.textures.ELYTRA),
         },
       }
       logger.log(`Transform texture info for ${id}: %o`, textureInfo)
       const textureString = Buffer.from(JSON.stringify(textureInfo)).toString('base64')
-      const signature = needSign
-        ? await new Promise<Buffer>((resolve, reject) => {
-          sign('RSA-SHA1', Buffer.from(textureString), PRIV, (e, d) => {
-            if (e) reject(e)
-            else resolve(d)
-          })
-        })
-        : undefined
+      const signature = needSign ? await signTextureValue(textureString) : undefined
       const transformed = {
         id: unsignedProfileId,
         name: profile.name,
@@ -77,30 +122,80 @@ export const pluginYggdrasilHandler: LauncherAppPlugin = (app) => {
     return undefined
   }
 
+  const proxyExternalJson = async (
+    targetUrl: string,
+    method: string,
+    headers: Record<string, any>,
+    body: string | Buffer | Readable | undefined,
+  ) => {
+    const forwardHeaders: Record<string, string> = {}
+    if (headers['authorization']) forwardHeaders['authorization'] = String(headers['authorization'])
+    if (headers['content-type']) forwardHeaders['content-type'] = String(headers['content-type'])
+    const payload = method === 'GET' || method === 'HEAD' ? undefined : await readStreamBuffer(body)
+    const resp = await app.fetch(targetUrl, {
+      method,
+      headers: forwardHeaders,
+      body: payload ? new Uint8Array(payload) : undefined,
+    })
+    const text = await resp.text()
+    return {
+      status: resp.status,
+      contentType: resp.headers.get('content-type') || 'application/json',
+      body: text,
+    }
+  }
+
   app.protocol.registerHandler('xmcl', async ({ request, response, handle }) => {
     if (request.url.pathname.startsWith('/yggdrasil')) {
       logger.log(`Process ${request.url.toString()}`)
-      const pathname = request.url.pathname.substring('/yggdrasil'.length) || ''
+      let pathname = request.url.pathname.substring('/yggdrasil'.length) || ''
+      const isMicrosoftProxy = pathname === '/ms' || pathname.startsWith('/ms/')
+      if (isMicrosoftProxy) {
+        pathname = pathname.substring('/ms'.length) || ''
+      }
       if (pathname === '/' || pathname === '') {
         response.status = 200
-        response.body = JSON.stringify({
-          meta: {
-            implementationName: 'fl-offline-server',
-            implementationVersion: '0.0.1',
-            serverName: 'FL Offline Server',
-          },
-          skinDomains: [
-            'localhost',
-          ],
-          signaturePublickey: PUB,
-        })
+        response.headers['content-type'] = 'application/json'
+        response.body = JSON.stringify(getFrostYggdrasilMetadata())
       } else if (pathname === '/sessionserver/session/minecraft/join' && request.method === 'POST') {
+        if (isMicrosoftProxy) {
+          try {
+            const proxied = await proxyExternalJson(
+              'https://sessionserver.mojang.com/session/minecraft/join',
+              'POST',
+              request.headers,
+              request.body,
+            )
+            response.status = proxied.status
+            response.headers['content-type'] = proxied.contentType
+            response.body = proxied.body
+          } catch {
+            response.status = 502
+          }
+          return
+        }
         if (request.body instanceof Readable) {
           request.body.resume()
           await finished(request.body)
         }
         response.status = 240
       } else if (pathname.startsWith('/sessionserver/session/minecraft/hasJoined') && request.method === 'GET') {
+        if (isMicrosoftProxy) {
+          try {
+            const proxied = await proxyExternalJson(
+              `https://sessionserver.mojang.com${pathname}${request.url.search}`,
+              'GET',
+              request.headers,
+              undefined,
+            )
+            response.status = proxied.status
+            response.headers['content-type'] = proxied.contentType
+            response.body = proxied.body
+          } catch {
+            response.status = 204
+          }
+          return
+        }
         const username = request.url.searchParams.get('username')!
         try {
           const payload = await queryProfile(username)
@@ -120,6 +215,51 @@ export const pluginYggdrasilHandler: LauncherAppPlugin = (app) => {
         const uuid = pathname.substring(pathname.lastIndexOf('/') + 1)
         const needSigned = request.url.searchParams.get('unsigned') === 'false'
 
+        if (isMicrosoftProxy) {
+          const overrideCapeUrl = getFrostCapeOverride(uuid)
+          if (overrideCapeUrl) {
+            const payload = await queryProfile(uuid, needSigned).catch(() => undefined)
+            if (payload) {
+              response.headers['content-type'] = 'application/json'
+              response.status = 200
+              response.body = payload
+              return
+            }
+          }
+          // Proxy remote player profiles from Mojang and re-sign with our local Yggdrasil key
+          try {
+            const proxied = await proxyExternalJson(
+              `https://sessionserver.mojang.com/session/minecraft/profile/${uuid}?unsigned=true`,
+              'GET',
+              request.headers,
+              undefined,
+            )
+            if (proxied.status === 200 && proxied.body) {
+              const parsed = JSON.parse(proxied.body) as {
+                id: string
+                name: string
+                properties?: Array<{ name: string; value: string; signature?: string }>
+              }
+              if (needSigned && Array.isArray(parsed.properties)) {
+                for (const prop of parsed.properties) {
+                  if (prop.name === 'textures' && prop.value) {
+                    prop.signature = (await signTextureValue(prop.value)).toString('base64')
+                  }
+                }
+              }
+              response.headers['content-type'] = 'application/json'
+              response.status = 200
+              response.body = JSON.stringify(parsed)
+              return
+            }
+            response.status = proxied.status
+            response.body = proxied.body
+          } catch {
+            response.status = 204
+          }
+          return
+        }
+
         await queryProfile(uuid, needSigned).then((payload) => {
           if (payload) {
             response.headers['content-type'] = 'application/json'
@@ -131,11 +271,50 @@ export const pluginYggdrasilHandler: LauncherAppPlugin = (app) => {
         }, () => {
           response.status = 204
         })
+      } else if (isMicrosoftProxy && pathname.startsWith('/minecraftservices/')) {
+        try {
+          const upstreamPath = pathname.substring('/minecraftservices'.length)
+          const proxied = await proxyExternalJson(
+            `https://api.minecraftservices.com${upstreamPath}${request.url.search}`,
+            request.method,
+            request.headers,
+            request.body,
+          )
+          response.status = proxied.status
+          response.headers['content-type'] = proxied.contentType
+          response.body = proxied.body
+        } catch {
+          response.status = 502
+        }
+      } else if (isMicrosoftProxy && pathname.startsWith('/api/')) {
+        try {
+          const upstreamPath = pathname.substring('/api'.length)
+          const proxied = await proxyExternalJson(
+            `https://api.mojang.com${upstreamPath}${request.url.search}`,
+            request.method,
+            request.headers,
+            request.body,
+          )
+          response.status = proxied.status
+          response.headers['content-type'] = proxied.contentType
+          response.body = proxied.body
+        } catch {
+          response.status = 502
+        }
       } else if (pathname.startsWith('/textures')) {
         const target = request.url.searchParams.get('href')
         if (!target) {
           logger.log(`Not found texture: ${target}`)
           response.status = 400
+        } else if (target.startsWith('data:')) {
+          const match = /^data:([^;,]+)?(?:;base64)?,(.*)$/s.exec(target)
+          if (!match) {
+            response.status = 400
+          } else {
+            response.status = 200
+            response.headers['content-type'] = match[1] || 'image/png'
+            response.body = Buffer.from(match[2], 'base64')
+          }
         } else {
           logger.log(`Delegate texture request: ${target}`)
           // delegate to other handler

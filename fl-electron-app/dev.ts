@@ -23,7 +23,7 @@ let esbuild: BuildContext | null = null
  */
 function startElectron() {
   const electronPath = electron as any as string
-  const cwd = join(__dirname, '../dist')
+  const cwd = join(__dirname, './dist')
   if (!existsSync(cwd)) {
     mkdirSync(cwd)
   }

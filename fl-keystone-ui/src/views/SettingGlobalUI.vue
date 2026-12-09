@@ -4,7 +4,11 @@
       <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
         <div class="md:col-span-5 flex justify-center items-center">
           <!-- Live Preview -->
-          <div class="sidebar-preview-container elevation-1 rounded-lg">
+          <div
+            data-testid="sidebar-style-preview"
+            class="sidebar-preview-container elevation-1 rounded-lg"
+            :class="{ 'is-dark': isDark }"
+          >
             <div class="sidebar-preview-wrapper">
               <div
                 :class="[
@@ -33,7 +37,7 @@
                 </div>
               </div>
             </div>
-            <div class="text-caption text-center mt-2 grey--text">
+            <div class="sidebar-preview-caption text-caption text-center mt-2">
               {{ t('setting.livePreview') }}
             </div>
           </div>
@@ -277,6 +281,7 @@ const { t } = useI18n()
 
 const env = injection(kEnvironment)
 const {
+  isDark,
   currentTheme,
   saveCurrentTheme,
   storedThemes,
@@ -486,16 +491,45 @@ watch(sidebarStyle, (newStyle) => {
   border-radius: 4px;
 }
 
-/* Sidebar Preview */
+/* Sidebar Preview (adapts cleanly between white/grey in Light Mode and black/grey in Dark Mode) */
 .sidebar-preview-container {
+  --preview-container-bg: #f1f5f9;
+  --preview-container-border: rgba(15, 23, 42, 0.08);
+  --preview-main-bg: #ffffff;
+  --preview-main-border: #cbd5e1;
+  --preview-sidebar-bg: #e2e8f0;
+  --preview-item-bg: #94a3b8;
+  --preview-content-bg: #f8fafc;
+  --preview-header-bg: #e2e8f0;
+  --preview-body-bg: #eef2f6;
+  --preview-caption-color: #475569;
   width: 100%;
   height: 200px;
-  background-color: #f5f5f5;
+  background-color: var(--preview-container-bg);
+  border: 1px solid var(--preview-container-border);
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
   padding: 16px;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.sidebar-preview-container.is-dark {
+  --preview-container-bg: #0b0e14;
+  --preview-container-border: rgba(255, 255, 255, 0.10);
+  --preview-main-bg: #11151d;
+  --preview-main-border: #2a313d;
+  --preview-sidebar-bg: #1d232e;
+  --preview-item-bg: #4b5563;
+  --preview-content-bg: #161a23;
+  --preview-header-bg: #323a46;
+  --preview-body-bg: #1f2530;
+  --preview-caption-color: #9ca3af;
+}
+
+.sidebar-preview-caption {
+  color: var(--preview-caption-color);
 }
 
 .sidebar-preview-wrapper {
@@ -513,11 +547,12 @@ watch(sidebarStyle, (newStyle) => {
 .sidebar-preview-main {
   width: 100%;
   height: 100%;
-  background-color: #fff;
-  border: 1px solid #e0e0e0;
+  background-color: var(--preview-main-bg);
+  border: 1px solid var(--preview-main-border);
   border-radius: 4px;
   display: flex;
   overflow: hidden;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 /* Position modifiers */
@@ -537,12 +572,20 @@ watch(sidebarStyle, (newStyle) => {
 /* Classic Sidebar */
 .sidebar-preview-classic {
   width: 24px;
-  background-color: #eeeeee;
+  background-color: var(--preview-sidebar-bg);
   display: flex;
   flex-direction: column;
   align-items: center;
   padding: 4px 0;
   gap: 4px;
+  transition: background-color 0.2s ease;
+}
+
+.preview-sidebar-item {
+  width: 12px;
+  height: 8px;
+  background-color: var(--preview-item-bg);
+  border-radius: 2px;
 }
 
 /* Notch Sidebar */
@@ -574,7 +617,7 @@ watch(sidebarStyle, (newStyle) => {
 .sidebar-preview-notch-item {
   width: 12px;
   height: 12px;
-  background-color: #bdbdbd;
+  background-color: var(--preview-item-bg);
   border-radius: 3px;
   flex-shrink: 0;
 }
@@ -609,21 +652,22 @@ watch(sidebarStyle, (newStyle) => {
 
 .sidebar-preview-content {
   flex-grow: 1;
-  background-color: #fafafa;
+  background-color: var(--preview-content-bg);
   padding: 8px;
+  transition: background-color 0.2s ease;
 }
 
 .sidebar-preview-content-header {
   height: 8px;
   width: 50%;
-  background-color: #e0e0e0;
+  background-color: var(--preview-header-bg);
   border-radius: 2px;
   margin-bottom: 4px;
 }
 
 .sidebar-preview-content-body {
   height: 60%;
-  background-color: #f5f5f5;
+  background-color: var(--preview-body-bg);
   border-radius: 2px;
 }
 </style>

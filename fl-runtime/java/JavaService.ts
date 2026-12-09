@@ -43,6 +43,7 @@ import { setupZuluCache } from './zulu'
 
 @ExposeServiceKey(JavaServiceKey)
 export class JavaService extends StatefulService<JavaState> implements IJavaService {
+  private verifiedStats?: Map<string, { mtimeMs: number; size: number }>
 
   constructor(
     @Inject(LauncherAppKey) app: LauncherApp,
@@ -118,6 +119,18 @@ export class JavaService extends StatefulService<JavaState> implements IJavaServ
     return result
   }
 
+  private getVerifiedStats() {
+    return (this.verifiedStats ??= new Map())
+  }
+
+  private async getFileFingerprint(javaPath: string): Promise<{ mtimeMs: number; size: number } | undefined> {
+    const fstat = await stat(javaPath).catch(() => undefined)
+    if (fstat && typeof fstat.mtimeMs === 'number' && typeof fstat.size === 'number') {
+      return { mtimeMs: fstat.mtimeMs, size: fstat.size }
+    }
+    return undefined
+  }
+
   /**
    * Resolve java info. If the java is not known by launcher. It will cache it into the launcher java list.
    */
@@ -126,9 +139,11 @@ export class JavaService extends StatefulService<JavaState> implements IJavaServ
 
     this.log(`Try resolve java ${javaPath}`)
     const validation = await validateJavaPath(javaPath)
+    const verifiedStats = this.getVerifiedStats()
 
     const found = this.state.all.find((java) => java.path === javaPath)
     if (validation === JavaValidation.NotExisted) {
+      verifiedStats.delete(javaPath)
       if (found?.valid) {
         this.state.javaUpdate({ ...found, valid: false })
       }
@@ -136,17 +151,29 @@ export class JavaService extends StatefulService<JavaState> implements IJavaServ
       return undefined
     }
     if (validation !== JavaValidation.Okay) {
+      verifiedStats.delete(javaPath)
       if (found?.valid) {
         this.state.javaUpdate({ ...found, valid: false })
       }
       return undefined
     }
 
+    const fp = await this.getFileFingerprint(javaPath)
+    const cachedFp = verifiedStats.get(javaPath)
+    if (found?.valid && found.majorVersion > 0 && found.arch && fp && cachedFp && fp.mtimeMs === cachedFp.mtimeMs && fp.size === cachedFp.size) {
+      this.log(`Use verified cached java ${found.version} in ${javaPath}`)
+      return found
+    }
+
     const java = await resolveJava(javaPath)
     if (java) {
       this.log(`Resolved java ${java.version} in ${javaPath}`)
 
-      this.state.javaUpdate({ ...java, valid: true, arch: await getJavaArch(this, java.path) })
+      const arch = await getJavaArch(this, java.path)
+      this.state.javaUpdate({ ...java, valid: true, arch })
+      if (fp && arch) {
+        verifiedStats.set(javaPath, fp)
+      }
     } else {
       // `resolveJava` returned nothing even though the binary exists and is
       // executable. On Linux the most common non-obvious cause is a libc
@@ -194,34 +221,45 @@ export class JavaService extends StatefulService<JavaState> implements IJavaServ
    */
   @Singleton()
   async refreshLocalJava(force?: boolean) {
+    const verifiedStats = this.getVerifiedStats()
     if (this.state.all.length > 0 && !force) {
       this.log(`Re-validate cached ${this.state.all.length} java locations.`)
-      const javas: JavaRecord[] = []
+      const statResults = await Promise.all(
+        this.state.all.map(async (item) => {
+          const fstat = await stat(item.path).catch(() => undefined)
+          return { item, fstat }
+        }),
+      )
       const visited = new Set<number>()
-      for (let i = 0; i < this.state.all.length; ++i) {
-        const ino = await stat(this.state.all[i].path).then(
-          (s) => s.ino,
-          (e) => undefined,
+      const javas: JavaRecord[] = (
+        await Promise.all(
+          statResults.map(async ({ item, fstat }): Promise<JavaRecord | undefined> => {
+            const ino = fstat?.ino
+            if (!ino) {
+              verifiedStats.delete(item.path)
+              return { ...item, valid: false }
+            }
+            if (visited.has(ino)) {
+              return undefined
+            }
+            visited.add(ino)
+            const result = await resolveJava(item.path)
+            if (result) {
+              const arch = item.arch ?? (await getJavaArch(this, result.path))
+              if (arch && typeof fstat.mtimeMs === 'number' && typeof fstat.size === 'number') {
+                verifiedStats.set(item.path, { mtimeMs: fstat.mtimeMs, size: fstat.size })
+              }
+              return {
+                ...result,
+                valid: true,
+                arch,
+              }
+            }
+            verifiedStats.delete(item.path)
+            return { ...item, valid: false }
+          }),
         )
-        if (!ino) {
-          javas.push({ ...this.state.all[i], valid: false })
-          continue
-        }
-        if (visited.has(ino)) {
-          continue
-        }
-        visited.add(ino)
-        const result = await resolveJava(this.state.all[i].path)
-        if (result) {
-          javas.push({
-            ...result,
-            valid: true,
-            arch: this.state.all[i].arch ?? (await getJavaArch(this, result.path)),
-          })
-        } else {
-          javas.push({ ...this.state.all[i], valid: false })
-        }
-      }
+      ).filter((j): j is JavaRecord => j !== undefined)
       const invalided = javas.filter((j) => !j.valid).length
       if (invalided !== 0) {
         this.log(`Invalidate ${invalided} java!`)
@@ -251,7 +289,16 @@ export class JavaService extends StatefulService<JavaState> implements IJavaServ
     }
     const discovered = await scanLocalJava(commonLocations)
     const infos = await Promise.all(
-      discovered.map(async (j) => ({ ...j, valid: true, arch: await getJavaArch(this, j.path) })),
+      discovered.map(async (j) => {
+        const [arch, fp] = await Promise.all([
+          getJavaArch(this, j.path),
+          this.getFileFingerprint(j.path),
+        ])
+        if (arch && fp) {
+          verifiedStats.set(j.path, fp)
+        }
+        return { ...j, valid: true, arch }
+      }),
     )
     this.log(`Found ${infos.length} java.`)
     this.state.javaUpdate(infos)

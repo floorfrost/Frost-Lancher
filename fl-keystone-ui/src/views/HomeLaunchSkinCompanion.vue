@@ -27,6 +27,9 @@ import { PlayerAnimation, PlayerObject, SkinViewer } from 'skinview3d'
 import { injection } from '@/util/inject'
 import { kUserContext } from '@/composables/user'
 import { useUserSkin } from '@/composables/userSkin'
+import { attachCapeToSkinViewer, type CapeAnimationHandle } from '@/composables/animatedCape'
+import { useFrostCosmetics } from '@/composables/frostCosmetics'
+import { getCappedDevicePixelRatio, useRenderPause } from '@/composables/renderPause'
 import steveSkin from '@/assets/steve_skin.png'
 
 const props = defineProps<{
@@ -41,16 +44,19 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const router = useRouter()
 const canvasRef = ref<HTMLCanvasElement | null>(null)
+const { shouldPauseRender } = useRenderPause()
 let viewer: SkinViewer | undefined
 let customAnim: WaveAndPointAnimation | undefined
+let capeAnimHandle: CapeAnimationHandle | undefined
 
 const { userProfile, gameProfile } = injection(kUserContext)
 const userId = computed(() => userProfile.value?.id || '')
 const { skin, slim, cape } = useUserSkin(userId, gameProfile, userProfile)
+const { activeCapeUrl: frostCapeUrl } = useFrostCosmetics()
 
 const activeSkinUrl = computed(() => skin.value || steveSkin)
 const activeSlim = computed(() => slim.value)
-const activeCapeUrl = computed(() => cape.value)
+const activeCapeUrl = computed(() => frostCapeUrl.value || cape.value)
 
 function lerp(a: number, b: number, t: number) {
   return a + (b - a) * t
@@ -199,17 +205,13 @@ async function updateSkin() {
 }
 
 async function updateCape() {
+  capeAnimHandle?.stop()
+  capeAnimHandle = undefined
   if (!viewer || isDisposed) return
-  const capeUrl = activeCapeUrl.value
-  try {
-    if (capeUrl) {
-      await viewer.loadCape(capeUrl)
-    } else {
-      viewer.resetCape()
-    }
-  } catch (err) {
-    console.warn('Failed to load companion cape:', err)
-  }
+  capeAnimHandle = attachCapeToSkinViewer(viewer, activeCapeUrl.value, {
+    isDisposed: () => isDisposed,
+    isPaused: () => shouldPauseRender.value,
+  })
 }
 
 function onMouseEnter() {
@@ -242,7 +244,7 @@ watch(() => props.loading, (loading) => {
 })
 
 function onWindowMouseMove(e: MouseEvent) {
-  if (!canvasRef.value || !customAnim) return
+  if (shouldPauseRender.value || !canvasRef.value || !customAnim) return
   const rect = canvasRef.value.getBoundingClientRect()
   const charCenterX = rect.left + rect.width / 2
   const charCenterY = rect.top + rect.height * 0.35
@@ -261,6 +263,12 @@ function onWindowMouseLeave() {
   }
 }
 
+watch(shouldPauseRender, (paused) => {
+  if (viewer) {
+    viewer.renderPaused = paused
+  }
+})
+
 onMounted(() => {
   if (!canvasRef.value) return
   isDisposed = false
@@ -274,6 +282,8 @@ onMounted(() => {
     height: 350,
     fov: 38,
     zoom: 0.92,
+    pixelRatio: getCappedDevicePixelRatio(),
+    renderPaused: shouldPauseRender.value,
   })
 
   // Disable orbit controls so clicks and hovers pass smoothly to UI
@@ -301,6 +311,8 @@ onMounted(() => {
 
 onUnmounted(() => {
   isDisposed = true
+  capeAnimHandle?.stop()
+  capeAnimHandle = undefined
   window.removeEventListener('mousemove', onWindowMouseMove)
   document.removeEventListener('mouseleave', onWindowMouseLeave)
   if (viewer) {

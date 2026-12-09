@@ -39,7 +39,8 @@ export function getDefaultBackgroundMusic(): MediaData {
 export function isDefaultBackgroundMusicUrl(url?: string): boolean {
   if (!url) return false
   if (url === defaultBgMusicUrl) return true
-  if (url.startsWith('http://launcher/') || /^https?:\/\//i.test(url)) return false
+  const isRuntimeBundleAsset = /^http:\/\/(?:xmcl\.runtime|localhost(?::\d+)?)\/assets\//i.test(url)
+  if (url.startsWith('http://launcher/') || (/^https?:\/\//i.test(url) && !isRuntimeBundleAsset)) return false
   const fileName = safeDecodeURIComponent(url.split('?')[0].split('/').pop() || '')
   return /^Acoustic Fury(-[A-Za-z0-9_-]+)?\.mp3$/i.test(fileName)
 }
@@ -145,8 +146,8 @@ export function getDefaultTheme(): UIThemeDataV1 {
     backgroundMusic: [getDefaultBackgroundMusic()],
     backgroundMusicPlayOrder: 'sequential',
     colors: {
-      lightAppBarColor: '#0c1529cc',
-      lightSideBarColor: '#0c1529b3',
+      lightAppBarColor: '#f8fbffeb',
+      lightSideBarColor: '#f1f6ffe6',
       darkAppBarColor: '#070c1db3',
       darkSideBarColor: '#070c1db3',
       darkPrimaryColor: '#38bdf8',
@@ -159,13 +160,13 @@ export function getDefaultTheme(): UIThemeDataV1 {
       darkAccentColor: '#00f0ff',
       darkCardColor: '#0b1329b3',
       lightPrimaryColor: '#0284c7',
-      lightBackground: '#03071277',
+      lightBackground: '#eff6ffcc',
       lightInfoColor: '#0284c7',
-      lightErrorColor: '#ef4444',
-      lightWarningColor: '#f59e0b',
-      lightSuccessColor: '#10b981',
-      lightAccentColor: '#38bdf8',
-      lightCardColor: '#0b1329b3' },
+      lightErrorColor: '#dc2626',
+      lightWarningColor: '#d97706',
+      lightSuccessColor: '#059669',
+      lightAccentColor: '#0ea5e9',
+      lightCardColor: '#fffffff0' },
     backgroundColorOverlay: false,
     backgroundVolume: 0,
     backgroundImage: undefined,
@@ -718,6 +719,40 @@ export function useThemeWritter(
     writeTheme()
   }
 
+  function selectBackgroundMedia(media?: MediaData) {
+    const theme = currentTheme.value
+    if (!theme) return
+    theme[isDark.value ? 'backgroundImageDark' : 'backgroundImage'] = media
+    writeTheme()
+  }
+
+  async function addBackgroundVideo(path: string): Promise<MediaData | undefined> {
+    const media = await _addMedia(path)
+    if (media.type !== 'video') return undefined
+    selectBackgroundMedia(media)
+    return media
+  }
+
+  async function addBackgroundVideoUrl(url: string): Promise<MediaData> {
+    const media = await resolveMediaFromUrl(url, 'video')
+    selectBackgroundMedia(media)
+    return media
+  }
+
+  async function removeSavedMedia(url: string) {
+    const theme = currentTheme.value
+    if (theme) {
+      const key = isDark.value ? 'backgroundImageDark' : 'backgroundImage'
+      if (theme[key]?.url === url) {
+        theme[key] = undefined
+        writeTheme()
+      }
+    }
+    if (url.startsWith('http://launcher/')) {
+      await _removeMedia(url).catch(() => {})
+    }
+  }
+
   async function clearBackgroundImage() {
     const theme = currentTheme.value
     if (!theme) return
@@ -829,12 +864,40 @@ export function useThemeWritter(
     setBackgroundImage,
     setBackgroundImageUrl,
     setBackgroundToDesktop,
+    selectBackgroundMedia,
+    addBackgroundVideo,
+    addBackgroundVideoUrl,
+    removeSavedMedia,
     clearBackgroundImage,
     setFont,
     setFontUrl,
     resetFont,
     exportTheme: _exportTheme,
     importTheme: _importTheme }
+}
+
+const LEGACY_DARK_LIGHT_DEFAULTS = {
+  lightAppBarColor: new Set(['#0c1529cc', '#0c1529ff']),
+  lightSideBarColor: new Set(['#0c1529b3', '#0c1529ff']),
+  lightBackground: new Set(['#03071277', '#030712ff']),
+  lightCardColor: new Set(['#0b1329b3', '#0b1329ff']),
+} as const
+
+/**
+ * Replaces historical dark-navy fallback hexes saved in the `light*` color
+ * slots with the daylight Frost palette while leaving custom user colors alone.
+ */
+export function upgradeLegacyLightColors(theme: UIThemeDataV1): boolean {
+  const c = theme.colors
+  const defaults = getDefaultTheme().colors
+  let upgraded = false
+  for (const [key, legacySet] of Object.entries(LEGACY_DARK_LIGHT_DEFAULTS) as Array<[keyof typeof LEGACY_DARK_LIGHT_DEFAULTS, Set<string>]>) {
+    if (legacySet.has(c[key]?.toLowerCase())) {
+      c[key] = defaults[key]
+      upgraded = true
+    }
+  }
+  return upgraded
 }
 
 /**
@@ -852,6 +915,7 @@ function normalizeThemeColors(theme: UIThemeDataV1) {
   c.lightSideBarColor = ensureRGBAHex(c.lightSideBarColor)
   c.lightBackground = ensureRGBAHex(c.lightBackground)
   c.lightCardColor = ensureRGBAHex(c.lightCardColor)
+  upgradeLegacyLightColors(theme)
   return theme
 }
 
@@ -1033,6 +1097,10 @@ export function useTheme(
     isDark,
     (dark) => {
       framework.change(dark ? 'dark' : 'light')
+      if (typeof document !== 'undefined') {
+        document.documentElement.classList.toggle('dark', dark)
+        document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
+      }
     },
     { immediate: true },
   )
@@ -1115,19 +1183,31 @@ export function useTheme(
     --color-error: ${errorColor.value};
     --color-success: ${successColor.value};
     --color-warning: ${warningColor.value};
-    --color-border: ${isDark.value ? 'hsla(0, 0%, 100%, .12)' : 'hsla(0, 0%, 100%, .12)'};
-    --color-highlight-bg: ${isDark.value ? 'hsla(0, 0%, 100%, .12)' : 'hsla(0, 0%, 100%, .12)'};
-    --color-secondary-text: ${isDark.value ? 'rgba(156, 163, 175, 1)' : 'rgba(75, 85, 99, 1)'};
+    --color-border: ${isDark.value ? 'hsla(0, 0%, 100%, .12)' : 'rgba(15, 23, 42, 0.12)'};
+    --color-highlight-bg: ${isDark.value ? 'hsla(0, 0%, 100%, .12)' : 'rgba(2, 132, 199, 0.10)'};
+    --color-secondary-text: ${isDark.value ? 'rgba(156, 163, 175, 1)' : 'rgba(51, 65, 85, 0.85)'};
     --color-sidebar-bg: ${sideBarColor.value};
     --color-appbar-bg: ${appBarColor.value};
     --color-card-bg: ${cardColor.value};
     --color-bg: ${backgroundColor.value};
     --blur-card: ${blurCard.value}px;
     --blur-sidebar: ${blurSidebar.value}px;
+    --frost-glass-bg: ${isDark.value ? 'rgba(15, 23, 42, 0.65)' : 'rgba(255, 255, 255, 0.84)'};
+    --frost-pill-bg: ${isDark.value ? 'rgba(15, 23, 42, 0.55)' : 'rgba(255, 255, 255, 0.84)'};
+    --frost-pill-hover-bg: ${isDark.value ? 'rgba(15, 23, 42, 0.72)' : 'rgba(255, 255, 255, 0.96)'};
+    --frost-glass-border: ${isDark.value ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.12)'};
+    --frost-glass-shadow: ${isDark.value
+      ? '0 8px 24px -4px rgba(0, 0, 0, 0.35), inset 0 1px 1px 0 rgba(255, 255, 255, 0.22)'
+      : '0 10px 26px -6px rgba(15, 23, 42, 0.13), inset 0 1px 0 0 rgba(255, 255, 255, 0.92)'};
+    --frost-text: ${isDark.value ? '#f8fafc' : '#0f172a'};
+    --frost-text-muted: ${isDark.value ? 'rgba(226, 232, 240, 0.72)' : 'rgba(51, 65, 85, 0.82)'};
+    --frost-chip-bg: ${isDark.value ? 'rgba(255, 255, 255, 0.12)' : 'rgba(2, 132, 199, 0.10)'};
+    --frost-chip-border: ${isDark.value ? 'rgba(255, 255, 255, 0.15)' : 'rgba(2, 132, 199, 0.24)'};
   }
 
   html, body {
     background-color: var(--color-bg);
+    color: var(--frost-text);
   }
 
   .v-application {

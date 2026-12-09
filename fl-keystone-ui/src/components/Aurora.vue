@@ -3,6 +3,7 @@
 </template>
 
 <script lang="ts" setup>
+import { getCappedDevicePixelRatio, useRenderPause } from '@/composables/renderPause'
 import { kTheme } from '@/composables/theme'
 import { injection } from '@/util/inject'
 import {
@@ -18,6 +19,7 @@ import { onMounted, onUnmounted, ref, watch } from 'vue'
 
 const containerRef = ref<HTMLElement | null>(null)
 const { isDark } = injection(kTheme)
+const { shouldPauseRender } = useRenderPause()
 
 const VERTEX_SHADER = `
   varying vec2 vUv;
@@ -145,8 +147,10 @@ function renderFrame(elapsedSeconds: number) {
 function tick(now: number) {
   if (!startTime) startTime = now
   renderFrame((now - startTime) * 0.001)
-  if (!prefersReducedMotion()) {
+  if (!prefersReducedMotion() && !shouldPauseRender.value) {
     rafId = requestAnimationFrame(tick)
+  } else {
+    rafId = null
   }
 }
 
@@ -159,14 +163,15 @@ function updateSize() {
 }
 
 function onMouseMove(e: MouseEvent) {
+  if (shouldPauseRender.value) return
   const w = Math.max(1, window.innerWidth)
   const h = Math.max(1, window.innerHeight)
   targetMouseX = e.clientX / w
   targetMouseY = 1.0 - e.clientY / h
 }
 
-function onVisibilityChange() {
-  if (document.hidden) {
+watch(shouldPauseRender, (paused) => {
+  if (paused) {
     if (rafId !== null) {
       cancelAnimationFrame(rafId)
       rafId = null
@@ -174,14 +179,14 @@ function onVisibilityChange() {
   } else if (!prefersReducedMotion() && rafId === null && renderer) {
     rafId = requestAnimationFrame(tick)
   }
-}
+})
 
 onMounted(() => {
   const container = containerRef.value
   if (!container) return
   try {
     renderer = new WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'low-power' })
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
+    renderer.setPixelRatio(getCappedDevicePixelRatio())
     renderer.domElement.style.width = '100%'
     renderer.domElement.style.height = '100%'
     renderer.domElement.style.display = 'block'
@@ -211,11 +216,10 @@ onMounted(() => {
     resizeObserver.observe(container)
 
     window.addEventListener('mousemove', onMouseMove, { passive: true })
-    document.addEventListener('visibilitychange', onVisibilityChange)
 
     if (prefersReducedMotion()) {
       renderFrame(2.5)
-    } else {
+    } else if (!shouldPauseRender.value) {
       rafId = requestAnimationFrame(tick)
     }
   } catch (err) {
@@ -238,7 +242,6 @@ onUnmounted(() => {
     rafId = null
   }
   window.removeEventListener('mousemove', onMouseMove)
-  document.removeEventListener('visibilitychange', onVisibilityChange)
   resizeObserver?.disconnect()
   geometry?.dispose()
   material?.dispose()

@@ -615,7 +615,7 @@ export async function readForgeModAsm(
     if (!f.endsWith('.class')) {
       return
     }
-    const data = await fs.readFile(f)
+    const data = await fs.readFileBuffered(f)
     const visitor = new ModClassVisitor(result, guessing, corePluginClass)
 
     new ClassReader(data).accept(visitor)

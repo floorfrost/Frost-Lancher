@@ -2,7 +2,7 @@
   <div
     ref="scrollElement"
     class="select-none"
-    :class="{ 'h-full': isFocus }"
+    :class="{ 'flex-1 min-h-0 flex flex-col': isFocus }"
     v-context-menu="isFocus ? getFocusBackgroundMenu : undefined"
   >
     <HomeCriticalError />
@@ -45,7 +45,7 @@
           />
         </template>
       </div>
-      <div v-else class="h-full w-full relative overflow-hidden">
+      <div v-else class="flex-1 min-h-0 w-full relative overflow-hidden">
         <!-- 3D Center Stage in Focus View (Vertically Elevated Floating in Air) -->
         <div class="focus-center-stage-container absolute inset-0 flex items-center justify-center -translate-y-8 pointer-events-none z-10">
           <HomeCharacterStage class="pointer-events-auto" />

@@ -6,6 +6,7 @@ import {
   getDefaultTheme,
   isDefaultBackgroundMusicUrl,
   syncDefaultBackgroundMusic,
+  upgradeLegacyLightColors,
 } from '../composables/theme'
 import { deserialize, serialize } from './theme.v1'
 
@@ -79,17 +80,42 @@ describe('theme.v1 round-trip', () => {
   test('recognizes and remaps hashed built-in Acoustic Fury asset URLs without touching custom tracks', () => {
     const defaultTrack = getDefaultBackgroundMusic()
     expect(isDefaultBackgroundMusicUrl('assets/Acoustic%20Fury-C9ab1234.mp3')).toBe(true)
+    expect(isDefaultBackgroundMusicUrl('http://xmcl.runtime/assets/Acoustic%20Fury-BeTY_UIf.mp3')).toBe(true)
+    expect(isDefaultBackgroundMusicUrl('http://localhost:3000/assets/Acoustic%20Fury.mp3')).toBe(true)
     expect(getBackgroundMusicDisplayName('assets/Acoustic%20Fury-C9ab1234.mp3')).toBe(DEFAULT_BACKGROUND_MUSIC_NAME)
+    expect(getBackgroundMusicDisplayName('http://xmcl.runtime/assets/Acoustic%20Fury-BeTY_UIf.mp3')).toBe(DEFAULT_BACKGROUND_MUSIC_NAME)
     expect(isDefaultBackgroundMusicUrl('http://launcher/theme-media/Acoustic%20Fury.mp3')).toBe(false)
     expect(isDefaultBackgroundMusicUrl('https://example.com/Acoustic%20Fury.mp3')).toBe(false)
 
     const theme = getDefaultTheme()
     theme.backgroundMusic = [
-      { url: 'assets/Acoustic%20Fury-OldHash99.mp3', type: 'audio', mimeType: 'audio/mpeg' },
+      { url: 'http://xmcl.runtime/assets/Acoustic%20Fury-BeTY_UIf.mp3', type: 'audio', mimeType: 'audio/mpeg' },
       { url: 'http://launcher/theme-media/Custom.mp3', type: 'audio', mimeType: 'audio/mpeg' },
     ]
     expect(syncDefaultBackgroundMusic(theme)).toBe(true)
     expect(theme.backgroundMusic[0].url).toBe(defaultTrack.url)
     expect(theme.backgroundMusic[1].url).toBe('http://launcher/theme-media/Custom.mp3')
+  })
+
+  test('upgrades untouched legacy dark-navy light-mode defaults to bright daylight colors without overwriting custom colors', () => {
+    const legacy = getDefaultTheme()
+    legacy.colors.lightAppBarColor = '#0c1529cc'
+    legacy.colors.lightSideBarColor = '#0c1529b3'
+    legacy.colors.lightBackground = '#03071277'
+    legacy.colors.lightCardColor = '#0b1329b3'
+
+    expect(upgradeLegacyLightColors(legacy)).toBe(true)
+    const freshDefaults = getDefaultTheme().colors
+    expect(legacy.colors.lightAppBarColor).toBe(freshDefaults.lightAppBarColor)
+    expect(legacy.colors.lightSideBarColor).toBe(freshDefaults.lightSideBarColor)
+    expect(legacy.colors.lightBackground).toBe(freshDefaults.lightBackground)
+    expect(legacy.colors.lightCardColor).toBe(freshDefaults.lightCardColor)
+
+    const custom = getDefaultTheme()
+    custom.colors.lightBackground = '#fafafaff'
+    custom.colors.lightCardColor = '#fefefecc'
+    expect(upgradeLegacyLightColors(custom)).toBe(false)
+    expect(custom.colors.lightBackground).toBe('#fafafaff')
+    expect(custom.colors.lightCardColor).toBe('#fefefecc')
   })
 })

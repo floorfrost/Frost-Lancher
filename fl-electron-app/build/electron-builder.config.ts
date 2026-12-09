@@ -51,6 +51,10 @@ export const config = {
   }, {
     from: '../BG/bg1.mp4',
     to: 'bg1.mp4',
+  }, {
+    from: '../assets/frost-client-pack',
+    to: 'frost-client-pack',
+    filter: ['*.mrpack'],
   }],
   artifactName: 'Frost-Launcher-${version}-${platform}-${arch}.${ext}',
   appx: {

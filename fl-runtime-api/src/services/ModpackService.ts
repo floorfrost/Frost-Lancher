@@ -313,6 +313,10 @@ export interface ModpackService {
   watchModpackFolder(): Promise<SharedState<ResourceState>>
 
   removeModpack(path: string): Promise<void>
+  /**
+   * Resolve the bundled Frost Client .mrpack path for a supported Minecraft version.
+   */
+  getFrostClientModpackPath(minecraftVersion: string): Promise<string | undefined>
 }
 
 export function waitModpackFiles(modpack: SharedState<ModpackState>) {

@@ -14,6 +14,8 @@ import {
 import useSWRV from 'swrv'
 import { InjectionKey, Ref } from 'vue'
 import { useGlobalSettings, useSettingsState } from './setting'
+import { useFrostCosmetics } from './frostCosmetics'
+import { toStaticCapePngDataUrl } from './animatedCape'
 import {
   isRuntimeServiceError,
   runRendererAction,
@@ -169,6 +171,22 @@ export function useInstanceLaunch(
     const ver = overrides?.version ?? (side === 'client' ? version.value : serverVersion.value)
     const token = getLaunchToken(userProfile, instancePath)
 
+    let resolvedOverrides = overrides
+    if (!dry && side === 'client' && !overrides?.frostCustomCapeUrl) {
+      const { activeCapeUrl } = useFrostCosmetics()
+      const rawCapeUrl = activeCapeUrl.value
+      if (rawCapeUrl) {
+        try {
+          const staticCapeUrl = await toStaticCapePngDataUrl(rawCapeUrl)
+          if (staticCapeUrl) {
+            resolvedOverrides = { ...overrides, frostCustomCapeUrl: staticCapeUrl }
+          }
+        } catch {
+          // Non-fatal: still launch even if cape normalization fails
+        }
+      }
+    }
+
     return await generateLaunchOptionsWithGlobal(
       { ...instance.value, path: instancePath },
       userProfile,
@@ -177,7 +195,7 @@ export function useInstanceLaunch(
         token,
         operationId,
         side,
-        overrides,
+        overrides: resolvedOverrides,
         dry,
         javaPath: java.value?.path,
         globalEnv: globalEnv.value,

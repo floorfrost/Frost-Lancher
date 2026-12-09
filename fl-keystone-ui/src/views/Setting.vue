@@ -98,7 +98,7 @@
             :title="t('setting.about')"
             icon="info"
           />
-          <SettingUpdate class="mb-4" />
+          <SettingUpdate id="setting-update" class="mb-4" />
           <SettingAbout />
         </section>
       </div>
@@ -171,11 +171,21 @@ const sections = [
 ]
 
 async function revealRouteTarget() {
-  if (route.query.target !== 'agent') return
-  await nextTick()
-  const target = document.getElementById('agent-settings')
-  target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  target?.querySelector<HTMLElement>('input')?.focus()
+  const targetQuery = route.query.target
+  if (targetQuery === 'agent') {
+    await nextTick()
+    const target = document.getElementById('agent-settings')
+    target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    target?.querySelector<HTMLElement>('input')?.focus()
+    return
+  }
+  if (targetQuery === 'update') {
+    const aboutIdx = sections.findIndex((s) => s.id === 'about')
+    if (aboutIdx >= 0) activeSectionIndex.value = aboutIdx
+    await nextTick()
+    const target = document.getElementById('setting-update') || document.getElementById('about')
+    target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
 }
 
 watch(() => route.query.target, revealRouteTarget)

@@ -1,0 +1,63 @@
+import { describe, expect, it, vi } from 'vitest'
+import type { UserProfile } from '@xmcl/runtime-api'
+import {
+  FROST_PROFILE_MIGRATION_V1_KEY,
+  formatFirebaseAuthError,
+  runOneTimeProfileResetMigration,
+  shouldRunOneTimeProfileReset,
+} from './frostAuth'
+
+function makeMemoryStorage(initial: Record<string, string> = {}) {
+  const map = new Map<string, string>(Object.entries(initial))
+  return {
+    getItem: (key: string) => map.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      map.set(key, value)
+    },
+    removeItem: (key: string) => {
+      map.delete(key)
+    },
+  }
+}
+
+function makeUser(id: string): UserProfile {
+  return {
+    id,
+    username: `user-${id}`,
+    authority: 'offline',
+    selectedProfile: '',
+    profiles: {},
+    expiredAt: 0,
+    invalidated: false,
+  }
+}
+
+describe('frostAuth helpers', () => {
+  it('checks whether one-time profile reset should run', () => {
+    expect(shouldRunOneTimeProfileReset(null)).toBe(true)
+    expect(shouldRunOneTimeProfileReset('0')).toBe(true)
+    expect(shouldRunOneTimeProfileReset('1')).toBe(false)
+  })
+
+  it('clears existing profiles once and skips on subsequent startups', async () => {
+    const storage = makeMemoryStorage({ selectedUserId: 'u1' })
+    const removeUser = vi.fn(async () => {})
+    const existing = [makeUser('u1'), makeUser('u2')]
+
+    const ranFirst = await runOneTimeProfileResetMigration(existing, removeUser, storage)
+    expect(ranFirst).toBe(true)
+    expect(removeUser).toHaveBeenCalledTimes(2)
+    expect(storage.getItem('selectedUserId')).toBeNull()
+    expect(storage.getItem(FROST_PROFILE_MIGRATION_V1_KEY)).toBe('1')
+
+    const ranSecond = await runOneTimeProfileResetMigration([makeUser('u3')], removeUser, storage)
+    expect(ranSecond).toBe(false)
+    expect(removeUser).toHaveBeenCalledTimes(2)
+  })
+
+  it('formats common Firebase Auth error codes', () => {
+    expect(formatFirebaseAuthError({ code: 'auth/invalid-credential' })).toBe('Incorrect email or password.')
+    expect(formatFirebaseAuthError({ code: 'auth/email-already-in-use' })).toBe('An account with this email already exists.')
+    expect(formatFirebaseAuthError({ code: 'auth/weak-password' })).toBe('Password should be at least 6 characters.')
+  })
+})

@@ -81,6 +81,7 @@ import { createTechnicHandler } from './utils/technicHandler'
 import { remapModpackZipDownloads } from './utils/remapZipDownloads'
 import { downloadModpackUrl } from './downloadModpackUrl'
 import { getArchiveFiles } from './utils/archiveFiles'
+import { kFrostClientPackDirectory, resolveFrostClientPackFile } from './frostClientPack'
 import { deduplicateInstanceFiles } from '~/util/deduplicateInstanceFiles'
 import {
   addExportFileAsOverride,
@@ -1790,5 +1791,10 @@ export class ModpackService extends AbstractService implements IModpackService {
       return
     }
     await unlink(path)
+  }
+
+  async getFrostClientModpackPath(minecraftVersion: string): Promise<string | undefined> {
+    const packDir = await this.app.registry.getIfPresent(kFrostClientPackDirectory)
+    return resolveFrostClientPackFile(packDir, minecraftVersion)
   }
 }

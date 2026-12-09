@@ -90,7 +90,7 @@ export default defineComponent({
     provide(kUserContext, user)
     const java = useJavaContext()
     const localVersions = useLocalVersions()
-    const instances = useInstances()
+    const instances = useInstances(user)
     const router = useRouter()
     const onNavigate = (route: string) => { void router.push(route) }
     windowController.on('navigate', onNavigate)
@@ -231,6 +231,7 @@ export default defineComponent({
     provide(kSurfaceTokens, surfaceTokens)
 
     watchEffect(() => {
+      surfaceTokens.applyThemeMode(theme.isDark.value)
       const enabled = theme.currentTheme.value.borderRadiusEnabled ?? true
       surfaceTokens.radius.value = enabled ? DEFAULT_SURFACE_RADIUS : 0
       surfaceTokens.dialogRadius.value = enabled ? DEFAULT_SURFACE_DIALOG_RADIUS : 0

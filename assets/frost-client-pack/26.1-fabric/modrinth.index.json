@@ -1,0 +1,28 @@
+{
+  "formatVersion": 1,
+  "game": "minecraft",
+  "versionId": "frost-client-1.0.0-26.1",
+  "name": "Frost Client (26.1 Fabric)",
+  "summary": "Frost Launcher cosmetics sync and custom UI pack for Minecraft 26.1 Fabric",
+  "dependencies": {
+    "minecraft": "26.1",
+    "fabric-loader": "0.20.1"
+  },
+  "files": [
+    {
+      "path": "mods/fabric-api-0.155.4+26.1.2.jar",
+      "hashes": {
+        "sha1": "97b27a2b3fb487deec7388d17ad33ee9f62b3c7e",
+        "sha512": "db6bf7e28e8f1fb26bcd17408f82f747f61556b77a4b2635aa67fb22815523dba1bdfd1e05d8be126c154a4dc3e9988ab56adbdf06481a7d3168289981e3c60b"
+      },
+      "env": {
+        "client": "required",
+        "server": "required"
+      },
+      "downloads": [
+        "https://cdn.modrinth.com/data/P7dR8mSH/versions/1Tj1Vv5F/fabric-api-0.155.4%2B26.1.2.jar"
+      ],
+      "fileSize": 2521383
+    }
+  ]
+}

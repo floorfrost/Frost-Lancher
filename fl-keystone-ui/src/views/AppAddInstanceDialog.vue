@@ -226,7 +226,7 @@ import {
   BedrockServiceKey,
 } from '@xmcl/runtime-api'
 import { useDialog } from '../composables/dialog'
-import { kInstanceCreation, useInstanceCreation } from '../composables/instanceCreation'
+import { isFrostClientSupportedRuntime, kInstanceCreation, useInstanceCreation } from '../composables/instanceCreation'
 import { AddInstanceDialogKey } from '../composables/instanceTemplates'
 import { ImportUrlDialogKey } from '@/composables/modpackPaste'
 import { useModpackFinishInstall } from '@/composables/modpackInstaller'
@@ -265,7 +265,7 @@ const { create, reset, error, update, loading } = creation
 provide(kInstanceCreation, creation)
 
 // Dialog model
-const { openModpack } = useService(ModpackServiceKey)
+const { openModpack, getFrostClientModpackPath } = useService(ModpackServiceKey)
 const { all: javas } = injection(kJavaContext)
 // The modpack file currently loaded into the creation form (if any), and the
 // existing instance that already corresponds to it. Used to offer updating the
@@ -507,6 +507,15 @@ const onCreate = async () => {
       return
     }
   }
+  const shouldInstallFrostClient =
+    !isBedrock &&
+    creation.isManual.value &&
+    creation.installFrostClient.value &&
+    isFrostClientSupportedRuntime(creation.data.runtime)
+  const frostMcVersion = creation.data.runtime.minecraft
+  if (shouldInstallFrostClient && !creation.data.runtime.fabricLoader) {
+    creation.data.runtime.fabricLoader = '0.20.1'
+  }
   const newPath = await create((newPath) => {
     path.value = newPath
     if (router.currentRoute.value.path !== '/') router.push('/')
@@ -523,6 +532,17 @@ const onCreate = async () => {
       }
     } catch (e) {
       console.error(e)
+    }
+  } else if (shouldInstallFrostClient) {
+    try {
+      const packPath = await getFrostClientModpackPath(frostMcVersion)
+      if (packPath) {
+        await finishModpackInstall(packPath, undefined, undefined, newPath)
+      } else if (newPath === path.value) {
+        await fix().catch(() => {})
+      }
+    } catch (e) {
+      console.error('Failed to install Frost Client modpack:', e)
     }
   } else if (newPath === path.value) {
     await fix().catch(() => {})

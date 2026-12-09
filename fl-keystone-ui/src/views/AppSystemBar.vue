@@ -5,7 +5,7 @@
     window
     role="toolbar"
     :aria-label="systemBarAriaLabel"
-    class="moveable static! flex w-full grow-0 gap-1 p-0 text-[.875rem]! bg-[transparent]! dark:color-[#ffffffb3] pr-0 max-h-[30px]"
+    class="moveable static! flex shrink-0 w-full grow-0 justify-start! overflow-hidden gap-1 p-0 text-[.875rem]! bg-[transparent]! color-[#0f172acc] dark:color-[#ffffffb3] pr-0 h-[30px]! min-h-[30px]! max-h-[30px]!"
     :style="{ 'backdrop-filter': `blur(${blurAppBar}px)` }"
   >
     <span
@@ -30,17 +30,17 @@
     </span>
     <slot />
 
-    <div class="flex items-center gap-2 select-none px-3 pointer-events-none">
-      <img src="@/assets/logo.png" class="w-4.5 h-4.5 rounded-full object-cover shadow border border-cyan-400/40" />
-      <span class="font-black tracking-widest text-xs text-cyan-400 drop-shadow">FROST LAUNCHER</span>
+    <div class="flex items-center gap-2 select-none px-3 pointer-events-none shrink-0">
+      <img src="@/assets/logo.png" class="w-4.5 h-4.5 rounded-full object-cover shadow border border-cyan-500/40 dark:border-cyan-400/40" />
+      <span class="font-black tracking-widest text-xs text-sky-600 dark:text-cyan-400 drop-shadow-sm whitespace-nowrap">FROST LAUNCHER</span>
     </div>
 
     <AppAudioPlayer
       v-if="!noDebug"
-      class="ml-4"
+      class="ml-2 min-w-0 shrink overflow-hidden"
     />
 
-    <div class="flex-grow"/>
+    <div class="flex-grow min-w-1"/>
 
     <AppSystemBarBadge
       v-if="gamepadConnected"
@@ -56,13 +56,13 @@
 
     <div
       v-if="!noUser"
-      class="frost-search-pill non-moveable flex items-center gap-1.5 cursor-pointer select-none transition-all px-2.5 py-0.5 mr-2"
+      class="frost-search-pill non-moveable flex items-center gap-1.5 cursor-pointer select-none transition-all px-2.5 py-0.5 mr-2 shrink-0 whitespace-nowrap"
       v-shared-tooltip.bottom="() => t('commandPalette.openHint', { shortcut: paletteShortcut })"
       @click="openPalette"
     >
-      <v-icon size="14" color="#38bdf8">search</v-icon>
-      <span class="text-xs text-white/85 font-medium">Quick Action</span>
-      <kbd class="palette-hotkey">{{ paletteShortcut }}</kbd>
+      <v-icon size="14" class="text-sky-600 dark:text-sky-400 shrink-0">search</v-icon>
+      <span class="text-xs text-slate-700 dark:text-white/85 font-medium whitespace-nowrap">Quick Action</span>
+      <kbd v-if="paletteShortcut" class="palette-hotkey shrink-0">{{ paletteShortcut }}</kbd>
     </div>
 
 
@@ -225,20 +225,21 @@ const windowControlsAriaLabel = 'Window controls'
 }
 
 .system-btn:hover {
-  background: rgba(255, 255, 255, 0.5);
+  background: var(--color-highlight-bg);
 }
 
 .system-btn--close:hover {
   background: rgb(209, 12, 12);
+  color: #ffffff;
 }
 
 .system-bar-back-btn:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--color-highlight-bg);
 }
 
 .system-btn:focus-visible,
 .system-bar-back-btn:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.7);
+  outline: 2px solid rgba(var(--v-theme-primary), 0.7);
   outline-offset: -2px;
 }
 
@@ -251,20 +252,20 @@ const windowControlsAriaLabel = 'Window controls'
 }
 
 .frost-search-pill {
-  background: rgba(15, 23, 42, 0.55);
+  background: var(--frost-pill-bg);
   backdrop-filter: blur(16px) saturate(190%);
   -webkit-backdrop-filter: blur(16px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid var(--frost-glass-border);
   border-radius: 9999px;
   height: 24px;
-  box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.35), inset 0 1px 1px 0 rgba(255, 255, 255, 0.2);
+  box-shadow: var(--frost-glass-shadow);
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .frost-search-pill:hover {
-  background: rgba(15, 23, 42, 0.72);
+  background: var(--frost-pill-hover-bg);
   border-color: rgba(56, 189, 248, 0.5);
-  box-shadow: 0 6px 20px -2px rgba(0, 0, 0, 0.4), 0 0 14px rgba(56, 189, 248, 0.25), inset 0 1px 1px 0 rgba(255, 255, 255, 0.28);
+  box-shadow: 0 6px 20px -2px rgba(14, 165, 233, 0.22), 0 0 14px rgba(56, 189, 248, 0.25);
 }
 
 .palette-hotkey {
@@ -281,24 +282,7 @@ const windowControlsAriaLabel = 'Window controls'
 }
 
 @media (max-width: 880px) {
-  .frost-search-pill {
-  background: rgba(15, 23, 42, 0.55);
-  backdrop-filter: blur(16px) saturate(190%);
-  -webkit-backdrop-filter: blur(16px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 9999px;
-  height: 24px;
-  box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.35), inset 0 1px 1px 0 rgba(255, 255, 255, 0.2);
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.frost-search-pill:hover {
-  background: rgba(15, 23, 42, 0.72);
-  border-color: rgba(56, 189, 248, 0.5);
-  box-shadow: 0 6px 20px -2px rgba(0, 0, 0, 0.4), 0 0 14px rgba(56, 189, 248, 0.25), inset 0 1px 1px 0 rgba(255, 255, 255, 0.28);
-}
-
-.palette-hotkey {
+  .palette-hotkey {
     margin-left: 4px;
   }
 }

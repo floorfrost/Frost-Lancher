@@ -11,7 +11,11 @@
     class="select-none app-notifier"
     :class="{ 'app-notifier--bp': isBigPicture, [`level-${data.level}`]: !!data.level }"
   >
-    <div class="flex items-center gap-3 py-1">
+    <div
+      class="flex items-center gap-3 py-1"
+      :class="{ 'cursor-pointer': !!data.onClick }"
+      @click="onNotificationClick"
+    >
       <div
         v-if="data.level"
         class="level-badge flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full"
@@ -56,7 +60,7 @@
             :prepend-icon="op.icon"
             size="small"
             variant="tonal"
-            @click="op.handler(); close()"
+            @click.stop="op.handler(); close()"
           >
             {{ op.text }}
           </v-btn>
@@ -78,13 +82,13 @@
         icon="arrow_right"
         variant="text"
         size="small"
-        @click="more"
+        @click.stop="more"
       />
       <v-btn
         icon="close"
         variant="text"
         size="small"
-        @click="close"
+        @click.stop="close"
       />
     </template>
 
@@ -146,6 +150,7 @@ const data = reactive({
   level: '' as Level | '',
   title: '',
   body: '',
+  onClick: undefined as (() => void) | undefined,
   more: (() => { }) as ((() => void) | undefined),
   operations: [] as {
     text: string
@@ -159,6 +164,7 @@ const queueLength = computed(() => queue.value.length)
 const close = () => {
   clearCountdown()
   data.show = false
+  data.onClick = undefined
   // Drop the currently-shown entry from the queue. Without this the watcher
   // below would immediately re-show the same notification.
   if (currentRef.value) {
@@ -166,6 +172,12 @@ const close = () => {
     if (idx >= 0) queue.value.splice(idx, 1)
     currentRef.value = null
   }
+}
+const onNotificationClick = () => {
+  const handler = data.onClick
+  if (!handler) return
+  close()
+  handler()
 }
 const more = () => {
   if (data.more) {
@@ -191,6 +203,7 @@ function consume() {
     data.level = last.level ?? ''
     data.title = last.title
     data.show = true
+    data.onClick = last.onClick
     data.more = last.more
     data.body = last.body ?? ''
     data.operations = last.operations ?? []
@@ -217,7 +230,11 @@ watch(() => data.show, (shown) => {
 
 const { t } = useI18n()
 
-onMounted(() => { })
+onMounted(() => {
+  if (queue.value.length > 0 && !data.show) {
+    consume()
+  }
+})
 onUnmounted(() => {
   clearCountdown()
 })

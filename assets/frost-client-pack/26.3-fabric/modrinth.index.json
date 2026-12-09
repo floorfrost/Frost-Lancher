@@ -1,0 +1,73 @@
+{
+  "formatVersion": 1,
+  "game": "minecraft",
+  "versionId": "frost-client-1.0.0-26.3",
+  "name": "Frost Client (26.3 Fabric)",
+  "summary": "Frost Launcher cosmetics sync and custom UI pack for Minecraft 26.3 Fabric",
+  "dependencies": {
+    "minecraft": "26.3",
+    "fabric-loader": "0.20.1"
+  },
+  "files": [
+    {
+      "path": "mods/fabric-api-0.169.0+26.3.jar",
+      "hashes": {
+        "sha1": "c44058a55280aea963774abe2861bdb21a22620f",
+        "sha512": "de3cf06d71059aeaf57f8e24ef32ca32316ef0d97b499998797807c30d87509868dad221d752658d50f0a4940342cd4dbe11ded3aa7a04b8c9c3c2c2c86b6772"
+      },
+      "env": {
+        "client": "required",
+        "server": "required"
+      },
+      "downloads": [
+        "https://cdn.modrinth.com/data/P7dR8mSH/versions/nhe4QKNC/fabric-api-0.169.0%2B26.3.jar"
+      ],
+      "fileSize": 1830910
+    },
+    {
+      "path": "mods/konkrete_fabric_1.11.1_MC_26.3.jar",
+      "hashes": {
+        "sha1": "61412064baed880464ad30ef54cba93be8dccd67",
+        "sha512": "ef6b12dbf3f616ba4089e706f27d76c543987f4a20509bf3def711ddb9279b94170c67228b9e44a2e2c189a80a7c9a5cd4c7e079281b7ac1cb0ec7d9c46b9aa8"
+      },
+      "env": {
+        "client": "required",
+        "server": "unsupported"
+      },
+      "downloads": [
+        "https://cdn.modrinth.com/data/J81TRJWm/versions/pQLA2B54/konkrete_fabric_1.11.1_MC_26.3.jar"
+      ],
+      "fileSize": 1214374
+    },
+    {
+      "path": "mods/melody_fabric_1.0.17_MC_26.3.jar",
+      "hashes": {
+        "sha1": "c6ee7eacb54c23fce78fce8c084aa5b2fba910c8",
+        "sha512": "f0ac30c3a0eb0908d05824a9a43e44c614a95dc99b4cba9abeea750406430fde21d6e26bae5a1e5c63b63359e49d4bc96ced32400717fc72064c50826e11b9ca"
+      },
+      "env": {
+        "client": "required",
+        "server": "unsupported"
+      },
+      "downloads": [
+        "https://cdn.modrinth.com/data/CVT4pFB2/versions/gjl2Yw81/melody_fabric_1.0.17_MC_26.3.jar"
+      ],
+      "fileSize": 681316
+    },
+    {
+      "path": "mods/fancymenu_fabric_3.11.1_MC_26.3.jar",
+      "hashes": {
+        "sha1": "712f40202289d14753ce8b9e7d882029c5097ebd",
+        "sha512": "b5a31d30bfaf74d8e0b10c2eb44edaf1b77e889e54a15f49ea6002d57704c10fa1b572831b2d0c1b9b20b95f486105d9bf64cf85e2e30419400090dce3b95c12"
+      },
+      "env": {
+        "client": "required",
+        "server": "unsupported"
+      },
+      "downloads": [
+        "https://cdn.modrinth.com/data/Wq5SjeWM/versions/qeRUHtnx/fancymenu_fabric_3.11.1_MC_26.3.jar"
+      ],
+      "fileSize": 38727202
+    }
+  ]
+}

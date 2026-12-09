@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "frost-client",
+  "version": "${version}",
+  "name": "Frost Client",
+  "description": "Self-contained custom UI and cosmetics sync mod for Frost Launcher (Minecraft 26.x Fabric).",
+  "authors": ["Frost Launcher"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.frostlauncher.client.FrostClientMod"
+    ]
+  },
+  "mixins": [
+    "frost-client.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": ">=26.1 <=26.3",
+    "java": ">=25"
+  }
+}

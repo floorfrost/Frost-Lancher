@@ -65,12 +65,33 @@ export const pluginOffineUser: LauncherAppPlugin = async (app) => {
       return profile
     },
     async setSkin(p, gameProfile, { skin, cape }) {
+      const persistTextureUrl = async (rawUrl: string): Promise<string> => {
+        if (rawUrl.startsWith('data:')) {
+          const comma = rawUrl.indexOf(',')
+          if (comma >= 0) {
+            const buf = Buffer.from(rawUrl.substring(comma + 1), 'base64')
+            return await imageStore.addImage(buf)
+          }
+        }
+        if (rawUrl.startsWith('http://launcher/media?')) {
+          try {
+            const filePath = new URL(rawUrl).searchParams.get('path')
+            if (filePath) {
+              return await imageStore.addImage(filePath)
+            }
+          } catch {
+            // fall through
+          }
+        }
+        if (!rawUrl.startsWith('http')) {
+          return await imageStore.addImage(rawUrl)
+        }
+        return rawUrl
+      }
+
       if (skin !== undefined) {
         if (skin) {
-          let url = skin.url
-          if (!url.startsWith('http')) {
-            url = await imageStore.addImage(url)
-          }
+          const url = await persistTextureUrl(skin.url)
           gameProfile.textures.SKIN.url = url
           gameProfile.textures.SKIN.metadata = { model: skin.slim ? 'slim' : 'steve' }
         } else {
@@ -80,10 +101,7 @@ export const pluginOffineUser: LauncherAppPlugin = async (app) => {
       }
       if (cape !== undefined) {
         if (cape) {
-          let url = cape
-          if (!url.startsWith('http')) {
-            url = await imageStore.addImage(url)
-          }
+          const url = await persistTextureUrl(cape)
           gameProfile.textures.CAPE = { url }
         } else {
           gameProfile.textures.CAPE = undefined

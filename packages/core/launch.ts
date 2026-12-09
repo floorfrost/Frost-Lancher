@@ -445,16 +445,18 @@ export namespace LaunchPrecheck {
     }
     if (shaEntries) {
       const validEntries: { [name: string]: boolean } = {}
-      for (const entry of shaEntries) {
-        if (typeof entry.file !== 'string') {
-          continue
-        }
-        const file = join(native, entry.file)
-        const valid = await validateSha1(file, entry.sha1, true)
-        if (valid) {
-          validEntries[entry.name] = true
-        }
-      }
+      await Promise.all(
+        shaEntries.map(async (entry) => {
+          if (typeof entry.file !== 'string') {
+            return
+          }
+          const file = join(native, entry.file)
+          const valid = await validateSha1(file, entry.sha1, true)
+          if (valid) {
+            validEntries[entry.name] = true
+          }
+        }),
+      )
       const missingNatives = natives.filter((n) => !validEntries[n.name])
       if (missingNatives.length !== 0) {
         const result = await Promise.allSettled(missingNatives.map(extractJar))
@@ -884,14 +886,15 @@ export async function generateArguments(options: LaunchOption) {
   }
 
   // add extra jvm args
-  if (options.extraJVMArgs instanceof Array) {
-    if (options.extraJVMArgs.some((v) => typeof v !== 'string')) {
-      throw new TypeError('Require extraJVMArgs be all string!')
-    }
+  if (options.extraJVMArgs instanceof Array && options.extraJVMArgs.some((v) => typeof v !== 'string')) {
+    throw new TypeError('Require extraJVMArgs be all string!')
+  }
+  if (options.extraJVMArgs && options.extraJVMArgs.length > 0) {
     cmd.push(...options.extraJVMArgs)
   } else {
-    // if options object already has `maxMemory` property, exclude the "-Xmx2G" option from the default extra jvm args
-    if (options.maxMemory) {
+    // Exclude "-Xmx2G" when maxMemory is already specified or minMemory exceeds 2G.
+    const skipDefaultXmx = Boolean(options.maxMemory || (options.minMemory && options.minMemory > 2048))
+    if (skipDefaultXmx) {
       cmd.push(...DEFAULT_EXTRA_JVM_ARGS.filter((v) => v !== '-Xmx2G'))
     } else {
       cmd.push(...DEFAULT_EXTRA_JVM_ARGS)

@@ -28,11 +28,11 @@
       class="overflow-hidden whitespace-nowrap"
     >
       <div
-        class="text-[10px] font-bold uppercase tracking-wider text-white/60 leading-none mb-1"
+        class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-white/60 leading-none mb-1"
       >
         {{ title }}
       </div>
-      <div class="text-[13px] font-semibold text-white leading-tight">
+      <div class="text-[13px] font-semibold text-slate-900 dark:text-white leading-tight">
         {{ text }}
       </div>
     </div>
@@ -40,7 +40,9 @@
 </template>
 
 <script lang="ts" setup>
+import { kTheme } from '@/composables/theme'
 import { useVuetifyColor } from '@/composables/vuetify'
+import { injection } from '@/util/inject'
 
 export interface AvatarItemProps {
   color?: string
@@ -56,12 +58,13 @@ const props = defineProps<AvatarItemProps>()
 const emit = defineEmits(['click'])
 const attrs = useAttrs()
 const hasClickHandler = computed(() => !!attrs.onClick || !!props.onclick)
+const { isDark } = injection(kTheme)
 
 const iconColor = computed(() => {
   if (props.icon === 'schedule' || props.icon === 'update' || props.icon === 'history') {
-    return '#38bdf8' // glowing cyan
+    return isDark.value ? '#38bdf8' : '#0284c7'
   }
-  return '#ffffff'
+  return isDark.value ? '#ffffff' : '#0f172a'
 })
 
 const displayIcon = computed(() => {
@@ -74,19 +77,19 @@ const displayIcon = computed(() => {
 .frost-meta-card {
   height: 48px;
   padding: 0 16px;
-  background: rgba(15, 23, 42, 0.55);
+  background: var(--frost-pill-bg);
   backdrop-filter: blur(20px) saturate(190%);
   -webkit-backdrop-filter: blur(20px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid var(--frost-glass-border);
   border-radius: 14px;
-  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.35), inset 0 1px 1px 0 rgba(255, 255, 255, 0.22);
+  box-shadow: var(--frost-glass-shadow);
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .frost-meta-card:hover {
-  background: rgba(15, 23, 42, 0.72);
+  background: var(--frost-pill-hover-bg);
   border-color: rgba(56, 189, 248, 0.45);
-  box-shadow: 0 10px 28px -4px rgba(0, 0, 0, 0.45), 0 0 16px rgba(56, 189, 248, 0.22), inset 0 1px 1px 0 rgba(255, 255, 255, 0.28);
+  box-shadow: 0 10px 28px -4px rgba(14, 165, 233, 0.20), 0 0 16px rgba(56, 189, 248, 0.18);
 }
 
 .frost-meta-card__icon {

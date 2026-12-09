@@ -12,7 +12,7 @@ export const kInstances: InjectionKey<ReturnType<typeof useInstances>> = Symbol(
 /**
  * Hook of a view of all instances & some deletion/selection functions
  */
-export function useInstances() {
+export function useInstances(userContext = inject(kUserContext)) {
   const { getSharedInstancesState, editInstance, deleteInstance, validateInstancePath } = useService(InstanceServiceKey)
   const { state, isValidating, error } = useState(getSharedInstancesState, class extends InstanceState {
     constructor() {
@@ -75,7 +75,6 @@ export function useInstances() {
       ])
     }
   })
-  const userContext = inject(kUserContext)
   const userProfile = userContext?.userProfile
 
   const instances = computed(() => {

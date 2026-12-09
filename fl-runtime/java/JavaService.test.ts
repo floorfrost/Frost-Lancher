@@ -1,5 +1,6 @@
 import { JavaState } from '@xmcl/runtime-api'
 import { resolveJava, scanLocalJava } from '@xmcl/installer'
+import { stat } from 'fs-extra'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('~/app', () => ({
@@ -50,6 +51,9 @@ vi.mock('./javaPaths', () => ({
   getJavaPathsOSX: vi.fn(async () => []),
 }))
 
+import { JavaValidation, validateJavaPath } from '~/java'
+import { getJavaArch } from './detectJVMArch'
+
 const { JavaService } = await import('./JavaService')
 
 describe('JavaService discovery', () => {
@@ -64,8 +68,12 @@ describe('JavaService discovery', () => {
     vi.clearAllMocks()
     vi.mocked(scanLocalJava).mockResolvedValue([java17])
     vi.mocked(resolveJava).mockResolvedValue(cached)
+    vi.mocked(validateJavaPath).mockResolvedValue(JavaValidation.Okay)
+    vi.mocked(getJavaArch).mockResolvedValue('x64')
+    vi.mocked(stat).mockResolvedValue({ ino: 1 } as any)
     service = Object.assign(Object.create(JavaService.prototype), {
       state: new JavaState(),
+      verifiedStats: new Map(),
       app: { platform: { os: 'windows' } },
       getPath: () => 'C:\\xmcl\\jre',
       log: vi.fn(),
@@ -86,5 +94,24 @@ describe('JavaService discovery', () => {
   it('discovers Adoptium without an existing Java cache', async () => {
     await service.refreshLocalJava()
     expect(service.state.all).toEqual([{ ...java17, valid: true, arch: 'x64' }])
+  })
+
+  it('skips spawning java -version and getJavaArch when cached binary fingerprint matches', async () => {
+    vi.mocked(stat).mockResolvedValue({ ino: 1, mtimeMs: 1000, size: 50000 } as any)
+    const first = await service.resolveJava(cached.path)
+    expect(first).toEqual(expect.objectContaining({ path: cached.path, version: cached.version }))
+    expect(resolveJava).toHaveBeenCalledTimes(1)
+    expect(getJavaArch).toHaveBeenCalledTimes(1)
+
+    const second = await service.resolveJava(cached.path)
+    expect(second).toEqual(expect.objectContaining({ path: cached.path, valid: true, arch: 'x64' }))
+    expect(resolveJava).toHaveBeenCalledTimes(1)
+    expect(getJavaArch).toHaveBeenCalledTimes(1)
+
+    // Binary changed on disk -> re-resolves
+    vi.mocked(stat).mockResolvedValue({ ino: 1, mtimeMs: 2000, size: 50000 } as any)
+    await service.resolveJava(cached.path)
+    expect(resolveJava).toHaveBeenCalledTimes(2)
+    expect(getJavaArch).toHaveBeenCalledTimes(2)
   })
 })

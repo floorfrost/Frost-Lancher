@@ -384,8 +384,9 @@ const { indicatorStyle: classicIndicatorStyle } = useSlidingIndicator(classicSid
   border-radius: var(--surface-menu-item-radius);
   padding: 8px 0;
   overflow: hidden;
-  border-right: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.25), inset -1px 0 1px 0 rgba(255, 255, 255, 0.1);
+  border-right: 1px solid var(--color-border);
+  box-shadow: var(--frost-glass-shadow);
+  color: var(--frost-text);
   transition: border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
@@ -422,8 +423,9 @@ const { indicatorStyle: classicIndicatorStyle } = useSlidingIndicator(classicSid
 }
 
 .sidebar-horizontal {
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35), inset 0 1px 1px 0 rgba(255, 255, 255, 0.2);
+  border: 1px solid var(--frost-glass-border);
+  box-shadow: var(--frost-glass-shadow);
+  color: var(--frost-text);
   transition: border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
@@ -459,7 +461,7 @@ const { indicatorStyle: classicIndicatorStyle } = useSlidingIndicator(classicSid
   margin: 6px 16px;
   height: 2px;
   border-radius: 1px;
-  background-color: rgba(255, 255, 255, 0.12);
+  background-color: var(--color-border);
   flex-shrink: 0;
 }
 
@@ -483,10 +485,10 @@ const { indicatorStyle: classicIndicatorStyle } = useSlidingIndicator(classicSid
 }
 
 .sidebar-back-btn:hover {
-  background-color: rgba(255, 255, 255, 0.12);
+  background-color: var(--color-highlight-bg);
 }
 
 .sidebar-back-btn:active {
-  background-color: rgba(255, 255, 255, 0.2);
+  background-color: rgba(var(--v-theme-on-surface), 0.16);
 }
 </style>

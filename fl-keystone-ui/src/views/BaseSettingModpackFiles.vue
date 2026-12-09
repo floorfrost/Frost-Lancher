@@ -257,10 +257,10 @@
             <v-icon size="22" color="warning">warning</v-icon>
           </div>
           <div class="min-w-0">
-            <div class="text-base font-bold tracking-tight text-white/90">
+            <div class="text-base font-bold tracking-tight text-slate-900 dark:text-white/90">
               {{ t('modpack.skippedFilesDialogTitle') }}
             </div>
-            <div class="text-xs text-white/60">
+            <div class="text-xs text-slate-500 dark:text-white/60">
               {{ t('modpack.skippedFilesDialogDescription', { count: skippedFilesList.length }) }}
             </div>
           </div>
@@ -299,10 +299,10 @@
               <v-icon size="18" color="warning">block</v-icon>
             </div>
             <div class="flex flex-col min-w-0">
-              <span class="truncate text-sm font-semibold text-white/90">
+              <span class="truncate text-sm font-semibold text-slate-900 dark:text-white/90">
                 {{ file.path.split('/').pop() }}
               </span>
-              <span class="truncate text-xs text-white/50 font-mono">
+              <span class="truncate text-xs text-slate-500 dark:text-white/50 font-mono">
                 {{ file.path }}
               </span>
             </div>

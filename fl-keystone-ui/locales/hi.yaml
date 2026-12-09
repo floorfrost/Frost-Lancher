@@ -658,6 +658,8 @@ instanceUpdate:
   update: अपडेट शुरू करें
 instances:
   add: गेम बनाएं
+  installFrostClient: फ्रॉस्ट क्लाइंट मॉडपैक इंस्टॉल करें
+  installFrostClientHint: Minecraft {version} के लिए Fabric पर Frost Client (स्किन/केप सिंक और कस्टम UI) स्वचालित रूप से इंस्टॉल करता है।
   addCurseForgeDescription: कर्सफ़ोर्ज डेटा फ़ोल्डर से आयात करें। आपको कर्सफ़ोर्ज के रूट डेटा फ़ोल्डर का चयन करना होगा
   addDescription: शुरुआत से एक नया इंस्टेंस बनाएं
   addMMCDescription: मौजूदा MultiMC इंस्टेंस आयात करें। आपको MultiMC से डेटा फ़ोल्डर का चयन करना होगा।
@@ -1755,7 +1757,14 @@ setting:
     particle: कण (Particle)
     video: वीडियो
   backgroundVideo: पृष्ठभूमि वीडियो
-  backgroundVideoDescription: वीडियो चुनें या साफ़ करें
+  backgroundVideoActive: सक्रिय
+  backgroundVideoAddCustom: कस्टम वीडियो जोड़ें
+  backgroundVideoCustomHint: फ़ाइल, यूआरएल चुनें या छवि पर स्विच करें
+  backgroundVideoDefault: सामान्य वीडियो
+  backgroundVideoDescription: डिफ़ॉल्ट वीडियो देखें या अपने कस्टम वीडियो चुनें और बदलें
+  backgroundVideoScrollNext: अगले वीडियो देखें
+  backgroundVideoScrollPrev: पिछले वीडियो देखें
+  backgroundVideoSwitchToImage: छवि का उपयोग करें
   backgroundVideoUrl: वीडियो यूआरएल
   backgroundVideoUrlPlaceholder: वीडियो के लिए HTTP/HTTPS यूआरएल दर्ज करें
   backgroundVideoVolume: आवाज
@@ -2219,9 +2228,20 @@ userAccount:
   removeDescription: यह इस खाते की सभी जानकारी हटा देगा। क्या आप सुनिश्चित हैं?
   removeTitle: खाता हटाएँ
 userCape:
+  accountCapes: Microsoft / खाता केप्स
   changeTitle: अपना केप (cape) बदलें
+  customCapes: कस्टम केप्स
   description: 'केप विशेष पुरस्कार हैं जिन्हें खिलाड़ी विभिन्न आयोजनों, अभियानों और अन्य खुशियों के माध्यम से अनलॉक कर सकते हैं। यहाँ आप उन केपों के बीच चयन कर सकते हैं जो आपके पास वर्तमान में हैं:'
+  invalidFormat: कृपया PNG या एनिमेटेड GIF केप फ़ाइल अपलोड करें।
+  invalidSize: केप फ़ाइल 650 KB से कम होनी चाहिए।
+  newCape: नया केप
+  noAccountCapes: इस प्रोफ़ाइल पर कोई खाता केप उपलब्ध नहीं है।
   noCape: कोई केप नहीं
+  noCustomCapes: अभी तक कोई कस्टम केप अपलोड नहीं किया गया है
+  noCustomCapesHint: PNG या एनिमेटेड GIF केप यहाँ छोड़ें, या अपलोड करने के लिए क्लिक करें (अधिकतम 650 KB)।
+  tapToEquip: पहनने के लिए टैप करें
+  uploadTitle: कस्टम केप अपलोड करें (PNG / GIF)
+  uploadedCapes: आपके कस्टम केप्स
 userService:
   add: अधिक सेवाएँ जोड़ें
   authlibInjectorMetadata: Authlib-Injector मेटाडेटा
@@ -2279,6 +2299,7 @@ userSkin:
   currentSkin: वर्तमान स्किन
   savedCount: सहेजी गई स्किन
   newSkin: नई स्किन
+  customSkin: कस्टम स्किन्स
   addNewSkin: नई स्किन जोड़ें
   editSkin: स्किन संपादित करें
   skinName: स्किन का नाम

@@ -14,6 +14,7 @@ packages:
 allowBuilds:
   '@azure/msal-node-extensions': true
   '@azure/msal-node-runtime': true
+  '@firebase/util': false
   '@google/genai': true
   '@parcel/watcher': true
   cpu-features: true

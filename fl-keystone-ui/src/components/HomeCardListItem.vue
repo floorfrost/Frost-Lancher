@@ -5,7 +5,6 @@
     :class="{
       'opacity-40 scale-[0.98]': isDragging,
       '!border-sky-400 bg-sky-500/20': isDraggedOver && !isDragging,
-      'hover:bg-white/12 hover:border-white/25': !isDragging,
     }"
     role="button"
     :aria-label="text || icon"
@@ -24,7 +23,7 @@
         <v-icon
           v-shared-tooltip="() => tooltip || ''"
           size="20"
-          color="white"
+          :color="isDark ? 'white' : '#0f172a'"
         >
           {{ displayIcon }}
         </v-icon>
@@ -32,11 +31,11 @@
 
       <div class="truncate text-sm select-none">
         <template v-if="parsedCount !== null">
-          <span class="text-sky-400 font-bold text-[15px] mr-1.5">{{ parsedCount }}</span>
-          <span class="text-white/90 font-medium">{{ parsedLabel }}</span>
+          <span class="text-sky-600 dark:text-sky-400 font-bold text-[15px] mr-1.5">{{ parsedCount }}</span>
+          <span class="text-slate-800 dark:text-white/90 font-medium">{{ parsedLabel }}</span>
         </template>
         <template v-else>
-          <span class="text-white/90 font-medium">{{ text }}</span>
+          <span class="text-slate-800 dark:text-white/90 font-medium">{{ text }}</span>
         </template>
       </div>
     </div>
@@ -51,12 +50,12 @@
         indeterminate
         size="18"
         width="2"
-        color="white"
+        :color="isDark ? 'white' : '#0284c7'"
       />
       <v-icon
         v-else
         size="20"
-        color="white"
+        :color="isDark ? 'white' : '#0f172a'"
         v-shared-tooltip="() => buttonText || t('shared.install')"
       >
         {{ buttonIcon || 'file_download' }}
@@ -156,20 +155,20 @@ const { t } = useI18n()
 .frost-card-item {
   height: 48px;
   padding: 0 12px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--frost-pill-bg);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--frost-glass-border);
   border-radius: 12px;
   cursor: pointer;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
 }
 
 .frost-card-item:hover {
-  border-color: rgba(56, 189, 248, 0.85) !important;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35), 0 0 24px rgba(56, 189, 248, 0.50), inset 0 0 12px rgba(56, 189, 248, 0.18) !important;
-  background: rgba(255, 255, 255, 0.14) !important;
+  border-color: rgba(56, 189, 248, 0.80) !important;
+  box-shadow: 0 6px 20px rgba(14, 165, 233, 0.22), 0 0 18px rgba(56, 189, 248, 0.25) !important;
+  background: var(--frost-pill-hover-bg) !important;
   transform: translateY(-2px);
 }
 
@@ -177,16 +176,16 @@ const { t } = useI18n()
   width: 34px;
   height: 34px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: var(--frost-chip-bg);
+  border: 1px solid var(--frost-chip-border);
 }
 
 .frost-card-item__action {
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: var(--frost-chip-bg);
+  border: 1px solid var(--frost-chip-border);
   transition: all 0.2s;
   cursor: pointer;
 }

@@ -89,9 +89,9 @@ function onClick(event: MouseEvent) {
 
 .sidebar-item--clickable:hover .sidebar-item__content {
   border-radius: 16px;
-  background-color: rgba(255, 255, 255, 0.18);
+  background-color: var(--color-highlight-bg);
   transform: scale(1.14) translateY(-2px);
-  box-shadow: 0 0 20px rgba(56, 189, 248, 0.65), 0 4px 16px rgba(56, 189, 248, 0.40) !important;
+  box-shadow: 0 0 20px rgba(56, 189, 248, 0.55), 0 4px 16px rgba(56, 189, 248, 0.30) !important;
 }
 
 .sidebar-item--clickable:active .sidebar-item__content {

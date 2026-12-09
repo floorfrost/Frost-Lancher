@@ -7,6 +7,38 @@
       auto-select-latest-on-click
     />
 
+    <!-- Frost Client Modpack Auto-Install Option (Minecraft 26.1 - 26.3 Fabric) -->
+    <div
+      v-if="showFrostClientOption"
+      data-testid="add-instance-frost-client-card"
+      class="mt-4 p-3.5 rounded-xl border border-sky-400/35 bg-sky-500/10 flex items-center justify-between gap-4"
+    >
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center flex-shrink-0">
+          <v-icon size="20" color="primary">ac_unit</v-icon>
+        </div>
+        <div class="min-w-0">
+          <div class="text-sm font-bold flex items-center gap-2">
+            <span>{{ t('instances.installFrostClient') }}</span>
+            <v-chip size="x-small" color="primary" variant="tonal" class="font-semibold">
+              Fabric 0.20.1
+            </v-chip>
+          </div>
+          <div class="text-xs opacity-75 mt-0.5">
+            {{ t('instances.installFrostClientHint', { version: data.runtime.minecraft }) }}
+          </div>
+        </div>
+      </div>
+      <v-switch
+        v-model="installFrostClient"
+        data-testid="add-instance-frost-client-toggle"
+        color="primary"
+        density="compact"
+        hide-details
+        class="flex-shrink-0"
+      />
+    </div>
+
     <!-- Performance & Quality Profile (Mandatory) -->
     <v-list-subheader class="my-4 flex items-center justify-between">
       <div class="flex items-center gap-2">
@@ -227,7 +259,7 @@ import ModloaderSelector from '@/components/ModloaderSelector.vue'
 import {
   PROFILE_CONFIGS,
 } from '@/composables/instanceOptimization'
-import { kInstanceCreation } from '../composables/instanceCreation'
+import { isFrostClientSupportedRuntime, kInstanceCreation } from '../composables/instanceCreation'
 import { kJavaContext } from '../composables/java'
 import { kLocalVersions } from '@/composables/versionLocal'
 import { injection } from '@/util/inject'
@@ -250,7 +282,12 @@ const {
   linkPreferences,
   isManual,
   performanceProfile,
+  installFrostClient,
 } = injection(kInstanceCreation)
+
+const showFrostClientOption = computed(() =>
+  isManual.value && data.edition !== 'bedrock' && isFrostClientSupportedRuntime(data.runtime),
+)
 
 const { t } = useI18n()
 const { versions } = injection(kLocalVersions)

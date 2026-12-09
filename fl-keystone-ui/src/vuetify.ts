@@ -96,7 +96,23 @@ export const vuetify = createVuetify({
   theme: {
     defaultTheme: 'dark',
     themes: {
-      light: {},
+      light: {
+        dark: false,
+        colors: {
+          primary: '#0284c7',
+          accent: '#0ea5e9',
+          info: '#0284c7',
+          error: '#dc2626',
+          warning: '#d97706',
+          success: '#059669',
+          background: '#eff6ff',
+          surface: '#ffffff',
+          'surface-variant': '#e2e8f0',
+          'on-background': '#0f172a',
+          'on-surface': '#0f172a',
+          'on-surface-variant': '#334155',
+        },
+      },
       system: {},
       dark: {
         dark: true,

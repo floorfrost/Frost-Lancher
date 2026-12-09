@@ -1,5 +1,30 @@
 <template>
   <SettingCard>
+    <!-- Frost Launcher Account -->
+    <SettingItem
+      data-testid="setting-frost-account"
+      :description="frostUser ? `${frostUser.displayName ? frostUser.displayName + ' · ' : ''}${frostUser.email ?? 'Signed in'}` : 'Not signed in'"
+    >
+      <template #title>
+        <v-icon start size="small" color="primary">ac_unit</v-icon>
+        Frost Launcher Account
+      </template>
+      <template #action>
+        <v-btn
+          v-if="frostUser"
+          data-testid="setting-frost-signout"
+          color="error"
+          variant="tonal"
+          @click="signOutFrost()"
+        >
+          <v-icon start size="small">logout</v-icon>
+          Sign Out
+        </v-btn>
+      </template>
+    </SettingItem>
+
+    <v-divider class="my-3" />
+
     <!-- Language Selection -->
     <SettingItemSelect
       v-model="selectedLocale"
@@ -233,6 +258,9 @@ import { useAgentSettings } from '../composables/agent/settings'
 import { useGameDirectory, useSettings } from '../composables/setting'
 import { useBigPicture } from '@/composables/bigPicture'
 import { useGamepad } from '@/composables/gamepad'
+import { useFrostAuth } from '@/composables/frostAuth'
+
+const { frostUser, signOutFrost } = useFrostAuth()
 
 const {
   enterBigPicture,

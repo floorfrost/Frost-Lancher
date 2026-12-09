@@ -316,6 +316,7 @@ useTutorial(
             hide-delimiter-background
             show-arrows-on-hover
             cycle
+            :color="arrowColor"
             :interval="6000"
             class="news-carousel"
           >

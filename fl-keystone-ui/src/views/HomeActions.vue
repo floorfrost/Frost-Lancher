@@ -138,15 +138,15 @@ function showLogs() {
   width: 42px;
   height: 42px;
   border-radius: 12px;
-  background: rgba(15, 23, 42, 0.55);
+  background: var(--frost-pill-bg);
   backdrop-filter: blur(20px) saturate(190%);
   -webkit-backdrop-filter: blur(20px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.35), inset 0 1px 1px 0 rgba(255, 255, 255, 0.22);
+  border: 1px solid var(--frost-glass-border);
+  box-shadow: var(--frost-glass-shadow);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--frost-text);
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   cursor: pointer;
   outline: none;
@@ -155,9 +155,9 @@ function showLogs() {
 .frost-action-btn:hover {
   background: rgba(56, 189, 248, 0.22);
   border-color: rgba(56, 189, 248, 0.65);
-  color: #38bdf8;
+  color: var(--color-primary);
   transform: translateY(-2px);
-  box-shadow: 0 10px 28px -4px rgba(0, 0, 0, 0.4), 0 0 16px rgba(56, 189, 248, 0.35), inset 0 1px 1px 0 rgba(255, 255, 255, 0.3);
+  box-shadow: 0 10px 28px -4px rgba(14, 165, 233, 0.25), 0 0 16px rgba(56, 189, 248, 0.25);
 }
 
 .frost-action-btn:active {

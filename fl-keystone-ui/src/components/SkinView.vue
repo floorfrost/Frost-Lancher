@@ -8,6 +8,8 @@
 
 <script lang=ts setup>
 import { IdleAnimation, SkinViewer, WalkingAnimation, RunningAnimation } from 'skinview3d'
+import { attachCapeToSkinViewer, type CapeAnimationHandle } from '@/composables/animatedCape'
+import { useFrostCosmetics } from '@/composables/frostCosmetics'
 
 const props = withDefaults(defineProps<{
   width?: number
@@ -43,14 +45,29 @@ const animationObject = computed(() => {
   if (props.animation === 'running') return new RunningAnimation()
   return null
 })
+let capeAnimHandle: CapeAnimationHandle | undefined
+
 onUnmounted(() => {
   data.disposed = true
+  capeAnimHandle?.stop()
+  capeAnimHandle = undefined
   viewer?.dispose()
 })
 
 const emit = defineEmits(['model', 'dragover', 'drop', 'error'])
 
-let lastCapeLoad = Promise.resolve()
+const { activeCapeUrl } = useFrostCosmetics()
+const effectiveCape = computed(() => activeCapeUrl.value || props.cape)
+
+function applyCape(v: string | undefined) {
+  capeAnimHandle?.stop()
+  capeAnimHandle = undefined
+  if (!viewer || data.disposed) return
+  capeAnimHandle = attachCapeToSkinViewer(viewer, v, {
+    isDisposed: () => data.disposed,
+    isPaused: () => props.paused ?? false,
+  })
+}
 
 let viewer: SkinViewer | undefined
 
@@ -94,8 +111,8 @@ onMounted(() => {
   viewer.renderPaused = props.paused ?? false
 
   loadSkin()
-  if (props.cape) {
-    lastCapeLoad = viewer.loadCape(props.cape)
+  if (effectiveCape.value) {
+    applyCape(effectiveCape.value)
   }
 })
 
@@ -106,14 +123,8 @@ watch(animationObject, (v) => {
 watch(() => props.skin, loadSkin)
 watch(() => props.slim, loadSkin)
 
-watch(() => props.cape, (v) => {
-  const activeViewer = viewer
-  if (!activeViewer) return
-  if (v) {
-    lastCapeLoad = lastCapeLoad.finally(() => activeViewer.loadCape(v))
-  } else {
-    activeViewer.resetCape()
-  }
+watch(effectiveCape, (v) => {
+  applyCape(v)
 })
 
 watch(() => props.name, (v) => {

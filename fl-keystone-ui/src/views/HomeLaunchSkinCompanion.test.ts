@@ -60,13 +60,13 @@ describe('HomeLaunchSkinCompanion', () => {
     expect(script).toContain("router.push('/me?wardrobe=true')")
   })
 
-  it('is positioned at the flex gap level in HomeLaunchButton template', () => {
-    const launchBtnContent = readFileSync(new URL('./HomeLaunchButton.vue', import.meta.url), 'utf8')
-    const parsedLaunchBtn = parse(launchBtnContent)
-    const btnTemplate = parseTemplate(parsedLaunchBtn.descriptor.template!.content)
-    const btnNodes = elements(btnTemplate.children)
+  it('renders HomeCharacterStage inside the Focus Home layout', () => {
+    const homeContent = readFileSync(new URL('./Home.vue', import.meta.url), 'utf8')
+    const parsedHome = parse(homeContent)
+    const homeTemplate = parseTemplate(parsedHome.descriptor.template!.content)
+    const homeNodes = elements(homeTemplate.children)
 
-    const companionNode = btnNodes.find(node => node.tag === 'HomeLaunchSkinCompanion')
-    expect(companionNode).toBeDefined()
+    const stageNode = homeNodes.find(node => node.tag === 'HomeCharacterStage')
+    expect(stageNode).toBeDefined()
   })
 })

@@ -601,8 +601,9 @@ onUnmounted(() => {
   gap: 3px;
   padding: 8px 6px;
   border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.45), inset 0 1px 1px 0 rgba(255, 255, 255, 0.22);
+  border: 1px solid var(--frost-glass-border);
+  box-shadow: var(--frost-glass-shadow);
+  color: var(--frost-text);
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   pointer-events: auto; /* Re-enable pointer events ONLY for the container */
 }

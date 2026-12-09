@@ -89,6 +89,12 @@ export interface LaunchOptions {
     prefetched?: string
   }
   /**
+   * Optional static PNG URL or data URI for the user's equipped custom Frost cape,
+   * injected via the local Yggdrasil / authlib-injector proxy so Vanilla, Forge,
+   * NeoForge, and non-modpack versions render the player's chosen cape locally.
+   */
+  frostCustomCapeUrl?: string
+  /**
    * Hide launcher after game started
    */
   hideLauncher?: boolean

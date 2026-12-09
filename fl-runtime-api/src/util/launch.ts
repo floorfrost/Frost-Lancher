@@ -1,7 +1,7 @@
 import type { Instance } from '@xmcl/instance'
 import { UserProfile } from '../entities/user.schema'
 import { LaunchException, LaunchOptions } from '../services/LaunchService'
-import { AUTHORITY_DEV } from './authority'
+import { AUTHORITY_DEV, AUTHORITY_MICROSOFT } from './authority'
 
 function tryParseUrl(url: string) {
   try {
@@ -90,10 +90,12 @@ export async function generateLaunchOptionsWithGlobal(
   const authority = tryParseUrl(userProfile.authority)
 
   const disableAuthlibInjector = inst.disableAuthlibInjector ?? globalDisableAuthlibInjector
+  const hasMicrosoftCustomCape =
+    userProfile.authority === AUTHORITY_MICROSOFT && Boolean(overrides?.frostCustomCapeUrl)
   if (
     !disableAuthlibInjector
     && authority
-    && (authority.protocol === 'http:' || authority?.protocol === 'https:' || userProfile.authority === AUTHORITY_DEV)
+    && (authority.protocol === 'http:' || authority?.protocol === 'https:' || userProfile.authority === AUTHORITY_DEV || hasMicrosoftCustomCape)
     && !dry
   ) {
     try {
@@ -130,10 +132,15 @@ export async function generateLaunchOptionsWithGlobal(
       const percentage = level - rounded
       minMemory = rounded * 1024 + (percentage > 0.5 ? 512 : 0) + 1024
     }
+    maxMemory = Math.max(minMemory + 1024, 2048)
   } else {
     minMemory = undefined
   }
-  maxMemory = assignMemory === true && maxMemory > 0 ? maxMemory : undefined
+  if (assignMemory === true) {
+    maxMemory = maxMemory > 0 ? maxMemory : undefined
+  } else if (assignMemory !== 'auto') {
+    maxMemory = undefined
+  }
 
   const vmOptions = inst.vmOptions ?? globalVmOptions.filter(v => !!v)
   const mcOptions = inst.mcOptions ?? globalMcOptions.filter(v => !!v)

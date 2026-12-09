@@ -6,11 +6,16 @@
 </template>
 
 <script setup lang="ts">
+import { kTheme } from '@/composables/theme'
+import { useRenderPause } from '@/composables/renderPause'
 import { SkinAnimationType, useSkinAnimation } from '@/composables/userSkinAnimation'
+import { injection } from '@/util/inject'
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
+const { isDark } = injection(kTheme)
 const { selectedAnimation } = useSkinAnimation()
+const { shouldPauseRender } = useRenderPause()
 
 interface Particle {
   x: number
@@ -30,7 +35,7 @@ interface Particle {
 
 interface StanceParticleProfile {
   colors: string[]
-  shadowColor: string
+  glowRgb: string
   vxRange: [number, number]
   vyRange: [number, number]
   swaySpeedRange: [number, number]
@@ -41,7 +46,7 @@ interface StanceParticleProfile {
 const STANCE_PROFILES: Record<SkinAnimationType, StanceParticleProfile> = {
   frost: {
     colors: ['224, 242, 254', '186, 230, 253', '255, 255, 255', '240, 249, 255', '147, 197, 253'],
-    shadowColor: 'rgba(186, 230, 253, 0.55)',
+    glowRgb: '186, 230, 253',
     vxRange: [-0.125, 0.125],
     vyRange: [0.4, 0.95],
     swaySpeedRange: [0.008, 0.023],
@@ -50,7 +55,7 @@ const STANCE_PROFILES: Record<SkinAnimationType, StanceParticleProfile> = {
   },
   slayer: {
     colors: ['255, 138, 76', '251, 146, 60', '253, 224, 71', '248, 113, 113', '255, 237, 213'],
-    shadowColor: 'rgba(251, 146, 60, 0.65)',
+    glowRgb: '251, 146, 60',
     vxRange: [-0.18, 0.18],
     vyRange: [-0.95, -0.38],
     swaySpeedRange: [0.014, 0.03],
@@ -59,7 +64,7 @@ const STANCE_PROFILES: Record<SkinAnimationType, StanceParticleProfile> = {
   },
   jett: {
     colors: ['224, 242, 254', '125, 211, 252', '255, 255, 255', '186, 230, 253'],
-    shadowColor: 'rgba(56, 189, 248, 0.55)',
+    glowRgb: '56, 189, 248',
     vxRange: [0.65, 1.35],
     vyRange: [-0.35, -0.05],
     swaySpeedRange: [0.01, 0.024],
@@ -68,7 +73,7 @@ const STANCE_PROFILES: Record<SkinAnimationType, StanceParticleProfile> = {
   },
   gojo: {
     colors: ['254, 249, 195', '253, 224, 71', '255, 255, 255', '254, 240, 138'],
-    shadowColor: 'rgba(250, 204, 21, 0.5)',
+    glowRgb: '250, 204, 21',
     vxRange: [-0.08, 0.08],
     vyRange: [-0.48, -0.18],
     swaySpeedRange: [0.006, 0.016],
@@ -77,7 +82,7 @@ const STANCE_PROFILES: Record<SkinAnimationType, StanceParticleProfile> = {
   },
   ender: {
     colors: ['192, 132, 252', '216, 180, 254', '232, 121, 249', '103, 232, 249', '167, 139, 250'],
-    shadowColor: 'rgba(192, 132, 252, 0.65)',
+    glowRgb: '192, 132, 252',
     vxRange: [-0.22, 0.22],
     vyRange: [-0.75, -0.25],
     swaySpeedRange: [0.012, 0.028],
@@ -103,7 +108,16 @@ function randomIn([min, max]: [number, number]): number {
 }
 
 function getActiveProfile(): StanceParticleProfile {
-  return STANCE_PROFILES[selectedAnimation.value] || STANCE_PROFILES.frost
+  const stance = selectedAnimation.value
+  const base = STANCE_PROFILES[stance] || STANCE_PROFILES.frost
+  if (stance === 'frost' && !isDark.value) {
+    return {
+      ...base,
+      colors: ['14, 165, 233', '56, 189, 248', '2, 132, 199', '125, 211, 252'],
+      glowRgb: '56, 189, 248',
+    }
+  }
+  return base
 }
 
 function prefersReducedMotion(): boolean {
@@ -111,6 +125,7 @@ function prefersReducedMotion(): boolean {
 }
 
 function onMouseMove(e: MouseEvent) {
+  if (shouldPauseRender.value) return
   mouseX = e.clientX
   mouseY = e.clientY
   const w = width || window.innerWidth || 1
@@ -230,28 +245,40 @@ function render(animateFrame = true) {
     const renderY = p.y + currentParallaxY * depth
     const alpha = Math.max(0.12, Math.min(0.7, p.alpha))
 
-    ctx.save()
-    ctx.shadowColor = profile.shadowColor
-    ctx.shadowBlur = 5
     if (p.streakLen > 0) {
+      const tailX = renderX - p.streakLen
+      const tailY = renderY + p.streakLen * 0.22
+      ctx.lineCap = 'round'
       ctx.beginPath()
       ctx.moveTo(renderX, renderY)
-      ctx.lineTo(renderX - p.streakLen, renderY + p.streakLen * 0.22)
+      ctx.lineTo(tailX, tailY)
+      ctx.strokeStyle = `rgba(${profile.glowRgb}, ${alpha * 0.34})`
+      ctx.lineWidth = Math.max(3.0, p.radius * 2.1)
+      ctx.stroke()
+
+      ctx.beginPath()
+      ctx.moveTo(renderX, renderY)
+      ctx.lineTo(tailX, tailY)
       ctx.strokeStyle = `rgba(${p.color}, ${alpha})`
       ctx.lineWidth = Math.max(1.1, p.radius * 0.75)
-      ctx.lineCap = 'round'
       ctx.stroke()
     } else {
+      ctx.beginPath()
+      ctx.arc(renderX, renderY, p.radius * 2.2, 0, Math.PI * 2)
+      ctx.fillStyle = `rgba(${profile.glowRgb}, ${alpha * 0.28})`
+      ctx.fill()
+
       ctx.beginPath()
       ctx.arc(renderX, renderY, p.radius, 0, Math.PI * 2)
       ctx.fillStyle = `rgba(${p.color}, ${alpha})`
       ctx.fill()
     }
-    ctx.restore()
   }
 
-  if (animateFrame && !prefersReducedMotion()) {
+  if (animateFrame && !prefersReducedMotion() && !shouldPauseRender.value) {
     animationId = requestAnimationFrame(() => render(true))
+  } else {
+    animationId = null
   }
 }
 
@@ -273,16 +300,16 @@ function retargetParticlesForStance() {
 
 watch(selectedAnimation, retargetParticlesForStance)
 
-function onVisibilityChange() {
-  if (document.hidden) {
+watch(shouldPauseRender, (paused) => {
+  if (paused) {
     if (animationId !== null) {
       cancelAnimationFrame(animationId)
       animationId = null
     }
-  } else if (!prefersReducedMotion() && animationId === null) {
+  } else if (!prefersReducedMotion() && animationId === null && canvasRef.value) {
     animationId = requestAnimationFrame(() => render(true))
   }
-}
+})
 
 onMounted(() => {
   resize()
@@ -290,10 +317,9 @@ onMounted(() => {
   window.addEventListener('resize', resize)
   window.addEventListener('mousemove', onMouseMove, { passive: true })
   document.addEventListener('mouseleave', onMouseLeave)
-  document.addEventListener('visibilitychange', onVisibilityChange)
   if (prefersReducedMotion()) {
     render(false)
-  } else {
+  } else if (!shouldPauseRender.value) {
     animationId = requestAnimationFrame(() => render(true))
   }
 })
@@ -301,11 +327,11 @@ onMounted(() => {
 onUnmounted(() => {
   if (animationId !== null) {
     cancelAnimationFrame(animationId)
+    animationId = null
   }
   window.removeEventListener('resize', resize)
   window.removeEventListener('mousemove', onMouseMove)
   document.removeEventListener('mouseleave', onMouseLeave)
-  document.removeEventListener('visibilitychange', onVisibilityChange)
 })
 </script>
 

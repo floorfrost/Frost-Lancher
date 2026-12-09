@@ -52,7 +52,7 @@
             @click="onSelectContent"
             @keydown.enter.prevent="onSelectContent"
             @keydown.space.prevent="onSelectContent"
-            class="cursor-pointer text-base font-semibold text-white tracking-wide"
+            class="cursor-pointer text-base font-semibold text-slate-900 dark:text-white tracking-wide"
             :class="{ 'selected': selected === 0 }"
           >
             {{ t('instance.contents') }}
@@ -66,7 +66,7 @@
             @click="onSelectUpdates"
             @keydown.enter.prevent="onSelectUpdates"
             @keydown.space.prevent="onSelectUpdates"
-            class="cursor-pointer text-base font-semibold text-white tracking-wide"
+            class="cursor-pointer text-base font-semibold text-slate-900 dark:text-white tracking-wide"
             :class="{ 'selected': selected === 1 }"
           >
             {{ t('instance.updates') }}
@@ -750,12 +750,12 @@ transition: all 0.2s ease-in-out;
 .tabs-card {
   max-width: 380px;
   min-width: 320px;
-  background: rgba(15, 23, 42, 0.58) !important;
+  background: var(--frost-glass-bg) !important;
   backdrop-filter: blur(28px) saturate(190%) !important;
   -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
-  border: 1px solid rgba(56, 189, 248, 0.25) !important;
+  border: 1px solid var(--frost-glass-border) !important;
   border-radius: 18px !important;
-  box-shadow: 0 16px 40px -8px rgba(0, 0, 0, 0.5), 0 0 16px rgba(56, 189, 248, 0.12), inset 0 1px 1px 0 rgba(255, 255, 255, 0.22) !important;
+  box-shadow: var(--frost-glass-shadow) !important;
   transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s ease, border-color 0.28s ease !important;
   position: relative;
   overflow: hidden;

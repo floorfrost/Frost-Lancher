@@ -9,12 +9,12 @@
     </div>
     <AppSystemBar v-if="!isBigPicture" :back="sidebarStyle === 'notch'" />
     <div
-      class="app-layout flex-grow relative flex overflow-auto"
+      class="app-layout min-h-0 flex-1 relative flex overflow-hidden"
       :class="[layoutClasses, { 'workspace-side-panel-attached': hasAttachedWorkspacePanel }]"
     >
       <AppSideBarClassic v-if="sidebarStyle === 'classic'" />
       <AppSideBarNotch v-else />
-      <main class="relative flex max-h-full flex-1 flex-col overflow-auto" :class="mainClasses">
+      <main class="relative flex min-h-0 max-h-full flex-1 flex-col overflow-auto" :class="mainClasses">
         <router-view v-slot="{ Component }">
           <transition name="frost-page-zoom" mode="out-in">
             <component :is="Component" class="z-2" />
@@ -40,6 +40,7 @@
     <transition name="bp-mode">
       <AppBigPictureView v-if="isBigPicture" />
     </transition>
+    <AppFrostAuthGate />
     <!-- Seamless In-App Boot Loading Pill -->
     <transition name="fade-transition">
       <div
@@ -47,10 +48,10 @@
         class="frost-boot-overlay pointer-events-none fixed inset-0 z-[9999] flex items-center justify-center select-none"
       >
         <div class="frost-glass-boot-pill flex items-center gap-3.5 px-6 py-3.5 rounded-2xl">
-          <v-progress-circular indeterminate size="22" width="2.5" color="#38bdf8" />
+          <v-progress-circular indeterminate size="22" width="2.5" color="#0284c7" />
           <div class="flex flex-col">
-            <span class="text-sm font-bold text-white tracking-wide">Loading Frost Launcher...</span>
-            <span class="text-xs text-cyan-200/70 font-medium">Preparing resources and profiles</span>
+            <span class="text-sm font-bold text-slate-900 dark:text-white tracking-wide">Loading Frost Launcher...</span>
+            <span class="text-xs text-sky-700/80 dark:text-cyan-200/70 font-medium">Preparing resources and profiles</span>
           </div>
         </div>
       </div>
@@ -71,6 +72,7 @@
 <script lang=ts setup>
 import '@/assets/common.css'
 import AppFrostParticles from '@/components/AppFrostParticles.vue'
+import AppFrostAuthGate from '@/components/AppFrostAuthGate.vue'
 import AppImageDialog from '@/components/AppImageDialog.vue'
 import InstanceScreenshots from '@/views/InstanceScreenshots.vue'
 import AppSharedTooltip from '@/components/AppSharedTooltip.vue'
@@ -89,6 +91,11 @@ import { useNotifier } from '@/composables/notifier'
 import { kCompact } from '@/composables/scrollTop'
 import { kSettingsState } from '@/composables/setting'
 import { kTheme } from '@/composables/theme'
+import { kUserContext } from '@/composables/user'
+import { useService } from '@/composables/service'
+import { runOneTimeProfileResetMigration, useFrostAuth } from '@/composables/frostAuth'
+import { useFrostCosmetics } from '@/composables/frostCosmetics'
+import { UserServiceKey } from '@xmcl/runtime-api'
 import { kTutorial } from '@/composables/tutorial'
 import { kInFocusMode } from '@/composables/uiLayout'
 import { kSidebarSettings, useInjectSidebarSettings, useSidebarSettings } from '@/composables/sidebarSettings'
@@ -114,11 +121,12 @@ import { useUserMenuControl } from '@/composables/userMenu'
 import { UserSkinRenderPaused } from '@/composables/userSkin'
 import AppSideBarGroupSettingDialog from '@/views/AppSideBarGroupSettingDialog.vue'
 import AppGamepadPrompt from '@/views/AppGamepadPrompt.vue'
-import AppBigPictureView from '@/views/AppBigPictureView.vue'
 import AppInGameOverlay from '@/views/AppInGameOverlay.vue'
 import { kBigPicture, useBigPicture } from '@/composables/bigPicture'
 import { useInstanceGroupDefaultColor } from '@/composables/instanceGroup'
 import { kMultiplayerEntry, useMultiplayerEntry } from '@/composables/multiplayerEntry'
+
+const AppBigPictureView = defineAsyncComponent(() => import('@/views/AppBigPictureView.vue'))
 
 const lazyDialogComponents = {
   'task': defineAsyncComponent(() => import('@/views/AppTaskDialog.vue')),
@@ -260,30 +268,69 @@ const { notify } = useNotifier()
 useDefaultErrorHandler(notify)
 useAuthProfileImportNotification(notify)
 
+const router = useRouter()
 const { state: settingsState } = injection(kSettingsState)
-const { show: showUpdateInfoDialog } = useDialog('update-info')
+let lastNotifiedUpdateVersion = ''
+
+function navigateToUpdateSettings() {
+  void router.push({ path: '/setting', query: { target: 'update' } })
+}
 
 watch(() => settingsState.value?.updateInfo, (info) => {
-  if (info && info.newUpdate) {
-    notify({
-      level: 'info',
-      icon: 'system_update',
-      title: 'New Update Available!',
-      body: `Frost Launcher ${info.name} is available. Click to update.`,
-      operations: [
-        {
-          text: 'Update Now',
-          icon: 'system_update',
-          handler: () => showUpdateInfoDialog(),
-        },
-      ],
-    })
-  }
-})
+  if (!info || !info.newUpdate || info.name === lastNotifiedUpdateVersion) return
+  lastNotifiedUpdateVersion = info.name
+  notify({
+    level: 'info',
+    icon: 'system_update',
+    title: 'New Update Available!',
+    body: `Frost Launcher ${info.name} is available. Click to update.`,
+    onClick: navigateToUpdateSettings,
+    operations: [
+      {
+        text: 'Update Now',
+        icon: 'system_update',
+        handler: navigateToUpdateSettings,
+      },
+    ],
+  })
+}, { immediate: true })
 
 // Initial Boot Loading State
-const { instances: appInstances } = injection(kInstances)
+const { instances: appInstances, ready: instancesReady } = injection(kInstances)
 const isInitialBoot = ref(true)
+
+// One-time profile reset for the Frost Launcher login update (preserves game instances)
+const { users: registeredUsers, isValidating: usersValidating, gameProfile } = injection(kUserContext)
+const { removeUser } = useService(UserServiceKey)
+let profileMigrationAttempted = false
+watch(usersValidating, (validating) => {
+  if (validating || profileMigrationAttempted) return
+  profileMigrationAttempted = true
+  void runOneTimeProfileResetMigration([...registeredUsers.value], removeUser)
+}, { immediate: true })
+
+// Auto-publish active Minecraft player's skin & cape to Firebase by username for in-game mod sync
+const { frostUser } = useFrostAuth()
+const { activeCapeUrl, publishPlayerCosmetics } = useFrostCosmetics()
+const activePlayerSkin = computed(() => {
+  const active = gameProfile.value?.skins?.find((s) => s.state === 'ACTIVE')
+  return {
+    url: active?.url || gameProfile.value?.textures?.SKIN?.url,
+    slim: active ? active.variant === 'SLIM' : gameProfile.value?.textures?.SKIN?.metadata?.model === 'slim',
+  }
+})
+const activeAccountCape = computed(() => {
+  const active = gameProfile.value?.capes?.find((c) => c.state === 'ACTIVE')
+  return active?.url || gameProfile.value?.textures?.CAPE?.url
+})
+watch(
+  [() => gameProfile.value.name, () => activePlayerSkin.value.url, () => activePlayerSkin.value.slim, activeCapeUrl, activeAccountCape, frostUser],
+  ([name, skinUrl, slim, customCape, accountCape, user]) => {
+    if (!user?.uid || !name) return
+    void publishPlayerCosmetics(name, skinUrl, slim, customCape || accountCape || '')
+  },
+  { immediate: true },
+)
 
 // In-Game Overlay State & Hotkey Listener
 const inGameOverlayShown = ref(false)
@@ -310,15 +357,16 @@ onMounted(() => {
     window.removeEventListener('keydown', handleCtrlF)
   })
 
-  setTimeout(() => {
+  const fallbackBootTimer = setTimeout(() => {
     isInitialBoot.value = false
-  }, 1200)
+  }, 600)
 
-  watch(appInstances, (list) => {
-    if (list && list.length > 0) {
-      setTimeout(() => {
+  watch([instancesReady, appInstances], ([ready, list]) => {
+    if (ready || (list && list.length > 0)) {
+      clearTimeout(fallbackBootTimer)
+      void nextTick(() => {
         isInitialBoot.value = false
-      }, 250)
+      })
     }
   }, { immediate: true })
 })
@@ -354,17 +402,21 @@ img {
 }
 
 .frost-boot-overlay {
-  background: rgba(3, 7, 18, 0.45);
+  background: rgba(241, 245, 249, 0.55);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
 
+.dark .frost-boot-overlay {
+  background: rgba(3, 7, 18, 0.45);
+}
+
 .frost-glass-boot-pill {
-  background: rgba(15, 23, 42, 0.78);
+  background: var(--frost-glass-bg);
   backdrop-filter: blur(28px) saturate(190%);
   -webkit-backdrop-filter: blur(28px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: 0 16px 48px -8px rgba(0, 0, 0, 0.65), inset 0 1px 1px 0 rgba(255, 255, 255, 0.25);
+  border: 1px solid var(--frost-glass-border);
+  box-shadow: var(--frost-glass-shadow);
 }
 
 /* Page Zoom-In Navigation Transition */

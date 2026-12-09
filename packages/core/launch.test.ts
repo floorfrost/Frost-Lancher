@@ -276,6 +276,26 @@ describe('Launcher', () => {
       expect(args[args.indexOf('--username') + 1]).toEqual('Steve')
       // expect(args[args.indexOf("--uuid") + 1]);
     })
+    test('should apply default G1GC jvm arguments when extraJVMArgs is empty', async ({ mock }) => {
+      const args = await generateArguments({
+        version: '1.14.4',
+        gamePath: mock,
+        javaPath: '/test/java',
+        extraJVMArgs: [],
+      })
+      expect(DEFAULT_EXTRA_JVM_ARGS.every((a) => args.includes(a))).toBe(true)
+    })
+    test('should exclude -Xmx2G from defaults when minMemory exceeds 2G', async ({ mock }) => {
+      const args = await generateArguments({
+        version: '1.14.4',
+        gamePath: mock,
+        javaPath: '/test/java',
+        minMemory: 3072,
+        extraJVMArgs: [],
+      })
+      expect(args.includes('-Xmx2G')).toBe(false)
+      expect(args.includes('-XX:+UseG1GC')).toBe(true)
+    })
     test('should generate correct command with server', async ({ mock }) => {
       const server = {
         ip: '127.0.0.1',

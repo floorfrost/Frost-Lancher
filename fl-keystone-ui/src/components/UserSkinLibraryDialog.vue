@@ -348,14 +348,15 @@
 
           <div class="flex items-center gap-2 flex-shrink-0">
             <v-btn
+              data-testid="closet-new-action-btn"
               color="primary"
               size="default"
               rounded="xl"
               class="font-semibold px-4"
-              @click="openAddEditor"
+              @click="closetSection === 'skins' ? openAddEditor() : triggerCapeUpload()"
             >
               <v-icon start size="18">add</v-icon>
-              {{ t('userSkin.newSkin') }}
+              {{ closetSection === 'skins' ? t('userSkin.newSkin') : t('userCape.newCape') }}
             </v-btn>
 
             <v-btn
@@ -369,6 +370,14 @@
           </div>
         </div>
 
+        <input
+          ref="capeFileInput"
+          type="file"
+          accept="image/png,image/gif,.png,.gif"
+          class="hidden"
+          @change="onCapeFileSelected"
+        />
+
         <div v-if="loadSkinError" class="mb-4 flex-none">
           <v-alert
             type="error"
@@ -381,6 +390,217 @@
           </v-alert>
         </div>
 
+        <!-- Closet Section Switcher: Custom Skin | Custom Capes -->
+        <div class="mb-4 grid grid-cols-2 gap-1.5 rounded-xl bg-slate-200/80 dark:bg-black/15 p-1 flex-none">
+          <button
+            type="button"
+            data-testid="closet-section-skins"
+            class="rounded-lg px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5"
+            :class="closetSection === 'skins'
+              ? 'bg-primary text-white shadow-sm'
+              : 'opacity-70 hover:opacity-100 hover:bg-slate-300/60 dark:hover:bg-white/[0.06]'"
+            @click="closetSection = 'skins'"
+          >
+            <v-icon size="15">accessibility</v-icon>
+            {{ t('userSkin.customSkin') }}
+          </button>
+          <button
+            type="button"
+            data-testid="closet-section-capes"
+            class="rounded-lg px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5"
+            :class="closetSection === 'capes'
+              ? 'bg-primary text-white shadow-sm'
+              : 'opacity-70 hover:opacity-100 hover:bg-slate-300/60 dark:hover:bg-white/[0.06]'"
+            @click="closetSection = 'capes'"
+          >
+            <v-icon size="15">flag</v-icon>
+            {{ t('userCape.customCapes') }}
+          </button>
+        </div>
+
+        <div
+          v-if="closetSection === 'capes'"
+          class="flex-1 min-h-0 overflow-y-auto visible-scroll pr-1 space-y-4"
+          @drop.prevent="onCapeDrop"
+          @dragover.prevent
+        >
+          <v-alert
+            v-if="capeUploadError || capeSyncError"
+            type="warning"
+            variant="tonal"
+            density="compact"
+            closable
+            @click:close="capeUploadError = ''"
+          >
+            {{ capeUploadError || capeSyncError }}
+          </v-alert>
+
+          <!-- Upload Your Own Custom Cape (PNG / Animated GIF) -->
+          <div
+            data-testid="custom-cape-dropzone"
+            class="file-drop-zone border-2 border-dashed border-slate-300/80 dark:border-white/15 rounded-2xl p-5 flex items-center justify-between gap-4 cursor-pointer transition-all duration-200 hover:border-primary hover:bg-primary/5"
+            @click="triggerCapeUpload"
+          >
+            <div class="flex items-center gap-3.5 min-w-0">
+              <div class="w-11 h-11 rounded-xl bg-sky-500/12 border border-sky-400/25 flex items-center justify-center flex-shrink-0">
+                <v-icon size="22" color="primary">upload_file</v-icon>
+              </div>
+              <div class="min-w-0">
+                <div class="text-sm font-bold truncate">{{ t('userCape.uploadTitle') }}</div>
+                <div class="text-xs opacity-60 mt-0.5">{{ t('userCape.noCustomCapesHint') }}</div>
+              </div>
+            </div>
+            <v-btn
+              color="primary"
+              variant="tonal"
+              size="small"
+              rounded="xl"
+              class="font-semibold flex-shrink-0"
+              @click.stop="triggerCapeUpload"
+            >
+              <v-icon start size="16">add</v-icon>
+              {{ t('userCape.newCape') }}
+            </v-btn>
+          </div>
+
+          <!-- User Uploaded Custom Capes -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider opacity-80">
+                <v-icon size="15" color="primary">flag</v-icon>
+                <span>{{ t('userCape.uploadedCapes') }}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <v-chip
+                  v-if="capeSyncChipLabel"
+                  size="x-small"
+                  variant="tonal"
+                  :color="capeSyncChipColor"
+                  class="font-semibold"
+                >
+                  {{ capeSyncChipLabel }}
+                </v-chip>
+                <span class="text-[11px] font-semibold opacity-60">{{ uploadedCapes.length }}</span>
+              </div>
+            </div>
+
+            <div
+              v-if="uploadedCapes.length > 0"
+              class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5"
+            >
+              <!-- No Cape / Unequip -->
+              <button
+                type="button"
+                data-testid="closet-no-cape"
+                class="flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition-all cursor-pointer"
+                :class="!currentCape
+                  ? 'border-primary bg-primary/15'
+                  : 'border-slate-300/70 bg-slate-100/80 hover:border-sky-500/40 hover:bg-slate-200/70 dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-sky-400/40 dark:hover:bg-white/[0.07]'"
+                @click="selectAccountCape(undefined)"
+              >
+                <div class="flex h-[50px] w-[34px] flex-shrink-0 items-center justify-center rounded-lg border border-dashed border-current opacity-45">
+                  <v-icon size="16">block</v-icon>
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="truncate text-xs font-semibold">{{ t('userCape.noCape') }}</div>
+                  <div class="truncate text-[10px] opacity-60">
+                    {{ !currentCape ? t('userSkin.equipped') : t('userCape.tapToEquip') }}
+                  </div>
+                </div>
+              </button>
+
+              <div
+                v-for="item in uploadedCapes"
+                :key="item.id"
+                :data-testid="`cape-item-${item.id}`"
+                class="group relative flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition-all cursor-pointer"
+                :class="wardrobe.equippedCapeId === item.id
+                  ? 'border-primary bg-primary/15'
+                  : 'border-slate-300/70 bg-slate-100/80 hover:border-sky-500/40 hover:bg-slate-200/70 dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-sky-400/40 dark:hover:bg-white/[0.07]'"
+                @click="onToggleCustomCape(item.id)"
+              >
+                <div class="closet-cape-thumb relative flex-shrink-0 overflow-hidden rounded-lg border border-slate-300/70 dark:border-white/15">
+                  <div class="closet-cape-scale-wrapper">
+                    <PlayerCape :src="item.url" />
+                  </div>
+                  <span
+                    v-if="item.animated || isAnimatedCapeUrl(item.url)"
+                    class="absolute bottom-0.5 right-0.5 rounded px-1 py-0 text-[8px] font-extrabold uppercase bg-sky-500 text-white leading-tight shadow-sm"
+                  >
+                    GIF
+                  </span>
+                </div>
+
+                <div class="min-w-0 flex-1">
+                  <div class="truncate text-xs font-semibold">{{ item.name }}</div>
+                  <div class="truncate text-[10px] opacity-60">
+                    {{ wardrobe.equippedCapeId === item.id ? t('userSkin.equipped') : t('userCape.tapToEquip') }}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  class="opacity-0 group-hover:opacity-100 rounded p-1 text-error hover:bg-error/15 transition-opacity"
+                  :title="t('shared.delete')"
+                  @click.stop="onDeleteCustomCape(item.id)"
+                >
+                  <v-icon size="14">delete</v-icon>
+                </button>
+              </div>
+            </div>
+
+            <div
+              v-else
+              class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300/70 dark:border-white/15 py-10 px-6 text-center cursor-pointer transition-colors hover:border-primary/60 hover:bg-primary/5"
+              @click="triggerCapeUpload"
+            >
+              <div class="w-12 h-12 rounded-2xl bg-sky-500/12 border border-sky-400/25 flex items-center justify-center mb-3">
+                <v-icon size="24" color="primary">flag</v-icon>
+              </div>
+              <div class="text-sm font-bold opacity-85">{{ t('userCape.noCustomCapes') }}</div>
+              <div class="text-xs opacity-60 mt-1 max-w-[340px]">{{ t('userCape.noCustomCapesHint') }}</div>
+            </div>
+          </div>
+
+          <!-- User Microsoft / Account Capes (only shown when the profile actually owns capes) -->
+          <div v-if="accountCapes.length > 0" class="pt-4 border-t border-slate-200 dark:border-white/10 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider opacity-80">
+                <v-icon size="15" color="primary">verified_user</v-icon>
+                <span>{{ t('userCape.accountCapes') }}</span>
+              </div>
+              <span class="text-[11px] font-semibold opacity-60">{{ accountCapes.length }}</span>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
+              <button
+                v-for="c of accountCapes"
+                :key="c.id"
+                type="button"
+                :data-testid="`account-cape-${c.id}`"
+                class="flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition-all cursor-pointer"
+                :class="!frostCapeUrl && skinModel?.cape.value === c.url
+                  ? 'border-primary bg-primary/15'
+                  : 'border-slate-300/70 bg-slate-100/80 hover:border-sky-500/40 hover:bg-slate-200/70 dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-sky-400/40 dark:hover:bg-white/[0.07]'"
+                @click="selectAccountCape(c.url)"
+              >
+                <div class="closet-cape-thumb flex-shrink-0 overflow-hidden rounded-lg border border-slate-300/70 dark:border-white/15">
+                  <div class="closet-cape-scale-wrapper">
+                    <PlayerCape :src="c.url" />
+                  </div>
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="truncate text-xs font-semibold">{{ c.alias || c.id }}</div>
+                  <div class="truncate text-[10px] opacity-60">
+                    {{ !frostCapeUrl && skinModel?.cape.value === c.url ? t('userSkin.equipped') : t('userCape.tapToEquip') }}
+                  </div>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <template v-else>
         <!-- Filter and Search Row -->
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div class="flex items-center gap-2.5 flex-1 min-w-[220px]">
@@ -403,7 +623,7 @@
                 class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer"
                 :class="modelFilter === tab.id
                   ? 'bg-primary text-white shadow-sm'
-                  : 'opacity-70 hover:opacity-100 hover:bg-white/[0.06]'"
+                  : 'opacity-70 hover:opacity-100 hover:bg-slate-300/60 dark:hover:bg-white/[0.06]'"
                 @click="modelFilter = tab.id"
               >
                 {{ tab.label }}
@@ -459,7 +679,37 @@
               {{ t('userSkin.newSkin') }}
             </v-btn>
           </div>
+
+          <!-- Shared Community Skins (Firebase) -->
+          <div v-if="sharedSkins.length > 0" class="mt-4 pt-3 border-t border-slate-200 dark:border-white/10">
+            <div class="mb-2.5 flex items-center justify-between">
+              <div class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider opacity-80">
+                <v-icon size="15" color="primary">public</v-icon>
+                <span>Shared Skins (Server)</span>
+              </div>
+              <span class="text-[11px] opacity-60">{{ sharedSkins.length }}</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
+              <button
+                v-for="skin in sharedSkins"
+                :key="skin.id"
+                type="button"
+                :data-testid="`shared-skin-${skin.id}`"
+                class="flex flex-col gap-1 rounded-xl border border-slate-300/70 bg-slate-100/80 dark:border-white/10 dark:bg-white/[0.03] p-2.5 text-left transition-all hover:border-sky-500/50 hover:bg-slate-200/70 dark:hover:border-sky-400/50 dark:hover:bg-white/[0.07] cursor-pointer"
+                @click="onUseSharedSkin(skin)"
+              >
+                <div class="flex items-center gap-2">
+                  <v-icon size="16" color="primary">face</v-icon>
+                  <span class="truncate text-xs font-semibold">{{ skin.name }}</span>
+                </div>
+                <div class="truncate text-[10px] text-sky-600 dark:text-sky-400/90">
+                  by {{ skin.uploadedBy || 'Player' }}
+                </div>
+              </button>
+            </div>
+          </div>
         </div>
+        </template>
         </template>
       </div>
     </v-card>
@@ -467,6 +717,7 @@
 </template>
 
 <script lang="ts" setup>
+import PlayerCape from '@/components/PlayerCape.vue'
 import SkinStanceSelector from '@/components/SkinStanceSelector.vue'
 import SkinView from '@/components/SkinView.vue'
 import UserSkinCard from '@/components/UserSkinCard.vue'
@@ -475,6 +726,8 @@ import { useLocaleError } from '@/composables/error'
 import { useNotifier } from '@/composables/notifier'
 import { useService } from '@/composables/service'
 import { SkinLibraryItem, useUserSkinLibrary } from '@/composables/userSkinLibrary'
+import { isAnimatedCapeUrl, useFrostCosmetics, type SavedSkinItem } from '@/composables/frostCosmetics'
+import { toStaticCapePngDataUrl } from '@/composables/animatedCape'
 import { UserSkinModel } from '@/composables/userSkin'
 import { useSkinAnimation } from '@/composables/userSkinAnimation'
 import { AUTHORITY_MICROSOFT, AuthorityMetadata, GameProfileAndTexture, UserProfile, UserServiceKey } from '@xmcl/runtime-api'
@@ -501,6 +754,36 @@ const skinModel = inject(UserSkinModel)
 const canUploadSkin = computed(() => skinModel?.canUploadSkin.value ?? false)
 
 const searchQuery = ref('')
+const closetSection = ref<'skins' | 'capes'>('skins')
+const capeFileInput = ref<HTMLInputElement | null>(null)
+const capeUploadError = ref('')
+const {
+  wardrobe,
+  allCapes,
+  sharedSkins,
+  activeCapeUrl: frostCapeUrl,
+  syncStatus: capeSyncStatus,
+  syncError: capeSyncError,
+  toggleCape,
+  clearEquippedCape,
+  addCustomCape,
+  removeCustomCape,
+  saveSkinToServer,
+} = useFrostCosmetics()
+const accountCapes = computed(() => props.profile?.capes ?? [])
+const uploadedCapes = computed(() => allCapes.value.filter((item) => !item.builtIn))
+const capeSyncChipColor = computed(() => {
+  if (capeSyncStatus.value === 'synced') return 'success'
+  if (capeSyncStatus.value === 'syncing') return 'info'
+  if (capeSyncStatus.value === 'offline') return 'warning'
+  return 'default'
+})
+const capeSyncChipLabel = computed(() => {
+  if (capeSyncStatus.value === 'synced') return 'Synced'
+  if (capeSyncStatus.value === 'syncing') return 'Syncing...'
+  if (capeSyncStatus.value === 'offline') return 'Local'
+  return ''
+})
 const modelFilter = ref<'all' | 'classic' | 'slim'>('all')
 const previewMotion = ref<'idle' | 'walking' | 'running'>('idle')
 const previewPoses = [
@@ -530,7 +813,7 @@ const savingCurrentSkinCount = ref(0)
 const currentSkinSaves = new Map<string, Promise<SkinLibraryItem>>()
 let selectionRequest = 0
 
-const currentCape = computed(() => skinModel?.cape.value)
+const currentCape = computed(() => frostCapeUrl.value || skinModel?.cape.value)
 const authorityItems = computed(() => [
   {
     title: 'Minecraft',
@@ -545,7 +828,7 @@ const authorityItems = computed(() => [
       icon: metadata.favicon || '',
     })),
 ])
-const previewUrl = computed(() => isEditorOpen.value ? draftUrl.value : selectedSkin.value?.url || '')
+const previewUrl = computed(() => isEditorOpen.value ? draftUrl.value : selectedSkin.value?.url || activeProfileSkinUrl.value || '')
 const previewSlim = computed(() => isEditorOpen.value ? draftSlim.value : selectedSkin.value?.slim || false)
 const previewName = computed(() => isEditorOpen.value ? draftName.value : selectedSkin.value?.name || '')
 const canSaveDraft = computed(() => !!draftUrl.value && !!draftName.value.trim())
@@ -757,10 +1040,12 @@ async function saveDraft(equipImmediately: boolean) {
     if (editingSkin.value) {
       const updated = await updateSkin(editingSkin.value.id, { name: draftName.value.trim(), slim: draftSlim.value })
       selectedSkin.value = updated
+      void saveSkinToServer({ id: updated.id, name: updated.name, url: updated.url, slim: updated.slim }, false)
       notify({ level: 'success', title: t('userSkin.skinUpdated') })
     } else {
       const created = await addSkin({ name: draftName.value.trim(), url: draftUrl.value, slim: draftSlim.value })
       selectedSkin.value = created
+      void saveSkinToServer({ id: created.id, name: created.name, url: created.url, slim: created.slim }, equipImmediately)
       if (equipImmediately) {
         await equipSelectedSkin(created)
       }
@@ -772,6 +1057,17 @@ async function saveDraft(equipImmediately: boolean) {
     } else {
       loadSkinError.value = toLocaleError(e)
     }
+  }
+}
+
+async function onUseSharedSkin(skin: SavedSkinItem) {
+  try {
+    const existing = customSkins.value.find((s) => s.url === skin.url)
+    const target = existing ?? await addSkin({ name: skin.name, url: skin.url, slim: skin.slim })
+    selectedSkin.value = target
+    await equipSelectedSkin(target)
+  } catch (e) {
+    loadSkinError.value = toLocaleError(e)
   }
 }
 
@@ -854,6 +1150,89 @@ function onEquipItem(item: SkinLibraryItem) {
   selectedSkin.value = item
   equipSelectedSkin(item)
 }
+
+const MAX_CAPE_BYTES = 650 * 1024
+
+function triggerCapeUpload() {
+  capeUploadError.value = ''
+  capeFileInput.value?.click()
+}
+
+function processCapeFile(file: File | undefined) {
+  if (!file) return
+  const lower = file.name.toLowerCase()
+  const isPng = file.type === 'image/png' || lower.endsWith('.png')
+  const isGif = file.type === 'image/gif' || lower.endsWith('.gif')
+  if (!isPng && !isGif) {
+    capeUploadError.value = t('userCape.invalidFormat')
+    return
+  }
+  if (file.size > MAX_CAPE_BYTES) {
+    capeUploadError.value = t('userCape.invalidSize')
+    return
+  }
+  const reader = new FileReader()
+  reader.onload = () => {
+    const result = typeof reader.result === 'string' ? reader.result : ''
+    if (!result) return
+    const baseName = file.name.replace(/\.(png|gif)$/i, '')
+    void addCustomCape(baseName, result, true).then(() => syncCustomCapeToProfile(result))
+  }
+  reader.readAsDataURL(file)
+}
+
+async function syncCustomCapeToProfile(capeSourceUrl: string | undefined) {
+  if (!skinModel || !skinModel.canUploadCape.value || props.user.authority === AUTHORITY_MICROSOFT) {
+    return
+  }
+  try {
+    const staticPng = capeSourceUrl ? await toStaticCapePngDataUrl(capeSourceUrl) : undefined
+    skinModel.cape.value = staticPng
+    await skinModel.save()
+  } catch {
+    // Non-fatal: Frost wardrobe still holds the equipped cape
+  }
+}
+
+async function onToggleCustomCape(capeId: string) {
+  await toggleCape(capeId)
+  await syncCustomCapeToProfile(frostCapeUrl.value)
+}
+
+async function onDeleteCustomCape(capeId: string) {
+  await removeCustomCape(capeId)
+  if (!frostCapeUrl.value) {
+    await syncCustomCapeToProfile(undefined)
+  }
+}
+
+function onCapeFileSelected(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  processCapeFile(file)
+}
+
+function onCapeDrop(event: DragEvent) {
+  const file = event.dataTransfer?.files?.[0]
+  processCapeFile(file)
+}
+
+async function selectAccountCape(url: string | undefined) {
+  capeUploadError.value = ''
+  try {
+    await clearEquippedCape()
+    if (!skinModel) return
+    skinModel.cape.value = url
+    await skinModel.save()
+  } catch (e) {
+    notify({
+      level: 'error',
+      title: t('userSkin.uploadFailed'),
+      body: toLocaleError(e),
+    })
+  }
+}
 </script>
 
 <style scoped>
@@ -865,7 +1244,7 @@ function onEquipItem(item: SkinLibraryItem) {
 }
 
 .closet-preview-pane {
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.42) 0%, rgba(15, 23, 42, 0.25) 100%);
+  background: linear-gradient(180deg, rgba(var(--v-theme-on-surface), 0.05) 0%, rgba(var(--v-theme-on-surface), 0.02) 100%);
   border-color: rgba(56, 189, 248, 0.16) !important;
 }
 
@@ -894,8 +1273,8 @@ function onEquipItem(item: SkinLibraryItem) {
 .closet-3d-stage {
   background: radial-gradient(
     circle at 50% 56%,
-    color-mix(in srgb, var(--closet-stance-accent, #38bdf8) 14%, rgba(15, 23, 42, 0.28)) 0%,
-    rgba(15, 23, 42, 0.18) 70%,
+    color-mix(in srgb, var(--closet-stance-accent, #38bdf8) 14%, rgba(var(--v-theme-on-surface), 0.07)) 0%,
+    rgba(var(--v-theme-on-surface), 0.03) 70%,
     transparent 100%
   );
   border: 1px solid rgba(56, 189, 248, 0.16);
@@ -938,8 +1317,8 @@ function onEquipItem(item: SkinLibraryItem) {
 }
 
 .closet-motion-toggle {
-  background: rgba(15, 23, 42, 0.72);
-  border: 1px solid rgba(125, 211, 252, 0.24);
+  background: rgba(var(--v-theme-surface), 0.78);
+  border: 1px solid rgba(14, 165, 233, 0.28);
   backdrop-filter: blur(10px);
 }
 
@@ -979,5 +1358,17 @@ function onEquipItem(item: SkinLibraryItem) {
 
 .authority-select {
   width: 190px;
+}
+
+.closet-cape-thumb {
+  width: 34px;
+  height: 50px;
+}
+
+.closet-cape-scale-wrapper {
+  width: 80px;
+  height: 120px;
+  transform: scale(0.42);
+  transform-origin: top left;
 }
 </style>

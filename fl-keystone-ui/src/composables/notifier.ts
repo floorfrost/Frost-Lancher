@@ -26,6 +26,8 @@ export interface LocalNotification {
    * callers should not set this themselves.
    */
   count?: number
+  /** Optional handler invoked when the notification card itself is clicked. */
+  onClick?: () => void
   more?(): void
   operations?: Array<{
     text: string

@@ -16,7 +16,7 @@
     <template #append-inner>
       <span
         v-if="!_keyword && !searchTextFieldFocused"
-        class="ctrl-f-badge flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono text-cyan-200/60 border border-cyan-400/20 select-none mr-1"
+        class="ctrl-f-badge flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono text-sky-700/80 dark:text-cyan-200/60 border border-sky-500/25 dark:border-cyan-400/20 select-none mr-1"
       >
         Ctrl+F
       </span>
@@ -151,7 +151,7 @@ onMounted(() => {
 
 .market-search-field :deep(.v-field) {
   border-radius: 12px;
-  background: rgba(15, 23, 42, 0.6) !important;
+  background: var(--frost-glass-bg) !important;
   backdrop-filter: blur(12px);
   transition: all 0.25s ease;
 }

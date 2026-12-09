@@ -720,6 +720,8 @@ instanceUpdate:
   update: Start Update
 instances:
   add: Create Game
+  installFrostClient: Install Frost Client Modpack
+  installFrostClientHint: Automatically installs Frost Client (skins/capes sync and UI) on Fabric for Minecraft {version}.
   instanceCount: '{count} instances'
   addCurseForgeDescription: Import from curseforge data folder. You need to select curseforge's root data folder
   addDescription: Create a new instance from scratch
@@ -1909,6 +1911,13 @@ servers:
   onlineOnly: Online Only
   sortBy: Sort
   sortByFeatured: Featured
+  allServers: All Servers
+  anarchy: Anarchy & PvP
+  minigames: Minigames
+  noInstanceSelected: No profile selected (Click to choose)
+  premiumOnly: Premium
+  rpg: RPG
+  survival: Survival & SMP
   sortByPlayers: Most Players
   sortByPing: Lowest Ping
   sortByName: Name (A-Z)
@@ -2165,7 +2174,14 @@ setting:
     particle: Particle
     video: Video
   backgroundVideo: Background Video
-  backgroundVideoDescription: Select or clear video
+  backgroundVideoActive: Active
+  backgroundVideoAddCustom: Add Custom Video
+  backgroundVideoCustomHint: Choose a file, URL, or switch to an image
+  backgroundVideoDefault: Normal Video
+  backgroundVideoDescription: Preview the default video or add and switch between your own custom videos
+  backgroundVideoScrollNext: Scroll next videos
+  backgroundVideoScrollPrev: Scroll previous videos
+  backgroundVideoSwitchToImage: Use Image
   backgroundVideoUrl: Video URL
   backgroundVideoUrlPlaceholder: Enter HTTP/HTTPS URL for video
   backgroundVideoVolume: volume
@@ -2631,14 +2647,26 @@ user:
   profile: Profile
   tokenExpired: Expired
   tokenValidUntil: Token Valid Until
+  accountManager: Account Manager
 userAccount:
   add: Add Account
   removeDescription: This will remove all info for this account. Are you sure?
   removeTitle: Remove Account
 userCape:
+  accountCapes: Microsoft / Account Capes
   changeTitle: Change your cape
+  customCapes: Custom Capes
   description: 'Capes are special rewards players can unlock through different events, campaigns, and other happy happenings. Here you can choose between the capes you currently own:'
+  invalidFormat: Please upload a PNG or animated GIF cape file.
+  invalidSize: Cape file must be smaller than 650 KB.
+  newCape: New Cape
+  noAccountCapes: No account capes available on this profile.
   noCape: No Cape
+  noCustomCapes: No custom capes uploaded yet
+  noCustomCapesHint: Drop a PNG or animated GIF cape here, or click to upload (max 650 KB).
+  tapToEquip: Tap to equip
+  uploadTitle: Upload Custom Cape (PNG / GIF)
+  uploadedCapes: Your Custom Capes
 userService:
   add: Add More Services
   authlibInjectorMetadata: Authlib-Injector metadata
@@ -2699,6 +2727,7 @@ userSkin:
   currentSkin: Current Skin
   savedCount: saved skins
   newSkin: New Skin
+  customSkin: Custom Skins
   addNewSkin: Add New Skin
   editSkin: Edit Skin
   skinName: Skin Name

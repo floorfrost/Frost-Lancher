@@ -143,6 +143,40 @@ export interface SurfaceTokensInit {
   cardClickableTransition?: string
 }
 
+export const DARK_SURFACE_MODE_TOKENS = {
+  border: DEFAULT_SURFACE_BORDER,
+  shadow: DEFAULT_SURFACE_SHADOW,
+  bg: DEFAULT_SURFACE_BG,
+  cardSubsectionBg: DEFAULT_CARD_SUBSECTION_BG,
+  cardSubsectionBorder: DEFAULT_CARD_SUBSECTION_BORDER,
+  cardRowBg: DEFAULT_CARD_ROW_BG,
+  cardRowBorder: DEFAULT_CARD_ROW_BORDER,
+  cardRowBorderHover: DEFAULT_CARD_ROW_BORDER_HOVER,
+  panelBg: DEFAULT_PANEL_BG,
+  panelBorder: DEFAULT_PANEL_BORDER,
+  cardClickableBg: DEFAULT_CARD_CLICKABLE_BG,
+  cardClickableBorder: DEFAULT_CARD_CLICKABLE_BORDER,
+  cardClickableBorderHover: DEFAULT_CARD_CLICKABLE_BORDER_HOVER,
+  cardClickableShadowHover: DEFAULT_CARD_CLICKABLE_SHADOW_HOVER,
+} as const
+
+export const LIGHT_SURFACE_MODE_TOKENS = {
+  border: '1px solid rgba(15, 23, 42, 0.12)',
+  shadow: '0 20px 44px -10px rgba(15, 23, 42, 0.16), inset 0 1px 0 0 rgba(255, 255, 255, 0.95)',
+  bg: 'rgba(255, 255, 255, 0.88)',
+  cardSubsectionBg: 'rgba(255, 255, 255, 0.80)',
+  cardSubsectionBorder: '1px solid rgba(14, 165, 233, 0.22)',
+  cardRowBg: 'rgba(255, 255, 255, 0.78)',
+  cardRowBorder: '1px solid rgba(15, 23, 42, 0.10)',
+  cardRowBorderHover: '1px solid rgba(2, 132, 199, 0.55)',
+  panelBg: 'rgba(255, 255, 255, 0.78)',
+  panelBorder: '1px solid rgba(15, 23, 42, 0.11)',
+  cardClickableBg: 'rgba(255, 255, 255, 0.84)',
+  cardClickableBorder: '1px solid rgba(15, 23, 42, 0.11)',
+  cardClickableBorderHover: '1px solid rgba(2, 132, 199, 0.55)',
+  cardClickableShadowHover: '0 16px 36px -8px rgba(14, 165, 233, 0.20), 0 0 20px rgba(56, 189, 248, 0.16), inset 0 1px 0 0 rgba(255, 255, 255, 0.95)',
+} as const
+
 export interface SurfaceTokens {
   radius: Ref<number>
   border: Ref<string>
@@ -179,6 +213,8 @@ export interface SurfaceTokens {
   cardClickableLift: Ref<number>
   cardClickableActiveScale: Ref<number>
   cardClickableTransition: Ref<string>
+  /** Update surface color/shadow/border tokens for light or dark theme mode. */
+  applyThemeMode: (dark: boolean) => void
   /** Reset every token to its DEFAULT_* value. */
   reset: () => void
 }
@@ -269,6 +305,24 @@ export function useSurfaceTokens(init: SurfaceTokensInit = {}): SurfaceTokens {
     root.setProperty('--card-clickable-transition', cardClickableTransition.value)
   })
 
+  function applyThemeMode(dark: boolean) {
+    const palette = dark ? DARK_SURFACE_MODE_TOKENS : LIGHT_SURFACE_MODE_TOKENS
+    border.value = palette.border
+    shadow.value = palette.shadow
+    bg.value = palette.bg
+    cardSubsectionBg.value = palette.cardSubsectionBg
+    cardSubsectionBorder.value = palette.cardSubsectionBorder
+    cardRowBg.value = palette.cardRowBg
+    cardRowBorder.value = palette.cardRowBorder
+    cardRowBorderHover.value = palette.cardRowBorderHover
+    panelBg.value = palette.panelBg
+    panelBorder.value = palette.panelBorder
+    cardClickableBg.value = palette.cardClickableBg
+    cardClickableBorder.value = palette.cardClickableBorder
+    cardClickableBorderHover.value = palette.cardClickableBorderHover
+    cardClickableShadowHover.value = palette.cardClickableShadowHover
+  }
+
   function reset() {
     radius.value = DEFAULT_SURFACE_RADIUS
     border.value = DEFAULT_SURFACE_BORDER
@@ -343,6 +397,7 @@ export function useSurfaceTokens(init: SurfaceTokensInit = {}): SurfaceTokens {
     cardClickableLift,
     cardClickableActiveScale,
     cardClickableTransition,
+    applyThemeMode,
     reset,
   }
 }

@@ -79,69 +79,6 @@
         </button>
       </div>
 
-      <!-- Cape row -->
-      <div
-        v-if="capes.length > 0"
-        class="cape-row relative z-10 border-t px-3 py-2.5"
-        style="border-color: rgba(var(--v-theme-on-surface), 0.08);"
-      >
-        <div class="text-[10px] font-semibold uppercase tracking-widest opacity-60 mb-2 flex items-center justify-between gap-2">
-          <span>{{ t('userCape.changeTitle') }}</span>
-          <span class="text-primary text-[10px] font-semibold truncate max-w-[115px] normal-case tracking-normal">
-            {{ activeCapeLabel }}
-          </span>
-        </div>
-        <div
-          ref="capeScroller"
-          v-roving-tabindex
-          role="radiogroup"
-          :aria-label="t('userCape.changeTitle')"
-          class="cape-scroll flex gap-2 overflow-x-auto pb-0.5"
-          @wheel.prevent="onCapeWheel"
-        >
-          <!-- No cape -->
-          <div
-            v-shared-tooltip.top="() => t('userCape.noCape')"
-            class="cape-thumb flex-shrink-0 cursor-pointer rounded-xl border transition-all flex items-center justify-center"
-            :class="!skinModel.cape.value
-              ? 'cape-thumb--active border-primary bg-primary/15'
-              : 'border-white/10 bg-white/[0.03] hover:border-sky-400/50 hover:bg-white/[0.08]'"
-            role="radio"
-            tabindex="0"
-            :aria-checked="!skinModel.cape.value"
-            :aria-label="t('userCape.noCape')"
-            @click="selectCape(undefined)"
-            @keydown.enter.prevent="selectCape(undefined)"
-            @keydown.space.prevent="selectCape(undefined)"
-          >
-            <div class="w-full h-full border border-dashed border-current rounded-lg opacity-35 flex items-center justify-center">
-              <v-icon size="13" aria-hidden="true">block</v-icon>
-            </div>
-          </div>
-          <!-- Capes -->
-          <div
-            v-for="c of capes"
-            :key="c.id"
-            v-shared-tooltip.top="() => c.alias || c.id"
-            class="cape-thumb flex-shrink-0 cursor-pointer rounded-xl border transition-all overflow-hidden"
-            :class="skinModel.cape.value === c.url
-              ? 'cape-thumb--active border-primary bg-primary/15'
-              : 'border-white/10 bg-white/[0.03] hover:border-sky-400/50 hover:bg-white/[0.08]'"
-            role="radio"
-            tabindex="0"
-            :aria-checked="skinModel.cape.value === c.url"
-            :aria-label="c.alias || c.id"
-            @click="selectCape(c.url)"
-            @keydown.enter.prevent="selectCape(c.url)"
-            @keydown.space.prevent="selectCape(c.url)"
-          >
-            <div class="cape-scale-wrapper">
-              <PlayerCape :src="c.url" />
-            </div>
-          </div>
-        </div>
-      </div>
-
       <!-- Animation selection row -->
       <div
         class="animation-row relative z-10 border-t px-3 py-2.5"
@@ -336,7 +273,7 @@
         </v-btn>
       </template>
 
-      <div v-else class="flex flex-col items-center text-center gap-2 py-8 opacity-50">
+      <div v-else class="flex flex-col items-center text-center gap-1.5 py-3 opacity-60">
         <v-icon size="28" aria-hidden="true">lock</v-icon>
         <div class="text-xs">{{ t('minecraftFriends.requiresMicrosoft') }}</div>
       </div>
@@ -354,8 +291,6 @@
 
 <script lang="ts" setup>
 import MinecraftFriendRow from '@/components/MinecraftFriendRow.vue'
-import PlayerCape from '@/components/PlayerCape.vue'
-import SkinView from '@/components/SkinView.vue'
 import SkinStanceSelector from '@/components/SkinStanceSelector.vue'
 import UserAccountSwitcher from '@/components/UserAccountSwitcher.vue'
 import UserSkin from '@/components/UserSkin.vue'
@@ -368,8 +303,6 @@ import { UserSkinModel, UserSkinRenderPaused, useUserSkin } from '@/composables/
 import { useSkinAnimation } from '@/composables/userSkinAnimation'
 import { useUserSkinLibrary } from '@/composables/userSkinLibrary'
 import { vGlassGlow } from '@/directives/glassGlow'
-import { vRovingTabindex } from '@/directives/rovingTabindex'
-import { vSharedTooltip } from '@/directives/sharedTooltip'
 import { injection } from '@/util/inject'
 import { MinecraftFriendsServiceKey } from '@xmcl/runtime-api'
 import type { MinecraftFriend } from '@xmcl/runtime-api'
@@ -422,26 +355,6 @@ watch(isSkinLibraryOpen, (open) => {
     router.replace({ query })
   }
 })
-
-const capes = computed(() => gameProfile.value?.capes ?? [])
-const activeCapeLabel = computed(() => {
-  const url = skinModel.cape.value
-  if (!url) return t('userCape.noCape')
-  const match = capes.value.find((c) => c.url === url)
-  return match?.alias || match?.id || t('userCape.noCape')
-})
-const capeScroller = ref<HTMLElement | null>(null)
-
-function selectCape(url: string | undefined) {
-  skinModel.cape.value = url
-  skinModel.save()
-}
-
-function onCapeWheel(e: WheelEvent) {
-  if (capeScroller.value) {
-    capeScroller.value.scrollLeft += e.deltaY
-  }
-}
 
 const { show: showFriendsDialog } = useDialog('minecraft-friends')
 const friendsMenuOpen = ref(false)
@@ -580,49 +493,15 @@ async function onRemoveFriend(f: MinecraftFriend) {
   border: 1px solid rgba(var(--v-theme-primary), 0.35);
 }
 
-.skin-thumb,
-.cape-thumb {
-  width: 38px;
-  height: 54px;
-  padding: 3px;
-}
-
-.cape-thumb:hover {
-  transform: translateY(-2px) scale(1.06);
-}
-
-.cape-thumb--active {
-  box-shadow: 0 0 14px rgba(56, 189, 248, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.22);
-}
-
-.cape-scale-wrapper {
-  width: 80px;
-  height: 120px;
-  transform: scale(0.39);
-  transform-origin: top left;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .glass-glow-panel,
   .closet-cta-btn,
   .closet-cta-chevron,
-  .cape-thumb,
   .profile-panel-aurora,
   .skin-stage-glow {
     transition: none !important;
     transform: none !important;
   }
-}
-
-.skin-scroll,
-.cape-scroll {
-  scrollbar-width: none;
-}
-
-.skin-scroll::-webkit-scrollbar,
-.cape-scroll::-webkit-scrollbar {
-  height: 0;
-  display: none;
 }
 
 .profile-friends-menu-list {

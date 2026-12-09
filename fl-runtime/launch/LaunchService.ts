@@ -1,7 +1,7 @@
 import { recoverRestore } from '~/infra/recoverRestore'
 import { getRestoreGate } from '~/infra/restoreGate'
-import { MinecraftFolder, type LaunchOption as ResolvedLaunchOptions, type ResolvedVersion, type ServerOptions, type ResolvedServerVersion, createMinecraftProcessWatcher, generateArguments, generateArgumentsServer, launch, launchServer } from '@xmcl/core'
-import { AUTHORITY_DEV, type CreateLaunchShortcutOptions, type GameProcess, type LaunchService as ILaunchService, LaunchException, type LaunchOptions, LaunchServiceKey } from '@xmcl/runtime-api'
+import { DEFAULT_EXTRA_JVM_ARGS, MinecraftFolder, type LaunchOption as ResolvedLaunchOptions, type ResolvedVersion, type ServerOptions, type ResolvedServerVersion, createMinecraftProcessWatcher, generateArguments, generateArgumentsServer, launch, launchServer } from '@xmcl/core'
+import { AUTHORITY_DEV, AUTHORITY_MICROSOFT, type CreateLaunchShortcutOptions, type GameProcess, type LaunchService as ILaunchService, LaunchException, type LaunchOptions, LaunchServiceKey } from '@xmcl/runtime-api'
 import { offline } from '@xmcl/user'
 import { ChildProcess, spawn } from 'child_process'
 import createDesktopShortcut, { type ShortcutOptions } from 'create-desktop-shortcuts'
@@ -19,6 +19,8 @@ import { type EncodingWorker, kEncodingWorker } from '~/encoding'
 import { AbstractService, ExposeServiceKey } from '~/service'
 import { type UserTokenStorage, kUserTokenStorage } from '~/user'
 import { kYggdrasilSeriveRegistry } from '~/user/YggdrasilSeriveRegistry'
+import { setFrostCapeOverride } from '~/yggdrasilServer/frostCapeOverrides'
+import { getFrostYggdrasilMetadata } from '~/yggdrasilServer/pluginYggdrasilHandler'
 import { IS_DEV } from '~/constant'
 import { normalizeCommandLine } from './utils/cmd'
 import { isSystemError } from '@xmcl/utils'
@@ -193,6 +195,7 @@ export class LaunchService extends AbstractService implements ILaunchService {
     const user = options.user
     const demo = !user.id && !user.selectedProfile && !user.username
     const gameProfile = user.profiles[user.selectedProfile] ?? offline('Steve').selectedProfile
+    setFrostCapeOverride(user.selectedProfile, gameProfile?.name, options.frostCustomCapeUrl)
     const javaPath = options.java
     const yggdrasilAgent = options.yggdrasilAgent
 
@@ -230,7 +233,13 @@ export class LaunchService extends AbstractService implements ILaunchService {
         cwd: minecraftFolder.root,
         env: { ...process.env, ...options.env },
       },
-      extraJVMArgs: options.vmOptions?.filter(v => !!v),
+      extraJVMArgs: (() => {
+        const custom = options.vmOptions?.filter(v => !!v)
+        if (custom && custom.length > 0) return custom
+        // Apply tuned G1GC flags when no custom VM options are set, without
+        // forcing an artificial -Xmx2G cap over the user's or JVM's heap limit.
+        return DEFAULT_EXTRA_JVM_ARGS.filter(v => v !== '-Xmx2G')
+      })(),
       extraMCArgs: options.mcOptions?.filter(v => !!v),
       launcherBrand: options?.launcherBrand ?? launcherName,
       launcherName: options?.launcherName ?? launcherName,
@@ -259,9 +268,20 @@ export class LaunchService extends AbstractService implements ILaunchService {
     }
 
     if (launchOptions.yggdrasilAgent) {
-      launchOptions.yggdrasilAgent.server = launchOptions.yggdrasilAgent.server === AUTHORITY_DEV
-        ? getAddress()
-        : launchOptions.yggdrasilAgent.server
+      const originalServer = launchOptions.yggdrasilAgent.server
+      if (originalServer === AUTHORITY_DEV) {
+        launchOptions.yggdrasilAgent.server = getAddress()
+      } else if (originalServer === AUTHORITY_MICROSOFT) {
+        launchOptions.yggdrasilAgent.server = `${getAddress()}/ms`
+        const msPrefetched = Buffer.from(JSON.stringify(getFrostYggdrasilMetadata())).toString('base64')
+        launchOptions.extraJVMArgs?.push(
+          `-Dauthlibinjector.yggdrasil.prefetched=${msPrefetched}`,
+          '-Dauthlibinjector.profileKey=off',
+          '-Dauthlibinjector.mojangAntiFeatures=off',
+          '-Dauthlibinjector.usernameCheck=off',
+          '-Dauthlibinjector.noShowServerName=true',
+        )
+      }
       launchOptions.extraJVMArgs?.push(
         '-Dauthlibinjector.debug',
       )
@@ -577,11 +597,30 @@ export class LaunchService extends AbstractService implements ILaunchService {
       })
 
       let encoding = undefined as string | undefined
-      const processError = async (buf: Buffer) => {
-        if (!encoding) {
-          encoding = await this.encoder.guessEncodingByBuffer(buf).catch(e => UTF8) || UTF8
+      let encodingPromise: Promise<string> | undefined
+      const resolveEncoding = (buf: Buffer): string | Promise<string> => {
+        if (encoding) return encoding
+        encodingPromise ??= this.encoder.guessEncodingByBuffer(buf)
+          .then((guessed) => {
+            encoding = guessed || UTF8
+            return encoding
+          })
+          .catch(() => {
+            encoding = UTF8
+            return UTF8
+          })
+        return encodingPromise
+      }
+      const decodeChunk = async (buf: Buffer) => {
+        const resolved = await resolveEncoding(buf)
+        if (resolved === UTF8 || resolved === 'utf8' || resolved === 'utf8bom') {
+          const text = buf.toString('utf8')
+          return resolved === 'utf8bom' && text.charCodeAt(0) === 0xfeff ? text.slice(1) : text
         }
-        const result = await this.encoder.decode(buf, encoding)
+        return this.encoder.decode(buf, resolved)
+      }
+      const processError = async (buf: Buffer) => {
+        const result = await decodeChunk(buf)
         appendLaunchOutput('stderr', result)
         this.emit('minecraft-stderr', { pid: process.pid, stderr: result })
         const lines = result.split(EOL)
@@ -589,10 +628,8 @@ export class LaunchService extends AbstractService implements ILaunchService {
         this.warn(result)
       }
       const processLog = async (buf: any) => {
-        if (!encoding) {
-          encoding = await this.encoder.guessEncodingByBuffer(buf).catch(e => UTF8) || UTF8
-        }
-        const result = await this.encoder.decode(buf, encoding)
+        const buffer = Buffer.isBuffer(buf) ? buf : Buffer.from(buf)
+        const result = await decodeChunk(buffer)
         appendLaunchOutput('stdout', result)
         this.emit('minecraft-stdout', { pid: process.pid, stdout: result })
         if (!processData.ready) {

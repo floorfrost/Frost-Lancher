@@ -56,14 +56,14 @@
       v-if="isActive && !dragging"
       class="frost-active-pill absolute left-[62px] top-1/2 -translate-y-1/2 z-30 pointer-events-none flex flex-col justify-center whitespace-nowrap"
     >
-      <div class="text-[13px] font-bold text-white leading-tight">
+      <div class="text-[13px] font-bold text-slate-900 dark:text-white leading-tight">
         {{ name }}
       </div>
       <div v-if="runtimes.length" class="flex items-center gap-1.5 mt-1">
         <span
           v-for="rt in runtimes.slice(0, 2)"
           :key="rt.text"
-          class="frost-runtime-chip text-[11px] font-semibold text-white/90 px-1.5 py-0.5 rounded"
+          class="frost-runtime-chip text-[11px] font-semibold text-slate-700 dark:text-white/90 px-1.5 py-0.5 rounded"
         >
           {{ rt.text }}
         </span>
@@ -236,18 +236,18 @@ const { dragging, overState, onDragEnd, onDragEnter, onDragLeave, onDragOver, on
 }
 
 .frost-active-pill {
-  background: rgba(11, 19, 41, 0.65);
+  background: var(--frost-glass-bg);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid var(--frost-glass-border);
   border-radius: 12px;
   padding: 6px 12px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--frost-glass-shadow);
 }
 
 .frost-runtime-chip {
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: var(--frost-chip-bg);
+  border: 1px solid var(--frost-chip-border);
 }
 
 .sidebar-instance__image {

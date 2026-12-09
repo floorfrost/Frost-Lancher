@@ -3,6 +3,7 @@ import { computed, effectScope, ref, shallowRef, watch } from 'vue'
 import type { GameProfile } from '@xmcl/user'
 import {
   applyInstanceLinkPreferences,
+  isFrostClientSupportedRuntime,
   useInstanceCreation,
   type InstanceLinkOperations,
 } from './instanceCreation'
@@ -260,5 +261,17 @@ describe('useInstanceCreation', () => {
     await expect(form.create()).resolves.toBe('C:\\instances\\pack')
     expect(services.installInstanceFiles).not.toHaveBeenCalled()
     expect(services.createInstance).toHaveBeenCalledWith(expect.objectContaining({ name: '1.20.1' }))
+  })
+})
+
+describe('isFrostClientSupportedRuntime', () => {
+  test('matches 26.1 through 26.3 only when Fabric is selected', () => {
+    for (const mc of ['26.1', '26.1.1', '26.1.2', '26.2', '26.3']) {
+      expect(isFrostClientSupportedRuntime({ minecraft: mc, fabricLoader: '0.20.1', forge: '', neoForged: '', quiltLoader: '', optifine: '', labyMod: '' })).toBe(true)
+      expect(isFrostClientSupportedRuntime({ minecraft: mc, fabricLoader: '', forge: '', neoForged: '', quiltLoader: '', optifine: '', labyMod: '' })).toBe(false)
+    }
+    expect(isFrostClientSupportedRuntime({ minecraft: '26.3', fabricLoader: '0.20.1', forge: '1.0', neoForged: '', quiltLoader: '', optifine: '', labyMod: '' })).toBe(false)
+    expect(isFrostClientSupportedRuntime({ minecraft: '26.3', fabricLoader: '0.20.1', forge: '', neoForged: '1.0', quiltLoader: '', optifine: '', labyMod: '' })).toBe(false)
+    expect(isFrostClientSupportedRuntime({ minecraft: '1.20.1', fabricLoader: '0.20.1', forge: '', neoForged: '', quiltLoader: '', optifine: '', labyMod: '' })).toBe(false)
   })
 })

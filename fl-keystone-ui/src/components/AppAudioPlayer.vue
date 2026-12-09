@@ -1,7 +1,7 @@
 <template>
   <div v-if="currentUrl" class="non-moveable flex flex-grow-0 items-center">
     <span class="max-w-40 overflow-hidden overflow-ellipsis whitespace-nowrap">
-      <span class="bar_content">
+      <span class="bar_content" :class="{ 'bar_content--paused': !playing }">
         {{ displayTitle }}
       </span>
     </span>
@@ -38,7 +38,7 @@
         @wheel="onWheel"
       />
     </v-menu>
-    <audio ref="audio" :src="currentUrl" :type="currentMimeType" preload="auto" />
+    <audio ref="audio" :src="currentUrl" :type="currentMimeType" :preload="userWantsPlaying ? 'metadata' : 'none'" />
   </div>
 </template>
 <script lang="ts" setup>
@@ -214,6 +214,9 @@ const onWheel = (e: WheelEvent) => {
 
   /* Add the animation */
   animation: move 20s linear infinite /* infinite make reapeat the animation indefinitely */;
+}
+.bar_content--paused {
+  animation-play-state: paused;
 }
 /* Create the animation */
 @keyframes move {

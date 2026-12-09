@@ -26,6 +26,22 @@ import { CreateInstanceOptions, Instance, InstanceData, InstanceFile } from '@xm
 import { withRendererAction } from '@/rendererAction'
 import { getErrorMessage } from '@/util/error'
 
+export const FROST_CLIENT_SUPPORTED_VERSIONS = new Set([
+  '26.1',
+  '26.1.1',
+  '26.1.2',
+  '26.2',
+  '26.3',
+])
+
+export function isFrostClientSupportedRuntime(
+  runtime: Pick<InstanceData['runtime'], 'minecraft' | 'fabricLoader' | 'forge' | 'neoForged' | 'quiltLoader' | 'optifine' | 'labyMod'>,
+): boolean {
+  if (!FROST_CLIENT_SUPPORTED_VERSIONS.has(runtime.minecraft)) return false
+  if (!runtime.fabricLoader) return false
+  return !runtime.forge && !runtime.neoForged && !runtime.quiltLoader && !runtime.optifine && !runtime.labyMod
+}
+
 export type InstanceCreation = ReturnType<typeof useInstanceCreation>
 
 export const kInstanceCreation: InjectionKey<InstanceCreation> = Symbol('CreateOption')
@@ -123,6 +139,7 @@ export function useInstanceCreation(gameProfile: Ref<GameProfile>, instances: Re
   const { installFromMarket } = useService(InstanceModsServiceKey)
   const performanceProfile = ref<PerformanceProfile>('performance')
   const selectedOptimizationMods = ref<string[]>(['sodium', 'iris', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling'])
+  const installFrostClient = ref(true)
   const { link: linkServersList } = useService(InstanceServerInfoServiceKey)
   const { notify } = useNotifier()
   const { t } = useI18n()
@@ -273,6 +290,7 @@ export function useInstanceCreation(gameProfile: Ref<GameProfile>, instances: Re
     loading.value = false
     isManual.value = true
     performanceProfile.value = 'performance'
+    installFrostClient.value = true
   }
   return {
     data,
@@ -283,6 +301,7 @@ export function useInstanceCreation(gameProfile: Ref<GameProfile>, instances: Re
     linkPreferences,
     performanceProfile,
     selectedOptimizationMods,
+    installFrostClient,
     isManual,
     canCreate,
     prepareImport,

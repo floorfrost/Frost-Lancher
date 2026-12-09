@@ -1,6 +1,7 @@
 <template>
   <div class="absolute z-0 h-full w-full overflow-hidden pointer-events-none">
     <div
+      v-if="!effectiveVideo || !videoReady"
       class="absolute z-0 h-full w-full bg-cover bg-center"
       :style="{ backgroundImage: `url(${bgPoster})`, filter: `blur(${blur}px)` }"
     />
@@ -24,7 +25,7 @@
       />
       <Particles
         v-else-if="backgroundType === BackgroundType.PARTICLE"
-        color="#dedede"
+        :color="isDark ? '#dedede' : '#0284c7'"
         class="absolute z-0 h-full w-full"
         :style="{ filter: `blur(${blur}px)` }"
         :click-mode="particleMode"
@@ -53,7 +54,8 @@
     >
       <div
         v-if="effectiveVideo"
-        class="z-1 pointer-events-none absolute inset-0 bg-black/25"
+        class="z-1 pointer-events-none absolute inset-0 transition-colors duration-300"
+        :class="isDark ? 'bg-black/25' : 'bg-white/62 backdrop-brightness-115 backdrop-saturate-110'"
       />
       <div
         v-else-if="((backgroundColorOverlay && !isHome) || backgroundType === BackgroundType.NONE) && !customBackgroundVideo"
@@ -71,15 +73,17 @@ import Halo from '@/components/Halo.vue'
 import Particles from '@/components/Particles.vue'
 import { injection } from '@/util/inject'
 import { kTheme, BackgroundType } from '@/composables/theme'
-import { kInstanceLaunch } from '@/composables/instanceLaunch'
+import { useRenderPause } from '@/composables/renderPause'
 import { kCustomCss } from '@/composables/customCss'
 import { inject } from 'vue'
 
 const customCss = inject(kCustomCss)
 const customBackgroundVideo = computed(() => customCss?.customBackgroundVideo.value || '')
 
-const { sideBarColor, backgroundColorOverlay, backgroundColor, blur, backgroundImage, backgroundType, particleMode, backgroundImageFit, volume } = injection(kTheme)
+const { isDark, sideBarColor, backgroundColorOverlay, backgroundColor, blur, backgroundImage, backgroundType, particleMode, backgroundImageFit, volume } = injection(kTheme)
+const { shouldPauseRender } = useRenderPause()
 const videoRef = ref(null as null | HTMLVideoElement)
+const videoReady = ref(false)
 const isMuted = computed(() => volume.value <= 0)
 
 const effectiveVideo = computed(() => {
@@ -101,32 +105,34 @@ const effectiveVideo = computed(() => {
   return defaultBgVideo
 })
 
-function onVideoCanPlay() {
-  if (videoRef.value) {
-    videoRef.value.muted = isMuted.value
-    videoRef.value.play().catch(() => {})
+function syncVideoPlayback() {
+  const el = videoRef.value
+  if (!el) return
+  el.muted = isMuted.value
+  el.volume = volume.value
+  if (shouldPauseRender.value || !effectiveVideo.value) {
+    el.pause()
+  } else {
+    el.play().catch(() => {})
   }
 }
 
+function onVideoCanPlay() {
+  videoReady.value = true
+  syncVideoPlayback()
+}
+
 onMounted(() => {
-  nextTick(() => {
-    if (videoRef.value) {
-      videoRef.value.muted = isMuted.value
-      videoRef.value.play().catch(() => {})
-    }
-  })
+  nextTick(syncVideoPlayback)
 })
 
 watch(effectiveVideo, () => {
-  nextTick(() => {
-    if (videoRef.value) {
-      videoRef.value.muted = isMuted.value
-      videoRef.value.play().catch(() => {})
-    }
-  })
+  videoReady.value = false
+  nextTick(syncVideoPlayback)
 })
 
 function onVideoError(e: Event) {
+  videoReady.value = false
   console.error('Background video load error:', e)
 }
 
@@ -139,32 +145,7 @@ watch(volume, (newVolume) => {
   }
 })
 
-const { gameProcesses } = injection(kInstanceLaunch)
-
-watch(computed(() => gameProcesses.value.length), (cur, last) => {
-  if (cur > 0 && last === 0) {
-    videoRef.value?.pause()
-  } else if (cur === 0 && last > 0) {
-    videoRef.value?.play()
-  }
-})
-
-watch(videoRef, (v) => {
-  if (v) {
-    v.volume = volume.value
-  }
-})
-
-onMounted(() => {
-  if (videoRef.value) {
-    videoRef.value.volume = volume.value
-  }
-})
-
-watch(backgroundType, (t) => {
-  console.log(t)
-  console.log(backgroundImage.value)
-})
+watch([shouldPauseRender, videoRef], syncVideoPlayback)
 
 
 </script>
