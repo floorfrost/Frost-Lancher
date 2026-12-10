@@ -20,8 +20,58 @@ export function isStandardCapeSize(width: number, height: number): boolean {
 }
 
 /**
- * Draws an arbitrary image or frame onto a standard 128x64 Minecraft cape UV canvas
- * if it does not already use standard cape proportions, or preserves it 1:1 if it does.
+ * Computes CSS transform/layout for displaying the 10x16 back cape face
+ * inside an 80x128px preview box across 2:1, 22:17, 23:11, and arbitrary images.
+ */
+export function computeCapePreviewStyle(textureWidth: number, textureHeight: number): {
+  width?: string
+  height?: string
+  maxWidth?: string
+  maxHeight?: string
+  transformOrigin?: string
+  transform?: string
+  objectFit?: 'fill' | 'contain' | 'cover'
+} {
+  if (textureWidth <= 0 || textureHeight <= 0) {
+    return {
+      transformOrigin: '0 0',
+      transform: 'scale(8) translate(-1px, -1px)',
+    }
+  }
+
+  let unit = 0
+  if (textureWidth === 2 * textureHeight) {
+    unit = textureWidth / 64
+  } else if (textureWidth * 17 === textureHeight * 22) {
+    unit = textureWidth / 22
+  } else if (textureWidth * 11 === textureHeight * 23) {
+    unit = textureWidth / 46
+  }
+
+  if (unit > 0) {
+    const scale = 8 / unit
+    const offset = -unit
+    return {
+      width: `${textureWidth}px`,
+      height: `${textureHeight}px`,
+      maxWidth: 'none',
+      maxHeight: 'none',
+      transformOrigin: '0 0',
+      transform: `scale(${scale}) translate(${offset}px, ${offset}px)`,
+    }
+  }
+
+  return {
+    width: '100%',
+    height: '100%',
+    objectFit: 'fill',
+  }
+}
+
+/**
+ * Draws an arbitrary image or frame onto a standard 2:1 Minecraft cape UV canvas
+ * (`64x32` for `22:17` cropped capes, `128x64` for other aspect ratios), or keeps
+ * existing `2:1` textures 1:1.
  */
 export function normalizeCapeFrameToCanvas(
   source: CanvasImageSource,
@@ -29,11 +79,25 @@ export function normalizeCapeFrameToCanvas(
   height: number,
 ): HTMLCanvasElement {
   const canvas = document.createElement('canvas')
-  if (isStandardCapeSize(width, height)) {
+  if (width > 0 && height > 0 && width === 2 * height) {
     canvas.width = width
     canvas.height = height
     const ctx = canvas.getContext('2d')
     if (ctx) {
+      ctx.imageSmoothingEnabled = false
+      ctx.drawImage(source, 0, 0, width, height)
+    }
+    return canvas
+  }
+
+  if (width > 0 && height > 0 && width * 17 === height * 22) {
+    // Cropped 22:17 Mojang-style cape artwork sits at (0, 0) in a standard 64:32 sheet.
+    const scale = width / 22
+    canvas.width = Math.max(64, Math.round(64 * scale))
+    canvas.height = Math.max(32, Math.round(32 * scale))
+    const ctx = canvas.getContext('2d')
+    if (ctx) {
+      ctx.imageSmoothingEnabled = false
       ctx.drawImage(source, 0, 0, width, height)
     }
     return canvas
@@ -124,7 +188,7 @@ export async function toStaticCapePngDataUrl(url: string | undefined): Promise<s
     const img = await loadHtmlImage(url)
     const w = img.naturalWidth || img.width
     const h = img.naturalHeight || img.height
-    if (url.startsWith('data:image/png') && isStandardCapeSize(w, h)) {
+    if (url.startsWith('data:image/png') && w > 0 && h > 0 && w === 2 * h) {
       return url
     }
     return normalizeCapeFrameToCanvas(img, w, h).toDataURL('image/png')

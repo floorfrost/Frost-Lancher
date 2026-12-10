@@ -95,9 +95,8 @@ public final class FrostCosmeticsSync {
         ClientAsset.Texture capeTex = activeCapeId != null
             ? new ClientAsset.ResourceTexture(activeCapeId, activeCapeId)
             : original.cape();
-        ClientAsset.Texture elytraTex = activeCapeId != null
-            ? new ClientAsset.ResourceTexture(activeCapeId, activeCapeId)
-            : original.elytra();
+        // Keep original/native Elytra untouched so equipped Elytra wings always look vanilla/default.
+        ClientAsset.Texture elytraTex = original.elytra();
         PlayerModelType model = entry.skinId != null
             ? (entry.slim ? PlayerModelType.SLIM : PlayerModelType.WIDE)
             : original.model();
@@ -362,7 +361,18 @@ public final class FrostCosmeticsSync {
         }
         // Standard Minecraft cape ratios: 2:1 (64x32, 128x64, etc.)
         if (w == 2 * h) {
-            return src;
+            return ensureElytraArtwork(src);
+        }
+        // Cropped 22:17 Mojang-style cape artwork sits at (0, 0) in a standard 64:32 sheet
+        if (w * 17 == h * 22) {
+            int outW = Math.max(64, (int) Math.round((w * 64.0) / 22.0));
+            int outH = Math.max(32, (int) Math.round((h * 32.0) / 17.0));
+            BufferedImage canvas = new BufferedImage(outW, outH, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = canvas.createGraphics();
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+            g.drawImage(src, 0, 0, w, h, null);
+            g.dispose();
+            return ensureElytraArtwork(canvas);
         }
         // Map arbitrary image onto standard 128x64 cape UV layout
         // Back face: (2, 2, 20, 32), Front face: (24, 2, 20, 32)
@@ -374,7 +384,51 @@ public final class FrostCosmeticsSync {
         g.drawImage(src, 2, 2, 20, 32, null);
         g.drawImage(src, 24, 2, 20, 32, null);
         g.dispose();
-        return canvas;
+        return ensureElytraArtwork(canvas);
+    }
+
+    private static BufferedImage ensureElytraArtwork(BufferedImage sheet) {
+        int w = sheet.getWidth();
+        int h = sheet.getHeight();
+        if (w <= 0 || w != 2 * h) {
+            return sheet;
+        }
+        double s = w / 64.0;
+        int ex = (int) Math.round(22 * s);
+        int ew = (int) Math.round(24 * s);
+        int eh = (int) Math.round(22 * s);
+        if (ex + ew > w || eh > h) {
+            return sheet;
+        }
+        int cx0 = (int) Math.round(24 * s);
+        int cy0 = (int) Math.round(2 * s);
+        int cx1 = Math.min(w, (int) Math.round(44 * s));
+        int cy1 = Math.min(h, (int) Math.round(20 * s));
+        for (int y = cy0; y < cy1; y++) {
+            for (int x = cx0; x < cx1; x++) {
+                if (((sheet.getRGB(x, y) >>> 24) & 0xFF) > 0) {
+                    return sheet;
+                }
+            }
+        }
+        BufferedImage copy = copyImage(sheet);
+        Graphics2D g = copy.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        int borderW = Math.max(1, (int) Math.round(12 * s));
+        int borderH = Math.max(1, (int) Math.round(17 * s));
+        int fx = (int) Math.round(1 * s);
+        int fy = (int) Math.round(1 * s);
+        int fw = Math.max(1, (int) Math.round(10 * s));
+        int fh = Math.max(1, (int) Math.round(16 * s));
+        int ix = (int) Math.round(12 * s);
+        int edgeY = (int) Math.round(2 * s);
+        int wingW = Math.max(1, (int) Math.round(10 * s));
+        int wingH = Math.max(1, (int) Math.round(20 * s));
+        g.drawImage(copy, ex, 0, ex + ew, eh, 0, 0, borderW, borderH, null);
+        g.drawImage(copy, (int) Math.round(24 * s), edgeY, (int) Math.round(24 * s) + wingW, edgeY + wingH, fx, fy, fx + fw, fy + fh, null);
+        g.drawImage(copy, (int) Math.round(36 * s), edgeY, (int) Math.round(36 * s) + wingW, edgeY + wingH, ix, fy, ix + fw, fy + fh, null);
+        g.dispose();
+        return copy;
     }
 
     private static BufferedImage copyImage(BufferedImage src) {

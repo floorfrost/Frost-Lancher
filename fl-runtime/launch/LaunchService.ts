@@ -19,7 +19,7 @@ import { type EncodingWorker, kEncodingWorker } from '~/encoding'
 import { AbstractService, ExposeServiceKey } from '~/service'
 import { type UserTokenStorage, kUserTokenStorage } from '~/user'
 import { kYggdrasilSeriveRegistry } from '~/user/YggdrasilSeriveRegistry'
-import { setFrostCapeOverride } from '~/yggdrasilServer/frostCapeOverrides'
+import { setFrostCapeOverride, setFrostDefaultElytraJar } from '~/yggdrasilServer/frostCapeOverrides'
 import { getFrostYggdrasilMetadata } from '~/yggdrasilServer/pluginYggdrasilHandler'
 import { IS_DEV } from '~/constant'
 import { normalizeCommandLine } from './utils/cmd'
@@ -196,6 +196,9 @@ export class LaunchService extends AbstractService implements ILaunchService {
     const demo = !user.id && !user.selectedProfile && !user.username
     const gameProfile = user.profiles[user.selectedProfile] ?? offline('Steve').selectedProfile
     setFrostCapeOverride(user.selectedProfile, gameProfile?.name, options.frostCustomCapeUrl)
+    const resourceFolder = new MinecraftFolder(this.getPath())
+    const clientJarId = version.minecraftVersion || version.id
+    setFrostDefaultElytraJar(clientJarId ? resourceFolder.getVersionJar(clientJarId) : undefined)
     const javaPath = options.java
     const yggdrasilAgent = options.yggdrasilAgent
 
@@ -276,9 +279,9 @@ export class LaunchService extends AbstractService implements ILaunchService {
         const msPrefetched = Buffer.from(JSON.stringify(getFrostYggdrasilMetadata())).toString('base64')
         launchOptions.extraJVMArgs?.push(
           `-Dauthlibinjector.yggdrasil.prefetched=${msPrefetched}`,
-          '-Dauthlibinjector.profileKey=off',
-          '-Dauthlibinjector.mojangAntiFeatures=off',
-          '-Dauthlibinjector.usernameCheck=off',
+          '-Dauthlibinjector.profileKey=disabled',
+          '-Dauthlibinjector.mojangAntiFeatures=disabled',
+          '-Dauthlibinjector.usernameCheck=disabled',
           '-Dauthlibinjector.noShowServerName=true',
         )
       }

@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'vitest'
-import { getFrostCapeOverride, setFrostCapeOverride } from './frostCapeOverrides'
+import {
+  getFrostCapeOverride,
+  getFrostDefaultElytraJar,
+  setFrostCapeOverride,
+  setFrostDefaultElytraJar,
+} from './frostCapeOverrides'
 
 describe('frostCapeOverrides', () => {
   test('normalizes dashed UUIDs and case-insensitive player names', () => {
@@ -23,5 +28,13 @@ describe('frostCapeOverrides', () => {
 
   test('returns undefined for empty keys', () => {
     expect(getFrostCapeOverride('')).toBeUndefined()
+  })
+
+  test('stores and clears the default elytra jar path', () => {
+    setFrostDefaultElytraJar(' C:/mc/versions/26.3/26.3.jar ')
+    expect(getFrostDefaultElytraJar()).toBe('C:/mc/versions/26.3/26.3.jar')
+
+    setFrostDefaultElytraJar(undefined)
+    expect(getFrostDefaultElytraJar()).toBeUndefined()
   })
 })

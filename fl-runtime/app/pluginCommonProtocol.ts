@@ -32,19 +32,30 @@ export const pluginCommonProtocol: LauncherAppPlugin = (app) => {
   const handler: Handler = async ({ request, response }) => {
     if (request.url.host === 'launcher') return
     if (response.status) return
-    const body = request.body
+    const method = (request.method || 'GET').toUpperCase()
+    const hasBody = method !== 'GET' && method !== 'HEAD' && request.body !== undefined
+    const body = hasBody ? request.body : undefined
+    const headers: Record<string, any> = request.headers ? { ...request.headers } : {}
+    delete headers.host
+    delete headers.Host
     const resp = await app.fetch(request.url.toString(), {
-      headers: request.headers,
-      method: request.method,
+      headers,
+      method,
       body: body instanceof Readable ? Readable.toWeb(body) as any : body,
       signal: request.signal,
       cache: request.cache,
       redirect: 'follow',
       // @ts-ignore
-      duplex: body ? 'half' : undefined,
+      duplex: hasBody ? 'half' : undefined,
     })
     response.status = resp.status
-    response.headers = resp.headers
+    const plainHeaders: Record<string, string> = {}
+    resp.headers.forEach((value, key) => {
+      if (key !== 'content-encoding' && key !== 'content-length' && key !== 'transfer-encoding') {
+        plainHeaders[key] = value
+      }
+    })
+    response.headers = plainHeaders
     response.body = adaptWebBody(resp.body as any)
   }
   app.protocol.registerHandler('http', handler, true)

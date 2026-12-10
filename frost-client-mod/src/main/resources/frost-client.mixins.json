@@ -7,7 +7,8 @@
     "TitleScreenMixin",
     "LogoRendererMixin",
     "ButtonMixin",
-    "PlayerSkinMixin"
+    "PlayerSkinMixin",
+    "WingsLayerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

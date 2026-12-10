@@ -1,12 +1,13 @@
 import { AUTHORITY_DEV, AUTHORITY_MICROSOFT } from '@xmcl/runtime-api'
+import { open, openEntryReadStream, readAllEntries } from '@xmcl/unzip'
 import { YggdrasilTexture, YggdrasilTexturesInfo } from '@xmcl/user'
-import { sign } from 'crypto'
+import { createHash, sign } from 'crypto'
 import { Readable } from 'stream'
 import { finished } from 'stream/promises'
 import { LauncherAppPlugin } from '~/app'
 import { kPeerFacade } from '~/peer'
 import { UserService } from '~/user'
-import { getFrostCapeOverride } from './frostCapeOverrides'
+import { getFrostCapeOverride, getFrostDefaultElytraJar } from './frostCapeOverrides'
 
 export const FROST_YGGDRASIL_SKIN_DOMAINS = [
   'localhost',
@@ -38,8 +39,46 @@ async function readStreamBuffer(body: string | Buffer | Readable | undefined): P
   return Buffer.concat(chunks)
 }
 
+const ELYTRA_ENTRY_PATHS = [
+  'assets/minecraft/textures/entity/equipment/wings/elytra.png',
+  'assets/minecraft/textures/entity/elytra.png',
+]
+
 export const pluginYggdrasilHandler: LauncherAppPlugin = (app) => {
   const logger = app.getLogger('YggdrasilServer')
+  let cachedElytraJarPath: string | undefined
+  let cachedElytraPng: Buffer | undefined
+
+  const getDefaultElytraPng = async (): Promise<Buffer | undefined> => {
+    const jarPath = getFrostDefaultElytraJar()
+    if (!jarPath) return undefined
+    if (cachedElytraJarPath === jarPath && cachedElytraPng) {
+      return cachedElytraPng
+    }
+    const zip = await open(jarPath).catch(() => undefined)
+    if (!zip) return undefined
+    try {
+      const entries = await readAllEntries(zip)
+      const entry = entries.find(e => ELYTRA_ENTRY_PATHS.includes(e.fileName))
+      if (!entry) return undefined
+      const stream = await openEntryReadStream(zip, entry)
+      const buf = await readStreamBuffer(stream as Readable)
+      if (buf && buf.length > 0) {
+        cachedElytraJarPath = jarPath
+        cachedElytraPng = buf
+        return buf
+      }
+      return undefined
+    } catch {
+      return undefined
+    } finally {
+      try {
+        await Promise.resolve((zip as { close?: () => unknown }).close?.())
+      } catch {
+        // ignore close errors
+      }
+    }
+  }
 
   const getProfile = async (name: string) => {
     const userService = await app.registry.get(UserService)
@@ -83,7 +122,13 @@ export const pluginYggdrasilHandler: LauncherAppPlugin = (app) => {
     const addr = `http://localhost:${await app.serverPort}/yggdrasil`
     const transformTexture = (text?: YggdrasilTexture) => {
       if (!text || !text.url) return text
-      return { ...text, url: `${addr}/textures?href=${encodeURIComponent(text.url)}` }
+      if (/^https?:\/\/textures\.minecraft\.net\//i.test(text.url)) {
+        return text
+      }
+      // Include a unique path segment per texture URL so Minecraft's FilenameUtils.getBaseName
+      // cache key does not collide on "textures" and serve stale cached skins/capes from disk.
+      const textureKey = createHash('sha256').update(text.url).digest('hex').slice(0, 32)
+      return { ...text, url: `${addr}/textures/${textureKey}?href=${encodeURIComponent(text.url)}` }
     }
     if (profile) {
       const unsignedProfileId = profile.id.replaceAll('-', '')
@@ -91,6 +136,16 @@ export const pluginYggdrasilHandler: LauncherAppPlugin = (app) => {
       const effectiveCape: YggdrasilTexture | undefined = overrideCapeUrl
         ? { url: overrideCapeUrl }
         : profile.textures.CAPE
+      let effectiveElytra = transformTexture(profile.textures.ELYTRA)
+      if (!effectiveElytra && effectiveCape) {
+        const defaultElytraPng = await getDefaultElytraPng()
+        if (defaultElytraPng) {
+          const elytraKey = createHash('sha256').update(defaultElytraPng).digest('hex').slice(0, 24)
+          effectiveElytra = {
+            url: `${addr}/textures/default-elytra-${elytraKey}?href=${encodeURIComponent('xmcl://default-elytra')}`,
+          }
+        }
+      }
       const textureInfo: YggdrasilTexturesInfo = {
         timestamp: Date.now(),
         profileId: unsignedProfileId,
@@ -98,7 +153,7 @@ export const pluginYggdrasilHandler: LauncherAppPlugin = (app) => {
         textures: {
           SKIN: transformTexture(profile.textures.SKIN),
           CAPE: transformTexture(effectiveCape),
-          ELYTRA: transformTexture(profile.textures.ELYTRA),
+          ELYTRA: effectiveElytra,
         },
       }
       logger.log(`Transform texture info for ${id}: %o`, textureInfo)
@@ -306,6 +361,15 @@ export const pluginYggdrasilHandler: LauncherAppPlugin = (app) => {
         if (!target) {
           logger.log(`Not found texture: ${target}`)
           response.status = 400
+        } else if (target === 'xmcl://default-elytra') {
+          const defaultElytraPng = await getDefaultElytraPng()
+          if (defaultElytraPng) {
+            response.status = 200
+            response.headers['content-type'] = 'image/png'
+            response.body = defaultElytraPng
+          } else {
+            response.status = 404
+          }
         } else if (target.startsWith('data:')) {
           const match = /^data:([^;,]+)?(?:;base64)?,(.*)$/s.exec(target)
           if (!match) {
@@ -314,6 +378,19 @@ export const pluginYggdrasilHandler: LauncherAppPlugin = (app) => {
             response.status = 200
             response.headers['content-type'] = match[1] || 'image/png'
             response.body = Buffer.from(match[2], 'base64')
+          }
+        } else if (/^https?:\/\//i.test(target) && !/^https?:\/\/(launcher|localhost|127\.0\.0\.1)(:|\/|$)/i.test(target)) {
+          try {
+            const resp = await app.fetch(target, { redirect: 'follow' })
+            if (resp.ok) {
+              response.status = 200
+              response.headers['content-type'] = resp.headers.get('content-type') || 'image/png'
+              response.body = Buffer.from(await resp.arrayBuffer())
+            } else {
+              response.status = resp.status
+            }
+          } catch {
+            response.status = 502
           }
         } else {
           logger.log(`Delegate texture request: ${target}`)

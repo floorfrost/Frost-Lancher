@@ -498,7 +498,7 @@
                   : 'border-slate-300/70 bg-slate-100/80 hover:border-sky-500/40 hover:bg-slate-200/70 dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-sky-400/40 dark:hover:bg-white/[0.07]'"
                 @click="selectAccountCape(undefined)"
               >
-                <div class="flex h-[50px] w-[34px] flex-shrink-0 items-center justify-center rounded-lg border border-dashed border-current opacity-45">
+                <div class="flex h-[54px] w-[34px] flex-shrink-0 items-center justify-center rounded-lg border border-dashed border-current opacity-45">
                   <v-icon size="16">block</v-icon>
                 </div>
                 <div class="min-w-0 flex-1">
@@ -1362,13 +1362,13 @@ async function selectAccountCape(url: string | undefined) {
 
 .closet-cape-thumb {
   width: 34px;
-  height: 50px;
+  height: 54px;
 }
 
 .closet-cape-scale-wrapper {
   width: 80px;
-  height: 120px;
-  transform: scale(0.42);
+  height: 128px;
+  transform: scale(0.425);
   transform-origin: top left;
 }
 </style>
