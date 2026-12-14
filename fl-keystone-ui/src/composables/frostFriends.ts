@@ -115,6 +115,7 @@ export function classifyFriendRelations(
 }
 
 const rawRelations = ref<FrostFriendRelation[]>([])
+const myGroups = ref<FrostGroupInvite[]>([])
 const groupInvites = ref<FrostGroupInvite[]>([])
 const searchResults = ref<FrostUserProfile[]>([])
 const searching = ref(false)
@@ -131,6 +132,7 @@ function stopListeners() {
   unsubInvites?.()
   unsubInvites = undefined
   rawRelations.value = []
+  myGroups.value = []
   groupInvites.value = []
 }
 
@@ -140,6 +142,49 @@ function isUserInvited(invitedUids: unknown, uid: string): boolean {
     return Boolean((invitedUids as Record<string, unknown>)[uid])
   }
   return false
+}
+
+export type RawTogetherRoomRecord = Partial<FrostGroupInvite> & {
+  status?: string
+  invitedUids?: unknown
+}
+
+/** Split Firebase `togetherRooms` into owned saved groups (including offline/closed ones) and active friend invites. */
+export function classifyTogetherRooms(
+  raw: Record<string, RawTogetherRoomRecord> | null | undefined,
+  myUid: string,
+): {
+  myGroups: FrostGroupInvite[]
+  groupInvites: FrostGroupInvite[]
+} {
+  if (!raw || !myUid) {
+    return { myGroups: [], groupInvites: [] }
+  }
+  const owned: FrostGroupInvite[] = []
+  const invites: FrostGroupInvite[] = []
+
+  for (const [roomId, data] of Object.entries(raw)) {
+    if (!data) continue
+    const summary: FrostGroupInvite = {
+      roomId,
+      name: data.name || `Group ${roomId}`,
+      hostUid: data.hostUid || '',
+      hostName: data.hostName || 'Friend',
+      status: (data.status as FrostGroupInvite['status']) || 'open',
+      maxPeers: typeof data.maxPeers === 'number' ? data.maxPeers : 8,
+      hostedServer: data.hostedServer ?? null,
+      updatedAt: typeof data.updatedAt === 'number' ? data.updatedAt : 0,
+    }
+    if (summary.hostUid === myUid) {
+      owned.push(summary)
+    } else if (summary.status !== 'closed' && isUserInvited(data.invitedUids, myUid)) {
+      invites.push(summary)
+    }
+  }
+
+  owned.sort((a, b) => b.updatedAt - a.updatedAt)
+  invites.sort((a, b) => b.updatedAt - a.updatedAt)
+  return { myGroups: owned, groupInvites: invites }
 }
 
 export function useFrostFriends() {
@@ -188,31 +233,10 @@ export function useFrostFriends() {
           unsubInvites = onValue(
             dbRef(rtdb, 'togetherRooms'),
             (snapshot) => {
-              const raw = snapshot.val() as Record<string, Partial<FrostGroupInvite> & {
-                status?: string
-                invitedUids?: unknown
-              }> | null
-              if (!raw) {
-                groupInvites.value = []
-                return
-              }
-              const invites: FrostGroupInvite[] = []
-              for (const [roomId, data] of Object.entries(raw)) {
-                if (!data || data.status === 'closed') continue
-                if (!isUserInvited(data.invitedUids, user.uid)) continue
-                invites.push({
-                  roomId,
-                  name: data.name || `Group ${roomId}`,
-                  hostUid: data.hostUid || '',
-                  hostName: data.hostName || 'Friend',
-                  status: (data.status as FrostGroupInvite['status']) || 'open',
-                  maxPeers: typeof data.maxPeers === 'number' ? data.maxPeers : 8,
-                  hostedServer: data.hostedServer ?? null,
-                  updatedAt: typeof data.updatedAt === 'number' ? data.updatedAt : 0,
-                })
-              }
-              invites.sort((a, b) => b.updatedAt - a.updatedAt)
-              groupInvites.value = invites
+              const raw = snapshot.val() as Record<string, RawTogetherRoomRecord> | null
+              const parsed = classifyTogetherRooms(raw, user.uid)
+              myGroups.value = parsed.myGroups
+              groupInvites.value = parsed.groupInvites
             },
             (err) => {
               friendsError.value = err.message || 'Could not sync group invites from Firebase.'
@@ -399,12 +423,30 @@ export function useFrostFriends() {
     }
   }
 
+  async function deleteSavedGroup(roomId: string): Promise<void> {
+    if (!roomId) return
+    friendsBusy.value = true
+    friendsError.value = ''
+    try {
+      const rtdb = getFrostRealtimeDb()
+      await remove(dbRef(rtdb, `togetherRooms/${roomId}`))
+      await remove(dbRef(rtdb, `togetherRoomMembers/${roomId}`)).catch(() => {})
+      await remove(dbRef(rtdb, `togetherRoomSignals/${roomId}`)).catch(() => {})
+    } catch (err) {
+      friendsError.value = err instanceof Error ? err.message : 'Failed to delete saved group.'
+      throw err
+    } finally {
+      friendsBusy.value = false
+    }
+  }
+
   return {
     myUid,
     myFriendCode,
     friends,
     incomingRequests,
     outgoingRequests,
+    myGroups: readonly(myGroups),
     groupInvites: readonly(groupInvites),
     searchResults: readonly(searchResults),
     searching: readonly(searching),
@@ -417,5 +459,6 @@ export function useFrostFriends() {
     removeFriendOrRequest,
     inviteFriendToGroup,
     updateGroupMetadata,
+    deleteSavedGroup,
   }
 }

@@ -55,6 +55,19 @@ export function normalizeFirebaseRoomId(raw: string): string {
   return raw.trim().replace(/[/\\#?.[\]$]+/g, '-')
 }
 
+/** Decide whether a joining account should claim master role in an existing Firebase room. */
+export function shouldReclaimRoomMaster(params: {
+  existingMasterPeerId?: string
+  existingHostUid?: string
+  accountUid: string
+  activeOtherPeerIds: string[]
+}): boolean {
+  const { existingMasterPeerId, existingHostUid, accountUid, activeOtherPeerIds } = params
+  if (!existingMasterPeerId) return true
+  if (existingHostUid && existingHostUid === accountUid) return true
+  return !activeOtherPeerIds.includes(existingMasterPeerId)
+}
+
 function formatRealtimeRoomError(error: unknown): Error {
   const message = error instanceof Error ? error.message : String(error)
   if (message.toLowerCase().includes('permission_denied') || message.toLowerCase().includes('permission denied')) {
@@ -86,6 +99,21 @@ export function useFirebaseRoomHost() {
   }
 
   const sockets = new Map<string, ActiveVirtualSocket>()
+  const ownedRoomIds = new Set<string>()
+
+  function armMasterDisconnectDelete(rtdb: ReturnType<typeof getFrostRealtimeDb>, roomId: string) {
+    ownedRoomIds.add(roomId)
+    void onDisconnect(dbRef(rtdb, `togetherRooms/${roomId}`)).remove().catch(() => {})
+    void onDisconnect(dbRef(rtdb, `togetherRoomMembers/${roomId}`)).remove().catch(() => {})
+    void onDisconnect(dbRef(rtdb, `togetherRoomSignals/${roomId}`)).remove().catch(() => {})
+  }
+
+  function disarmMasterDisconnectDelete(rtdb: ReturnType<typeof getFrostRealtimeDb>, roomId: string) {
+    ownedRoomIds.delete(roomId)
+    void onDisconnect(dbRef(rtdb, `togetherRooms/${roomId}`)).cancel().catch(() => {})
+    void onDisconnect(dbRef(rtdb, `togetherRoomMembers/${roomId}`)).cancel().catch(() => {})
+    void onDisconnect(dbRef(rtdb, `togetherRoomSignals/${roomId}`)).cancel().catch(() => {})
+  }
 
   const getCurrentAccount = () => {
     const app = getFrostFirebaseApp()
@@ -141,6 +169,7 @@ export function useFirebaseRoomHost() {
 
       const memberRef = dbRef(rtdb, `togetherRoomMembers/${roomId}/${peerId}`)
       void onDisconnect(memberRef).remove().catch(() => {})
+      armMasterDisconnectDelete(rtdb, roomId)
       await set(memberRef, {
         peerId,
         accountId: account.uid,
@@ -185,10 +214,15 @@ export function useFirebaseRoomHost() {
     const now = Date.now()
     const existingRoom = roomSnap.val() as {
       roomSessionId?: string
+      name?: string
+      hostUid?: string
+      hostName?: string
       masterPeerId?: string
       maxPeers?: number
       status?: string
       revision?: number
+      invitedUids?: Record<string, boolean>
+      createdAt?: number
     } | null
 
     if (!existingRoom || existingRoom.status === 'closed') {
@@ -197,21 +231,31 @@ export function useFirebaseRoomHost() {
       }
       const peerId = createUuid()
       const roomSessionId = createUuid()
-      const maxPeers = 8
+      const maxPeers = typeof existingRoom?.maxPeers === 'number' ? existingRoom.maxPeers : 8
+      const nextRevision = (typeof existingRoom?.revision === 'number' ? existingRoom.revision : 0) + 1
+      const preservedHostUid = existingRoom?.hostUid || account.uid
+      const preservedHostName = existingRoom?.hostUid && existingRoom.hostUid !== account.uid
+        ? (existingRoom.hostName || account.displayName)
+        : account.displayName
+      const preservedName = existingRoom?.name || roomId
+      const preservedInvited = existingRoom?.invitedUids && typeof existingRoom.invitedUids === 'object'
+        ? existingRoom.invitedUids
+        : {}
+      const preservedCreatedAt = typeof existingRoom?.createdAt === 'number' ? existingRoom.createdAt : now
       try {
         await set(roomRef, {
           roomId,
           roomSessionId,
-          name: roomId,
-          hostUid: account.uid,
-          hostName: account.displayName,
+          name: preservedName,
+          hostUid: preservedHostUid,
+          hostName: preservedHostName,
           masterPeerId: peerId,
           status: 'open',
           maxPeers,
-          revision: 1,
-          invitedUids: {},
+          revision: nextRevision,
+          invitedUids: preservedInvited,
           hostedServer: null,
-          createdAt: now,
+          createdAt: preservedCreatedAt,
           updatedAt: now,
         })
         await remove(dbRef(rtdb, `togetherRoomMembers/${roomId}`)).catch(() => {})
@@ -219,6 +263,7 @@ export function useFirebaseRoomHost() {
 
         const memberRef = dbRef(rtdb, `togetherRoomMembers/${roomId}/${peerId}`)
         void onDisconnect(memberRef).remove().catch(() => {})
+        armMasterDisconnectDelete(rtdb, roomId)
         await set(memberRef, {
           peerId,
           accountId: account.uid,
@@ -259,16 +304,31 @@ export function useFirebaseRoomHost() {
       )
 
       const peerId = createUuid()
-      const isMaster = !existingRoom.masterPeerId || existingRoom.masterPeerId === peerId
+      const isMaster = shouldReclaimRoomMaster({
+        existingMasterPeerId: existingRoom.masterPeerId,
+        existingHostUid: existingRoom.hostUid,
+        accountUid: account.uid,
+        activeOtherPeerIds: activeOthers.map(([id]) => id),
+      })
       const nextRevision = (typeof existingRoom.revision === 'number' ? existingRoom.revision : 1) + 1
       await update(roomRef, {
-        ...(isMaster ? { masterPeerId: peerId } : {}),
+        ...(isMaster
+          ? {
+              masterPeerId: peerId,
+              hostUid: account.uid,
+              hostName: account.displayName,
+              status: 'open',
+            }
+          : {}),
         revision: nextRevision,
         updatedAt: now,
       })
 
       const memberRef = dbRef(rtdb, `togetherRoomMembers/${roomId}/${peerId}`)
       void onDisconnect(memberRef).remove().catch(() => {})
+      if (isMaster) {
+        armMasterDisconnectDelete(rtdb, roomId)
+      }
       await set(memberRef, {
         peerId,
         accountId: account.uid,
@@ -297,11 +357,8 @@ export function useFirebaseRoomHost() {
     const rtdb = getFrostRealtimeDb()
     const roomId = normalizeFirebaseRoomId(rawRoomId)
     if (!roomId) return
-    await update(dbRef(rtdb, `togetherRooms/${roomId}`), {
-      status: 'closed',
-      hostedServer: null,
-      updatedAt: Date.now(),
-    }).catch(() => {})
+    disarmMasterDisconnectDelete(rtdb, roomId)
+    await remove(dbRef(rtdb, `togetherRooms/${roomId}`)).catch(() => {})
     await remove(dbRef(rtdb, `togetherRoomMembers/${roomId}`)).catch(() => {})
     await remove(dbRef(rtdb, `togetherRoomSignals/${roomId}`)).catch(() => {})
   }
@@ -508,6 +565,7 @@ export function useFirebaseRoomHost() {
     }
 
     if (message.type === 'transfer-master' && typeof message.peerId === 'string') {
+      disarmMasterDisconnectDelete(rtdb, session.roomId)
       await update(dbRef(rtdb, `togetherRooms/${session.roomId}`), {
         masterPeerId: message.peerId,
         updatedAt: Date.now(),
@@ -555,9 +613,30 @@ export function useFirebaseRoomHost() {
     )
   })
 
+  const cleanupOwnedRoomsOnUnload = () => {
+    if (ownedRoomIds.size === 0) return
+    try {
+      const rtdb = getFrostRealtimeDb()
+      for (const roomId of Array.from(ownedRoomIds)) {
+        ownedRoomIds.delete(roomId)
+        void remove(dbRef(rtdb, `togetherRooms/${roomId}`)).catch(() => {})
+        void remove(dbRef(rtdb, `togetherRoomMembers/${roomId}`)).catch(() => {})
+        void remove(dbRef(rtdb, `togetherRoomSignals/${roomId}`)).catch(() => {})
+      }
+    } catch {}
+  }
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('beforeunload', cleanupOwnedRoomsOnUnload)
+  }
+
   multiplayerFirebaseRoom.setReady(true)
 
   onScopeDispose(() => {
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('beforeunload', cleanupOwnedRoomsOnUnload)
+    }
+    cleanupOwnedRoomsOnUnload()
     multiplayerFirebaseRoom?.setReady(false)
     disposeListener()
     for (const socketId of Array.from(sockets.keys())) {

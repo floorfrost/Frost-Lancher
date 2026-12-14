@@ -74,9 +74,25 @@ export function createTogetherMultiplayer(options: TogetherMultiplayerOptions): 
   const roomReconnectTimers = new Map<string, ReturnType<typeof setTimeout>>()
   const attempts = new Map<string, ReturnType<typeof createAttemptTelemetry>>()
   let exposedPorts: number[] = []
+  let exposedPortsTimer: ReturnType<typeof setInterval> | undefined
   let downloadServer: LocalServer | undefined
   let disposed = false
   let exposedPortsListener: ((ports: [number, number][]) => void) | undefined
+  const broadcastExposedPorts = () => {
+    if (disposed || exposedPorts.length === 0) return
+    for (const peer of peers.values()) {
+      if (!peer.isMetadataOpen) continue
+      for (const port of exposedPorts) peer.sendLan(port)
+    }
+  }
+  const syncExposedPortsTimer = () => {
+    if (exposedPorts.length > 0 && !exposedPortsTimer && !disposed) {
+      exposedPortsTimer = setInterval(broadcastExposedPorts, 3_000)
+    } else if ((exposedPorts.length === 0 || disposed) && exposedPortsTimer) {
+      clearInterval(exposedPortsTimer)
+      exposedPortsTimer = undefined
+    }
+  }
   const lanDiscoveryListener = (server: LocalLanServer) => {
     if (disposed || Array.from(peers.values()).some((peer) => peer.hasLocalProxy(server.port))) return
     events.emit('local-lan', server)
@@ -779,11 +795,11 @@ export function createTogetherMultiplayer(options: TogetherMultiplayerOptions): 
       state = value
       state.connectionClear()
       exposedPorts = state.exposedPorts.map(([port]) => port)
+      syncExposedPortsTimer()
       exposedPortsListener = (ports) => {
         exposedPorts = ports.map(([port]) => port)
-        for (const peer of peers.values()) {
-          for (const port of exposedPorts) peer.sendLan(port)
-        }
+        syncExposedPortsTimer()
+        broadcastExposedPorts()
       }
       state.subscribe('exposedPortsSet', exposedPortsListener)
     },
@@ -846,6 +862,10 @@ export function createTogetherMultiplayer(options: TogetherMultiplayerOptions): 
     async dispose() {
       if (disposed) return
       disposed = true
+      if (exposedPortsTimer) {
+        clearInterval(exposedPortsTimer)
+        exposedPortsTimer = undefined
+      }
       roomOperation++
       const currentRoom = room
       room = undefined

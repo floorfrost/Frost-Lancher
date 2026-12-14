@@ -122,7 +122,7 @@
             <div class="text-body-2 text-medium-emphasis mt-0.5">
               {{
                 group
-                  ? 'Invite friends from your Friends list or share the Group Code below.'
+                  ? 'Start your group server below, invite friends, and play together directly.'
                   : 'Create a group alone or with friends, or enter a Group Code to join.'
               }}
             </div>
@@ -211,6 +211,51 @@
           {{ t('multiplayer.connectionError') }}: {{ displayedGroupError }}
         </v-alert>
 
+        <div v-if="!group && myGroups.length > 0" class="invites-strip mt-3">
+          <div class="text-caption font-weight-bold text-primary mb-2">
+            Your Saved Groups
+          </div>
+          <div class="invites-grid">
+            <div v-for="saved in myGroups" :key="saved.roomId" class="invite-card">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2">
+                  <span class="font-weight-medium truncate">{{ saved.name }}</span>
+                  <v-chip
+                    size="x-small"
+                    :color="saved.status === 'open' ? 'success' : undefined"
+                    variant="tonal"
+                    label
+                  >
+                    {{ saved.status === 'open' ? 'Active' : 'Saved' }}
+                  </v-chip>
+                </div>
+                <div class="text-caption text-medium-emphasis truncate">
+                  Code: {{ saved.roomId }}
+                </div>
+              </div>
+              <div class="flex items-center gap-1">
+                <v-btn
+                  color="primary"
+                  size="small"
+                  variant="flat"
+                  :loading="joiningGroup"
+                  @click="joinInvitedGroup(saved)"
+                >
+                  Reopen
+                </v-btn>
+                <v-btn
+                  icon="delete_outline"
+                  size="x-small"
+                  color="error"
+                  variant="text"
+                  :loading="friendsBusy"
+                  @click="removeSavedGroup(saved.roomId)"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div v-if="!group && groupInvites.length > 0" class="invites-strip mt-3">
           <div class="text-caption font-weight-bold text-primary mb-2">
             Group Invites from Friends
@@ -248,76 +293,261 @@
 
       <section id="multiplayer-content" class="content-panel">
         <template v-if="section === 'connections'">
-          <!-- Host Server Panel -->
+          <!-- Dedicated Group Server Manager Card (Host) -->
           <div v-if="group && groupRole === 'master'" class="host-server-card mb-4">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div class="flex items-center gap-2">
-                  <v-icon color="primary">dns</v-icon>
-                  <h2 class="text-subtitle-1 font-weight-bold">Create &amp; Host Server in Group</h2>
-                  <v-chip v-if="isHostBroadcasting" size="x-small" color="success" label>
-                    Live in Group
-                  </v-chip>
-                </div>
-                <p class="text-caption text-medium-emphasis mt-1">
-                  Pick a Minecraft instance and launch it to host a world—everyone in this group will get a one-click <strong>Join Server in Minecraft</strong> button.
-                </p>
-              </div>
-            </div>
-
-            <div class="host-server-controls mt-3">
+            <div v-if="serverSupported" class="mb-3 flex flex-wrap items-center gap-2 border-b pb-3">
               <v-select
-                v-model="hostInstancePath"
-                :items="instanceItems"
+                :model-value="serverState.id"
+                :items="serverProfileItems"
                 item-title="title"
                 item-value="value"
-                label="Select Minecraft Instance"
+                label="Saved Local Server on Your PC"
                 density="compact"
                 variant="outlined"
                 hide-details
-                no-data-text="No instances created yet"
+                class="min-w-[260px] flex-1"
+                :disabled="serverState.status !== 'stopped' || serverBusy"
+                @update:model-value="onSelectServerProfile"
               />
               <v-btn
                 color="primary"
-                variant="flat"
-                prepend-icon="play_arrow"
-                :disabled="!hostInstancePath"
-                :loading="launchingHostInstance"
-                @click="launchHostInstance"
+                variant="tonal"
+                size="small"
+                prepend-icon="add"
+                :disabled="serverState.status !== 'stopped' || serverBusy"
+                @click="openCreateServerDialog"
               >
-                Launch &amp; Host
+                Create New Server
+              </v-btn>
+              <v-btn
+                color="error"
+                variant="tonal"
+                size="small"
+                prepend-icon="delete_outline"
+                :disabled="!canDeleteActiveServer"
+                @click="openDeleteServerDialog"
+              >
+                Delete Server
               </v-btn>
             </div>
+
+            <v-alert
+              v-if="!serverState.installed && reusableServerProfiles.length > 0"
+              class="mb-3"
+              density="compact"
+              type="info"
+              variant="tonal"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  You already have {{ reusableServerProfiles.length }} saved server(s) on this PC. Start an old one or continue creating this new one:
+                </span>
+                <div class="flex flex-wrap gap-2">
+                  <v-btn
+                    v-for="oldSrv in reusableServerProfiles.slice(0, 3)"
+                    :key="oldSrv.id"
+                    size="x-small"
+                    color="primary"
+                    variant="flat"
+                    :disabled="serverState.status !== 'stopped' || serverBusy"
+                    @click="onSelectServerProfile(oldSrv.id)"
+                  >
+                    Use "{{ oldSrv.name }}"
+                  </v-btn>
+                </div>
+              </div>
+            </v-alert>
+
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <v-icon color="primary">dns</v-icon>
+                  <h2 class="text-subtitle-1 font-weight-bold">{{ serverState.name || serverState.motd || 'Frost Together Server' }}</h2>
+                  <v-chip size="x-small" label :color="serverStatusColor">
+                    {{ serverStatusLabel }}
+                  </v-chip>
+                  <v-chip size="x-small" label variant="tonal">
+                    {{ serverState.software.toUpperCase() }} {{ serverState.mcVersion }}
+                  </v-chip>
+                  <v-chip size="x-small" label variant="tonal">
+                    {{ serverState.ramGb }} GB RAM
+                  </v-chip>
+                </div>
+                <p class="text-caption text-medium-emphasis mt-1">
+                  Start the dedicated server for this group. Both you and your friends can join directly once it's live—use the <strong>≡</strong> menu to open Console, RAM, Software &amp; Plugins.
+                </p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <v-btn
+                  v-if="serverState.status === 'stopped'"
+                  color="success"
+                  variant="flat"
+                  prepend-icon="play_arrow"
+                  :loading="serverBusy"
+                  :disabled="!serverSupported"
+                  @click="startServer"
+                >
+                  Start Server
+                </v-btn>
+                <template v-else>
+                  <v-btn
+                    color="warning"
+                    variant="tonal"
+                    prepend-icon="pause"
+                    :loading="serverState.status === 'stopping'"
+                    :disabled="serverState.status === 'installing'"
+                    @click="stopServer"
+                  >
+                    Stop
+                  </v-btn>
+                  <v-btn
+                    color="primary"
+                    variant="tonal"
+                    prepend-icon="restart_alt"
+                    :disabled="serverState.status === 'installing' || serverState.status === 'stopping'"
+                    @click="restartServer"
+                  >
+                    Restart
+                  </v-btn>
+                </template>
+
+                <v-btn
+                  v-if="serverState.status === 'running' || serverState.status === 'starting'"
+                  color="primary"
+                  variant="flat"
+                  prepend-icon="sports_esports"
+                  :disabled="!selectedJoinInstancePath"
+                  :loading="launchingHostClient"
+                  @click="joinLocalHostedServer"
+                >
+                  Join in Minecraft
+                </v-btn>
+
+                <v-btn
+                  data-testid="server-manager-menu"
+                  icon
+                  variant="tonal"
+                  color="primary"
+                  title="Server Console, RAM, Software & Plugins"
+                  @click="openServerDrawer('console')"
+                >
+                  <v-icon>menu</v-icon>
+                </v-btn>
+              </div>
+            </div>
+
+            <div class="mt-3 flex flex-wrap items-center gap-3">
+              <v-select
+                v-if="instanceItems.length > 0"
+                v-model="selectedJoinInstancePath"
+                :items="instanceItems"
+                item-title="title"
+                item-value="value"
+                label="Your Minecraft Client to Join With"
+                density="compact"
+                variant="outlined"
+                hide-details
+                class="max-w-xs"
+              />
+              <v-chip
+                v-if="serverState.status === 'running' || serverState.status === 'starting'"
+                size="small"
+                variant="outlined"
+                color="success"
+                @click="copyAddress(`127.0.0.1:${serverState.port}`)"
+              >
+                <v-icon start size="14">link</v-icon>
+                Local Address: 127.0.0.1:{{ serverState.port }}
+                <v-icon end size="14">{{ copiedAddr ? 'check' : 'content_copy' }}</v-icon>
+              </v-chip>
+            </div>
+
+            <v-alert
+              v-if="serverNeedsRestart && (serverState.status === 'running' || serverState.status === 'starting')"
+              class="mt-3"
+              density="compact"
+              type="warning"
+              variant="tonal"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span>New plugins or mods were installed while the server is running. Restart the server to load them!</span>
+                <v-btn
+                  size="x-small"
+                  color="warning"
+                  variant="flat"
+                  prepend-icon="restart_alt"
+                  :loading="serverBusy"
+                  @click="restartServer"
+                >
+                  Restart Server Now
+                </v-btn>
+              </div>
+            </v-alert>
+
+            <v-alert
+              v-if="serverError || serverState.error"
+              class="mt-3"
+              density="compact"
+              type="error"
+              closable
+              @click:close="serverError = ''"
+            >
+              {{ serverError || serverState.error }}
+            </v-alert>
           </div>
 
           <!-- Member Quick-Join Banner -->
           <div v-if="group && groupRole === 'member'" class="member-join-card mb-4">
             <div v-if="activeHostServer" class="flex flex-wrap items-center justify-between gap-3">
               <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
                   <v-icon color="success">sports_esports</v-icon>
                   <span class="text-subtitle-1 font-weight-bold">Server Ready to Join!</span>
                   <v-chip size="x-small" color="success" label>Live</v-chip>
+                  <v-chip
+                    size="x-small"
+                    variant="outlined"
+                    color="primary"
+                    @click="copyAddress(`127.0.0.1:${activeHostServer.lanServer.port}`)"
+                  >
+                    127.0.0.1:{{ activeHostServer.lanServer.port }}
+                    <v-icon end size="12">{{ copiedAddr ? 'check' : 'content_copy' }}</v-icon>
+                  </v-chip>
                 </div>
                 <div class="text-body-2 text-medium-emphasis truncate mt-1">
                   {{ activeHostServer.lanServer.motd || 'Minecraft Server' }} · Hosted by {{ activeHostServer.displayName }}
                 </div>
               </div>
-              <v-btn
-                color="success"
-                size="large"
-                variant="flat"
-                prepend-icon="login"
-                :disabled="!activeHostServer.connection.sharing || isJoinedGameRunning(activeHostServer.connection.id)"
-                :loading="joiningSession === activeHostServer.connection.id"
-                @click="joinPeerGame(activeHostServer.connection, activeHostServer.lanServer, activeHostServer.member?.accountId)"
-              >
-                Join Server in Minecraft
-              </v-btn>
+              <div class="flex flex-wrap items-center gap-2">
+                <v-select
+                  v-if="!activeHostServer.connection.sharing && instanceItems.length > 0"
+                  v-model="selectedJoinInstancePath"
+                  :items="instanceItems"
+                  item-title="title"
+                  item-value="value"
+                  label="Client Instance"
+                  density="compact"
+                  variant="outlined"
+                  hide-details
+                  class="w-52"
+                />
+                <v-btn
+                  color="success"
+                  size="large"
+                  variant="flat"
+                  prepend-icon="login"
+                  :disabled="(!activeHostServer.connection.sharing && !selectedJoinInstancePath) || isJoinedGameRunning(activeHostServer.connection.id)"
+                  :loading="joiningSession === activeHostServer.connection.id"
+                  @click="joinPeerGame(activeHostServer.connection, activeHostServer.lanServer, activeHostServer.member?.accountId)"
+                >
+                  Join Server in Minecraft
+                </v-btn>
+              </div>
             </div>
             <div v-else class="flex items-center gap-3 text-body-2 text-medium-emphasis">
               <v-progress-circular indeterminate size="18" width="2" color="primary" />
-              <span>Connected to group. Waiting for the host to launch their Minecraft server...</span>
+              <span>Connected to group. Waiting for the host to start the server...</span>
             </div>
           </div>
 
@@ -329,8 +559,8 @@
               <div class="text-body-2 text-medium-emphasis">
                 {{
                   group
-                    ? 'Players currently in this Firebase group'
-                    : 'Create a group, add friends, and host a Minecraft server directly from Frost Launcher.'
+                    ? 'Players currently connected in this Firebase group'
+                    : 'Create a group, start a server (Paper / Spigot / Fabric / Vanilla), and invite friends.'
                 }}
               </div>
             </div>
@@ -407,7 +637,7 @@
                 prepend-icon="login"
                 size="small"
                 variant="flat"
-                :disabled="!peer.connection?.sharing || isJoinedGameRunning(peer.connection?.id)"
+                :disabled="(!peer.connection?.sharing && !selectedJoinInstancePath) || isJoinedGameRunning(peer.connection?.id)"
                 :loading="joiningSession === peer.connection?.id"
                 @click="peer.connection && joinPeerGame(peer.connection, peer.lanServer, peer.member?.accountId)"
               >
@@ -448,14 +678,14 @@
                 <v-avatar color="primary" variant="tonal" size="36"><v-icon>group_add</v-icon></v-avatar>
                 <div class="font-weight-bold mt-2">2. Create a Group</div>
                 <div class="text-caption text-medium-emphasis mt-1">
-                  Leave the Group Code blank and click Create Group above, then invite friends anytime.
+                  Click Create Group above, then invite accepted friends anytime.
                 </div>
               </div>
               <div class="guide-step">
-                <v-avatar color="success" variant="tonal" size="36"><v-icon>sports_esports</v-icon></v-avatar>
-                <div class="font-weight-bold mt-2">3. Host &amp; Play</div>
+                <v-avatar color="success" variant="tonal" size="36"><v-icon>dns</v-icon></v-avatar>
+                <div class="font-weight-bold mt-2">3. Start Server &amp; Play</div>
                 <div class="text-caption text-medium-emphasis mt-1">
-                  Launch a world as Host and every friend in your group can click Join Server in Minecraft.
+                  Start Paper, Spigot, Fabric, or Vanilla right inside the group and everyone joins directly!
                 </div>
               </div>
             </div>
@@ -466,7 +696,7 @@
             class="connection-empty"
             icon="sports_kabaddi"
             :size="64"
-            text="You're in the group! Invite friends from the Friends list or share the Group Code above."
+            text="You're in the group! Start the server above or invite friends from your Friends list."
           />
         </template>
 
@@ -698,6 +928,422 @@
       </section>
     </div>
 
+    <!-- Three Parallel Lines (≡) Server Manager Drawer -->
+    <v-dialog v-model="serverDrawerOpen" max-width="860" scrollable>
+      <v-card class="server-drawer-card">
+        <v-card-title class="flex items-center justify-between gap-3 py-3 px-4 border-b">
+          <div class="flex items-center gap-2 min-w-0">
+            <v-icon color="primary">dns</v-icon>
+            <span class="font-weight-bold truncate">Server Manager</span>
+            <v-chip size="x-small" :color="serverStatusColor" label>{{ serverStatusLabel }}</v-chip>
+            <v-chip size="x-small" variant="tonal" label>
+              {{ serverState.software.toUpperCase() }} {{ serverState.mcVersion }}
+            </v-chip>
+          </div>
+          <div class="flex items-center gap-2">
+            <v-btn
+              v-if="serverState.status === 'stopped'"
+              size="small"
+              color="success"
+              variant="flat"
+              prepend-icon="play_arrow"
+              :loading="serverBusy"
+              @click="startServer"
+            >
+              Start
+            </v-btn>
+            <template v-else>
+              <v-btn
+                size="small"
+                color="warning"
+                variant="tonal"
+                prepend-icon="pause"
+                :loading="serverState.status === 'stopping'"
+                @click="stopServer"
+              >
+                Stop
+              </v-btn>
+              <v-btn
+                size="small"
+                color="primary"
+                variant="tonal"
+                prepend-icon="restart_alt"
+                @click="restartServer"
+              >
+                Restart
+              </v-btn>
+            </template>
+            <v-btn icon="close" size="small" variant="text" @click="serverDrawerOpen = false" />
+          </div>
+        </v-card-title>
+
+        <v-tabs v-model="serverDrawerTab" color="primary" density="comfortable" class="border-b px-2">
+          <v-tab value="console" prepend-icon="terminal">Console</v-tab>
+          <v-tab value="ram" prepend-icon="memory">RAM &amp; Settings</v-tab>
+          <v-tab value="software" prepend-icon="layers">Software</v-tab>
+          <v-tab value="addons" prepend-icon="extension">Plugins &amp; Mods</v-tab>
+        </v-tabs>
+
+        <v-card-text class="pa-4 server-drawer-body">
+          <v-alert
+            v-if="serverError || serverState.error"
+            class="mb-3"
+            density="compact"
+            type="error"
+            closable
+            @click:close="serverError = ''"
+          >
+            {{ serverError || serverState.error }}
+          </v-alert>
+
+          <!-- Tab 1: Console -->
+          <div v-if="serverDrawerTab === 'console'" class="flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <span class="text-caption text-medium-emphasis">
+                Live server output · RAM: {{ serverState.ramGb }} GB · Port: {{ serverState.port }}
+              </span>
+              <v-btn size="x-small" variant="text" prepend-icon="delete_sweep" @click="clearLogs">
+                Clear
+              </v-btn>
+            </div>
+            <div ref="consoleEl" class="server-console-box">
+              <div v-if="logs.length === 0" class="opacity-50">
+                Server console is idle. Click Start to launch {{ serverState.software.toUpperCase() }} {{ serverState.mcVersion }}.
+              </div>
+              <div v-for="(line, idx) in logs" :key="idx">{{ line }}</div>
+            </div>
+            <form class="flex items-center gap-2" @submit.prevent="submitConsoleCommand">
+              <v-text-field
+                v-model="consoleCommand"
+                density="compact"
+                variant="outlined"
+                hide-details
+                placeholder="Type a server command (e.g. op Steve, gamemode creative Steve, say Hello)"
+                :disabled="serverState.status !== 'running' && serverState.status !== 'starting'"
+              />
+              <v-btn
+                type="submit"
+                color="primary"
+                variant="flat"
+                :disabled="!consoleCommand.trim() || (serverState.status !== 'running' && serverState.status !== 'starting')"
+              >
+                Send
+              </v-btn>
+            </form>
+          </div>
+
+          <!-- Tab 2: RAM & Settings -->
+          <div v-else-if="serverDrawerTab === 'ram'" class="flex flex-col gap-4">
+            <div class="ram-box">
+              <div class="flex items-center justify-between mb-2">
+                <div>
+                  <div class="font-weight-bold">RAM Allocation</div>
+                  <div class="text-caption text-medium-emphasis">Memory (-Xmx) assigned to the Minecraft server</div>
+                </div>
+                <v-chip color="primary" label class="font-weight-bold">{{ draftRamGb }} GB</v-chip>
+              </div>
+              <v-slider
+                v-model="draftRamGb"
+                :min="1"
+                :max="16"
+                :step="0.5"
+                color="primary"
+                thumb-label
+                hide-details
+              />
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <v-text-field
+                v-model="draftMotd"
+                label="Server MOTD"
+                density="compact"
+                variant="outlined"
+                hide-details
+              />
+              <v-text-field
+                v-model.number="draftPort"
+                label="Server Port"
+                type="number"
+                density="compact"
+                variant="outlined"
+                hide-details
+              />
+              <v-text-field
+                v-model.number="draftMaxPlayers"
+                label="Max Players"
+                type="number"
+                density="compact"
+                variant="outlined"
+                hide-details
+              />
+            </div>
+
+            <v-switch
+              v-model="draftOnlineMode"
+              color="primary"
+              label="Online Mode (require official Mojang authentication; turn OFF for offline Frost players)"
+              hide-details
+            />
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <v-btn variant="tonal" prepend-icon="folder_open" @click="openFolder">
+                  Open Server Folder
+                </v-btn>
+                <v-btn
+                  color="error"
+                  variant="tonal"
+                  prepend-icon="delete_outline"
+                  :disabled="!canDeleteActiveServer"
+                  @click="openDeleteServerDialog"
+                >
+                  Delete Server
+                </v-btn>
+              </div>
+              <v-btn
+                color="primary"
+                variant="flat"
+                prepend-icon="save"
+                :loading="serverBusy"
+                @click="saveServerSettings"
+              >
+                Save Settings
+              </v-btn>
+            </div>
+          </div>
+
+          <!-- Tab 3: Software (Paper / Spigot / Fabric / Purpur / Vanilla) -->
+          <div v-else-if="serverDrawerTab === 'software'" class="flex flex-col gap-4">
+            <div class="software-grid">
+              <button
+                v-for="item in softwareOptions"
+                :key="item.value"
+                type="button"
+                class="software-card"
+                :class="{ 'software-card--active': draftSoftware === item.value }"
+                @click="selectSoftware(item.value)"
+              >
+                <div class="font-weight-bold">{{ item.label }}</div>
+                <div class="text-caption text-medium-emphasis mt-1">{{ item.desc }}</div>
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+              <v-select
+                v-model="draftMcVersion"
+                :items="versions"
+                :loading="loadingVersions"
+                label="Minecraft Version"
+                density="comfortable"
+                variant="outlined"
+                hide-details
+                class="flex-1"
+              />
+              <v-btn
+                color="primary"
+                variant="flat"
+                height="48"
+                prepend-icon="download"
+                :loading="serverState.status === 'installing' || serverBusy"
+                :disabled="serverState.status !== 'stopped' || !draftMcVersion"
+                @click="applySoftwareInstall"
+              >
+                Install {{ draftSoftware.toUpperCase() }}
+              </v-btn>
+            </div>
+            <div v-if="serverState.status !== 'stopped'" class="text-caption text-warning">
+              Stop the server before switching software or Minecraft version.
+            </div>
+            <div v-if="draftSoftware === 'spigot'" class="text-caption text-medium-emphasis">
+              Spigot builds locally via official BuildTools.jar (takes 2–3 minutes on first install; Paper is faster and runs the same Spigot plugins).
+            </div>
+          </div>
+
+          <!-- Tab 4: Plugins & Mods -->
+          <div v-else-if="serverDrawerTab === 'addons'" class="flex flex-col gap-4">
+            <v-alert
+              v-if="serverNeedsRestart && (serverState.status === 'running' || serverState.status === 'starting')"
+              density="compact"
+              type="warning"
+              variant="tonal"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span>Restart your server to activate newly installed plugins/mods.</span>
+                <v-btn
+                  size="x-small"
+                  color="warning"
+                  variant="flat"
+                  prepend-icon="restart_alt"
+                  :loading="serverBusy"
+                  @click="restartServer"
+                >
+                  Restart Now
+                </v-btn>
+              </div>
+            </v-alert>
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <v-btn-toggle v-model="addonKind" mandatory color="primary" density="compact">
+                <v-btn value="plugins">Plugins (Paper/Spigot)</v-btn>
+                <v-btn value="mods">Mods (Fabric)</v-btn>
+              </v-btn-toggle>
+              <v-btn size="small" variant="tonal" prepend-icon="folder_open" @click="openFolder">
+                Open {{ addonKind }}/ Folder
+              </v-btn>
+            </div>
+
+            <form class="flex items-center gap-2" @submit.prevent="searchModrinthAddons(addonQuery, addonKind)">
+              <v-text-field
+                v-model="addonQuery"
+                density="compact"
+                variant="outlined"
+                hide-details
+                clearable
+                prepend-inner-icon="search"
+                :label="`Search Modrinth ${addonKind} for ${serverState.mcVersion}`"
+              />
+              <v-btn type="submit" color="primary" variant="flat" :loading="searchingAddons">
+                Search
+              </v-btn>
+            </form>
+
+            <div v-if="addonResults.length > 0" class="addon-list">
+              <div v-for="hit in addonResults" :key="hit.project_id" class="connection-row">
+                <v-avatar size="36" rounded="md" color="primary" variant="tonal">
+                  <img v-if="hit.icon_url" :src="hit.icon_url">
+                  <v-icon v-else size="20">extension</v-icon>
+                </v-avatar>
+                <div class="min-w-0 flex-1">
+                  <div class="font-weight-medium truncate">{{ hit.title }}</div>
+                  <div class="text-caption text-medium-emphasis truncate">{{ hit.description }}</div>
+                </div>
+                <v-btn
+                  size="small"
+                  color="primary"
+                  variant="flat"
+                  prepend-icon="download"
+                  :loading="installingAddonId === hit.project_id"
+                  @click="installModrinthAddon(hit, addonKind)"
+                >
+                  Install
+                </v-btn>
+              </div>
+            </div>
+
+            <div>
+              <div class="text-overline text-medium-emphasis mb-2">
+                Installed {{ addonKind }} ({{ filteredInstalledAddons.length }})
+              </div>
+              <div v-if="filteredInstalledAddons.length > 0" class="addon-list">
+                <div v-for="addon in filteredInstalledAddons" :key="`${addon.folder}:${addon.name}`" class="connection-row">
+                  <v-icon color="primary">inventory_2</v-icon>
+                  <div class="min-w-0 flex-1">
+                    <div class="font-weight-medium truncate">{{ addon.name }}</div>
+                    <div class="text-caption text-medium-emphasis">
+                      {{ addon.folder }}/ · {{ (addon.size / 1024).toFixed(1) }} KB
+                    </div>
+                  </div>
+                  <v-btn
+                    icon="delete"
+                    size="small"
+                    variant="text"
+                    color="error"
+                    @click="removeAddon(addon)"
+                  />
+                </div>
+              </div>
+              <div v-else class="text-body-2 text-medium-emphasis">
+                No {{ addonKind }} installed yet. Search Modrinth above or drop .jar files into the {{ addonKind }}/ folder.
+              </div>
+            </div>
+          </div>
+        </v-card-text>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog v-model="createServerDialogOpen" max-width="480">
+      <v-card>
+        <v-card-title class="flex items-center justify-between">
+          <span>Create New Local Server</span>
+          <v-btn icon="close" size="small" variant="text" @click="createServerDialogOpen = false" />
+        </v-card-title>
+        <v-card-text class="flex flex-col gap-3 pt-2">
+          <v-text-field
+            v-model="newServerName"
+            label="Server Name"
+            placeholder="e.g. Survival SMP or Modded World"
+            density="compact"
+            variant="outlined"
+            hide-details
+          />
+          <v-select
+            v-model="newServerSoftware"
+            :items="softwareOptions"
+            item-title="label"
+            item-value="value"
+            label="Server Software"
+            density="compact"
+            variant="outlined"
+            hide-details
+            @update:model-value="onNewServerSoftwareChange"
+          />
+          <v-select
+            v-model="newServerMcVersion"
+            :items="versions"
+            label="Minecraft Version"
+            density="compact"
+            variant="outlined"
+            :loading="loadingVersions"
+            hide-details
+          />
+          <div>
+            <div class="flex items-center justify-between text-caption mb-1">
+              <span>RAM Allocation</span>
+              <span class="font-weight-bold">{{ newServerRamGb }} GB</span>
+            </div>
+            <v-slider
+              v-model="newServerRamGb"
+              :min="1"
+              :max="16"
+              :step="0.5"
+              color="primary"
+              hide-details
+            />
+          </div>
+          <div class="text-caption text-medium-emphasis">
+            This creates a separate folder on your computer so your existing servers and worlds stay untouched.
+          </div>
+        </v-card-text>
+        <v-card-actions class="px-4 pb-4">
+          <v-spacer />
+          <v-btn variant="text" @click="createServerDialogOpen = false">Cancel</v-btn>
+          <v-btn
+            color="primary"
+            variant="flat"
+            :loading="serverBusy"
+            :disabled="!newServerName.trim()"
+            @click="confirmCreateNewServer"
+          >
+            Create Server
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <SimpleDialog
+      v-model="deleteServerDialogOpen"
+      title="Delete Local Server"
+      :persistent="false"
+      :width="440"
+      color="error"
+      confirm-icon="delete_forever"
+      confirm="Delete Server"
+      @confirm="confirmDeleteActiveServer"
+    >
+      Permanently delete <strong>{{ serverState.name || serverState.motd || 'this server' }}</strong>? All server files, world saves, and plugins/mods in its folder will be removed from this computer.
+    </SimpleDialog>
+
     <SimpleDialog
       v-model="deleteModel"
       :title="t('multiplayer.disconnected')"
@@ -745,6 +1391,7 @@ import { kInstanceLaunchCoordinator } from '@/composables/instanceLaunchCoordina
 import { kInstances } from '@/composables/instances'
 import { kPeerState } from '@/composables/peers'
 import { useSettings } from '@/composables/setting'
+import { useTogetherServer } from '@/composables/togetherServer'
 import { getErrorMessage } from '@/util/error'
 import { injection } from '@/util/inject'
 import { generateBaseName, generateDistinctName } from '@/util/instanceName'
@@ -761,6 +1408,7 @@ import {
   InstanceServiceKey,
   type Peer,
 } from '@xmcl/runtime-api'
+import type { TogetherServerSoftware } from '../../../fl-electron-app/togetherServer'
 import { useSimpleDialog } from '../composables/dialog'
 
 const section = ref<'connections' | 'friends' | 'settings'>('connections')
@@ -780,6 +1428,7 @@ const {
   friends,
   incomingRequests,
   outgoingRequests,
+  myGroups,
   groupInvites,
   searchResults,
   searching,
@@ -792,11 +1441,51 @@ const {
   removeFriendOrRequest,
   inviteFriendToGroup,
   updateGroupMetadata,
+  deleteSavedGroup,
 } = useFrostFriends()
+
+const {
+  supported: serverSupported,
+  state: serverState,
+  profiles: serverProfiles,
+  logs,
+  versions,
+  loadingVersions,
+  addons,
+  addonResults,
+  searchingAddons,
+  installingAddonId,
+  serverError,
+  busy: serverBusy,
+  needsRestart: serverNeedsRestart,
+  selectProfile,
+  createProfile,
+  deleteProfile,
+  refreshVersions,
+  installSoftware,
+  updateConfig,
+  startServer,
+  stopServer,
+  restartServer,
+  sendCommand,
+  clearLogs,
+  searchModrinthAddons,
+  installModrinthAddon,
+  removeAddon,
+  openFolder,
+} = useTogetherServer()
 
 const multiplayerTransportItems = [
   { text: 'WebRTC', value: 'webrtc' },
   { text: 'node-datachannel', value: 'node-datachannel' },
+]
+
+const softwareOptions: Array<{ value: TogetherServerSoftware; label: string; desc: string }> = [
+  { value: 'paper', label: 'Paper', desc: 'High-performance Spigot/Bukkit plugin server' },
+  { value: 'spigot', label: 'Spigot', desc: 'Classic Spigot/Bukkit plugin server (BuildTools)' },
+  { value: 'fabric', label: 'Fabric', desc: 'Lightweight Fabric mod server' },
+  { value: 'purpur', label: 'Purpur', desc: 'Paper fork with extra gameplay toggles' },
+  { value: 'vanilla', label: 'Vanilla', desc: 'Official Mojang server jar' },
 ]
 
 const {
@@ -828,8 +1517,9 @@ const activeGroupTitle = ref('')
 const localGroupError = ref('')
 const copied = ref(false)
 const copiedCode = ref(false)
-const hostInstancePath = ref(selectedInstance.value || '')
-const launchingHostInstance = ref(false)
+const copiedAddr = ref(false)
+const selectedJoinInstancePath = ref(selectedInstance.value || '')
+const launchingHostClient = ref(false)
 const joiningGroup = ref(false)
 const joiningSession = ref('')
 const joinedInstancePaths = reactive<Record<string, string>>({})
@@ -837,6 +1527,102 @@ const invitedInSession = reactive(new Set<string>())
 const friendQuery = ref('')
 const lastFriendQuery = ref('')
 const searchAttempted = ref(false)
+
+// Server Manager Drawer state
+const serverDrawerOpen = ref(false)
+const serverDrawerTab = ref<'console' | 'ram' | 'software' | 'addons'>('console')
+const consoleEl = ref<HTMLElement>()
+const consoleCommand = ref('')
+const draftRamGb = ref(2)
+const draftMotd = ref('Frost Together Server')
+const draftPort = ref(25565)
+const draftMaxPlayers = ref(10)
+const draftOnlineMode = ref(false)
+const draftSoftware = ref<TogetherServerSoftware>('paper')
+const draftMcVersion = ref('1.21.4')
+const addonKind = ref<'plugins' | 'mods'>('plugins')
+const addonQuery = ref('')
+
+// Create / Delete Local Server dialog state
+const createServerDialogOpen = ref(false)
+const deleteServerDialogOpen = ref(false)
+const newServerName = ref('')
+const newServerSoftware = ref<TogetherServerSoftware>('paper')
+const newServerMcVersion = ref('1.21.4')
+const newServerRamGb = ref(2)
+
+const canDeleteActiveServer = computed(() => {
+  if (serverState.value.status !== 'stopped' || serverBusy.value) return false
+  if (serverProfiles.value.length > 1) return true
+  const current = serverProfiles.value.find((p) => p.id === serverState.value.id)
+  return Boolean(serverState.value.installed || current?.installed || current?.hasWorldData)
+})
+
+const serverProfileItems = computed(() =>
+  serverProfiles.value.map((p) => {
+    const badge = p.hasWorldData ? 'Saved World' : p.installed ? 'Installed' : 'Not Installed'
+    return {
+      title: `${p.name} — ${p.software.toUpperCase()} ${p.mcVersion} (${badge})`,
+      value: p.id,
+    }
+  }),
+)
+
+const reusableServerProfiles = computed(() =>
+  serverProfiles.value.filter(
+    (p) => p.id !== serverState.value.id && (p.installed || p.hasWorldData),
+  ),
+)
+
+watch(
+  serverState,
+  (s) => {
+    draftRamGb.value = s.ramGb
+    draftMotd.value = s.motd
+    draftPort.value = s.port
+    draftMaxPlayers.value = s.maxPlayers
+    draftOnlineMode.value = s.onlineMode
+    draftSoftware.value = s.software
+    draftMcVersion.value = s.mcVersion
+    addonKind.value = s.software === 'fabric' ? 'mods' : 'plugins'
+  },
+  { immediate: true },
+)
+
+watch(
+  () => logs.value.length,
+  () => {
+    void nextTick(() => {
+      if (consoleEl.value) {
+        consoleEl.value.scrollTop = consoleEl.value.scrollHeight
+      }
+    })
+  },
+)
+
+const filteredInstalledAddons = computed(() =>
+  addons.value.filter((a) => a.folder === addonKind.value),
+)
+
+const serverStatusLabel = computed(() => {
+  switch (serverState.value.status) {
+    case 'running': return 'Running'
+    case 'starting': return 'Starting...'
+    case 'stopping': return 'Stopping...'
+    case 'installing': return 'Installing...'
+    default: return serverState.value.installed ? 'Stopped' : 'Ready to Install'
+  }
+})
+
+const serverStatusColor = computed(() => {
+  switch (serverState.value.status) {
+    case 'running': return 'success'
+    case 'starting':
+    case 'installing': return 'primary'
+    case 'stopping': return 'warning'
+    default: return undefined
+  }
+})
 
 const displayedGroupError = computed(() =>
   localGroupError.value || (groupError.value ? getErrorMessage(groupError.value) : ''),
@@ -856,10 +1642,10 @@ const instanceItems = computed(() =>
 watch(
   [instances, selectedInstance],
   () => {
-    if (!hostInstancePath.value && selectedInstance.value) {
-      hostInstancePath.value = selectedInstance.value
-    } else if (!hostInstancePath.value && instanceItems.value.length > 0) {
-      hostInstancePath.value = instanceItems.value[0].value
+    if (!selectedJoinInstancePath.value && selectedInstance.value) {
+      selectedJoinInstancePath.value = selectedInstance.value
+    } else if (!selectedJoinInstancePath.value && instanceItems.value.length > 0) {
+      selectedJoinInstancePath.value = instanceItems.value[0].value
     }
   },
   { immediate: true },
@@ -917,20 +1703,18 @@ const activeHostServer = computed(() => {
   return undefined
 })
 
-const isHostBroadcasting = computed(() => runningClientInstances.value.length > 0)
-
 watch(
-  [group, groupRole, () => runningClientInstances.value.join(',')],
-  ([roomId, role]) => {
+  [group, groupRole, () => serverState.value.status, () => serverState.value.motd, () => serverState.value.software, () => serverState.value.mcVersion, () => serverState.value.port],
+  ([roomId, role, status, motd, software, mcVersion, port]) => {
     if (!roomId || role !== 'master') return
-    const active = runningClientInstances.value.length > 0
-    const inst = instances.value.find((i) => i.path === (hostInstancePath.value || runningClientInstances.value[0]))
+    const active = status === 'running' || status === 'starting'
     void updateGroupMetadata(roomId, {
       ...(activeGroupTitle.value ? { name: activeGroupTitle.value } : {}),
       hostedServer: active
         ? {
-            motd: inst?.name || 'Minecraft Server',
-            instanceName: inst?.name,
+            motd: motd || 'Frost Together Server',
+            instanceName: `${software.toUpperCase()} ${mcVersion}`,
+            port,
             active: true,
             updatedAt: Date.now(),
           }
@@ -939,10 +1723,14 @@ watch(
   },
 )
 
-watch(group, (value) => {
+watch([group, myGroups, groupInvites], ([value, owned, invites]) => {
   if (value) {
     groupId.value = value
     localGroupError.value = ''
+    if (!activeGroupTitle.value) {
+      const matched = owned.find((g) => g.roomId === value) || invites.find((g) => g.roomId === value)
+      if (matched?.name) activeGroupTitle.value = matched.name
+    }
   } else {
     invitedInSession.clear()
     activeGroupTitle.value = ''
@@ -993,75 +1781,179 @@ const stateToColor: Record<string, string> = {
 const isRelay = (connection: (typeof connections.value)[number]) =>
   connection.selectedCandidate?.local.type === 'relay' || connection.selectedCandidate?.remote.type === 'relay'
 
+function openServerDrawer(tab: 'console' | 'ram' | 'software' | 'addons' = 'console') {
+  serverDrawerTab.value = tab
+  serverDrawerOpen.value = true
+  if (versions.value.length === 0) {
+    void refreshVersions(draftSoftware.value)
+  }
+}
+
+async function onSelectServerProfile(id: string) {
+  if (!id || id === serverState.value.id) return
+  await selectProfile(id)
+}
+
+function openCreateServerDialog() {
+  newServerName.value = `Server ${serverProfiles.value.length + 1}`
+  newServerSoftware.value = 'paper'
+  newServerMcVersion.value = versions.value[0] || serverState.value.mcVersion || '1.21.4'
+  newServerRamGb.value = serverState.value.ramGb || 2
+  createServerDialogOpen.value = true
+  void refreshVersions(newServerSoftware.value)
+}
+
+async function onNewServerSoftwareChange(software: TogetherServerSoftware) {
+  await refreshVersions(software)
+  if (versions.value.length > 0) {
+    newServerMcVersion.value = versions.value[0]
+  }
+}
+
+async function confirmCreateNewServer() {
+  const name = newServerName.value.trim()
+  if (!name) return
+  await createProfile({
+    name,
+    software: newServerSoftware.value,
+    mcVersion: newServerMcVersion.value,
+    ramGb: newServerRamGb.value,
+  })
+  createServerDialogOpen.value = false
+}
+
+function openDeleteServerDialog() {
+  if (!canDeleteActiveServer.value) return
+  deleteServerDialogOpen.value = true
+}
+
+async function confirmDeleteActiveServer() {
+  const id = serverState.value.id
+  deleteServerDialogOpen.value = false
+  if (!id) return
+  await deleteProfile(id)
+}
+
+async function selectSoftware(software: TogetherServerSoftware) {
+  draftSoftware.value = software
+  await refreshVersions(software)
+  if (versions.value.length > 0 && !versions.value.includes(draftMcVersion.value)) {
+    draftMcVersion.value = versions.value[0]
+  }
+}
+
+async function applySoftwareInstall() {
+  if (!draftMcVersion.value) return
+  await installSoftware(draftSoftware.value, draftMcVersion.value)
+}
+
+async function saveServerSettings() {
+  await updateConfig({
+    ramGb: draftRamGb.value,
+    motd: draftMotd.value,
+    port: draftPort.value,
+    maxPlayers: draftMaxPlayers.value,
+    onlineMode: draftOnlineMode.value,
+  })
+}
+
+async function submitConsoleCommand() {
+  const cmd = consoleCommand.value.trim()
+  if (!cmd) return
+  consoleCommand.value = ''
+  await sendCommand(cmd)
+}
+
+async function joinLocalHostedServer() {
+  if (!selectedJoinInstancePath.value || launchingHostClient.value) return
+  launchingHostClient.value = true
+  try {
+    await launch(selectedJoinInstancePath.value, () => commandHost.dispatch('instance.launch', {
+      instance: selectedJoinInstancePath.value,
+      server: { host: '127.0.0.1', port: serverState.value.port },
+    }))
+  } finally {
+    launchingHostClient.value = false
+  }
+}
+
 async function joinPeerGame(
   connection: Peer,
   server: { port: number },
   accountId?: string,
 ) {
-  if (!connection.sharing || joiningSession.value) return
+  if (joiningSession.value) return
   joiningSession.value = connection.id
   joinError.value = ''
   try {
-    const manifest = connection.sharing
-    const upstream = {
-      type: 'peer' as const,
-      id: accountId || '',
-      ...(accountId ? { accountId } : {}),
-      ...(manifest.fingerprint ? { fingerprint: manifest.fingerprint } : {}),
-    }
-    const matchedInstance = await findInstanceManifestMatch(
-      instances.value,
-      manifest,
-      accountId,
-      (candidate) => getInstanceManifest({ path: candidate.path }),
-    )
-    let instancePath = matchedInstance?.path
-    if (matchedInstance) {
-      if (
-        matchedInstance.upstream?.type === 'peer' &&
-        (!matchedInstance.upstream.accountId || matchedInstance.upstream.accountId === accountId) &&
-        (
-          matchedInstance.upstream.accountId !== upstream.accountId ||
-          matchedInstance.upstream.fingerprint !== upstream.fingerprint
-        )
-      ) {
-        await editInstance({ instancePath: matchedInstance.path, upstream })
+    let instancePath = ''
+    if (connection.sharing) {
+      const manifest = connection.sharing
+      const upstream = {
+        type: 'peer' as const,
+        id: accountId || '',
+        ...(accountId ? { accountId } : {}),
+        ...(manifest.fingerprint ? { fingerprint: manifest.fingerprint } : {}),
       }
-    }
-    if (!instancePath) {
-      const updateCandidate = getPeerInstanceUpdateCandidate(instances.value, manifest, accountId)
-      if (updateCandidate) {
-        const confirmed = await requestInstanceUpdate(updateCandidate.name)
-        if (!confirmed) return
+      const matchedInstance = await findInstanceManifestMatch(
+        instances.value,
+        manifest,
+        accountId,
+        (candidate) => getInstanceManifest({ path: candidate.path }),
+      )
+      instancePath = matchedInstance?.path ?? ''
+      if (matchedInstance) {
+        if (
+          matchedInstance.upstream?.type === 'peer' &&
+          (!matchedInstance.upstream.accountId || matchedInstance.upstream.accountId === accountId) &&
+          (
+            matchedInstance.upstream.accountId !== upstream.accountId ||
+            matchedInstance.upstream.fingerprint !== upstream.fingerprint
+          )
+        ) {
+          await editInstance({ instancePath: matchedInstance.path, upstream })
+        }
+      }
+      if (!instancePath) {
+        const updateCandidate = getPeerInstanceUpdateCandidate(instances.value, manifest, accountId)
+        if (updateCandidate) {
+          const confirmed = await requestInstanceUpdate(updateCandidate.name)
+          if (!confirmed) return
+          await installInstanceFiles({
+            path: updateCandidate.path,
+            files: JSON.parse(JSON.stringify(manifest.files)),
+            upstream,
+          })
+          await editInstance({ instancePath: updateCandidate.path, upstream })
+          instancePath = updateCandidate.path
+        }
+      }
+      if (!instancePath) {
+        const name = generateDistinctName(
+          manifest.name || generateBaseName(manifest.runtime),
+          instances.value.map((instance) => instance.name),
+        )
+        instancePath = await createInstance({
+          name,
+          description: manifest.description,
+          runtime: { ...manifest.runtime },
+          vmOptions: manifest.vmOptions ? [...manifest.vmOptions] : undefined,
+          mcOptions: manifest.mcOptions ? [...manifest.mcOptions] : undefined,
+          minMemory: manifest.minMemory,
+          maxMemory: manifest.maxMemory,
+          upstream,
+        })
         await installInstanceFiles({
-          path: updateCandidate.path,
+          path: instancePath,
           files: JSON.parse(JSON.stringify(manifest.files)),
           upstream,
         })
-        await editInstance({ instancePath: updateCandidate.path, upstream })
-        instancePath = updateCandidate.path
       }
-    }
-    if (!instancePath) {
-      const name = generateDistinctName(
-        manifest.name || generateBaseName(manifest.runtime),
-        instances.value.map((instance) => instance.name),
-      )
-      instancePath = await createInstance({
-        name,
-        description: manifest.description,
-        runtime: { ...manifest.runtime },
-        vmOptions: manifest.vmOptions ? [...manifest.vmOptions] : undefined,
-        mcOptions: manifest.mcOptions ? [...manifest.mcOptions] : undefined,
-        minMemory: manifest.minMemory,
-        maxMemory: manifest.maxMemory,
-        upstream,
-      })
-      await installInstanceFiles({
-        path: instancePath,
-        files: JSON.parse(JSON.stringify(manifest.files)),
-        upstream,
-      })
+    } else {
+      instancePath = selectedJoinInstancePath.value
+      if (!instancePath) {
+        throw new Error('Select a Minecraft client instance first to join the server.')
+      }
     }
     joinedInstancePaths[connection.id] = instancePath
     const pid = await launch(instancePath, () => commandHost.dispatch('instance.launch', {
@@ -1074,18 +1966,6 @@ async function joinPeerGame(
     joinError.value = getErrorMessage(error)
   } finally {
     joiningSession.value = ''
-  }
-}
-
-async function launchHostInstance() {
-  if (!hostInstancePath.value || launchingHostInstance.value) return
-  launchingHostInstance.value = true
-  try {
-    await launch(hostInstancePath.value, () => commandHost.dispatch('instance.launch', {
-      instance: hostInstancePath.value,
-    }))
-  } finally {
-    launchingHostInstance.value = false
   }
 }
 
@@ -1130,6 +2010,15 @@ async function joinInvitedGroup(invite: FrostGroupInvite) {
     localGroupError.value = getErrorMessage(error)
   } finally {
     joiningGroup.value = false
+  }
+}
+
+async function removeSavedGroup(roomId: string) {
+  localGroupError.value = ''
+  try {
+    await deleteSavedGroup(roomId)
+  } catch (error) {
+    localGroupError.value = getErrorMessage(error)
   }
 }
 
@@ -1183,6 +2072,12 @@ function copyFriendCode() {
   windowController.writeClipboard(myFriendCode.value)
   copiedCode.value = true
   setTimeout(() => { copiedCode.value = false }, 2_500)
+}
+
+function copyAddress(addr: string) {
+  windowController.writeClipboard(addr)
+  copiedAddr.value = true
+  setTimeout(() => { copiedAddr.value = false }, 2_500)
 }
 
 function onDrop(event: DragEvent) {
@@ -1388,13 +2283,6 @@ useTutorial(
   background: rgba(var(--v-theme-surface), 0.72);
 }
 
-.host-server-controls {
-  display: grid;
-  grid-template-columns: minmax(200px, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-}
-
 .friend-search-bar {
   display: grid;
   grid-template-columns: minmax(220px, 1fr) auto;
@@ -1415,10 +2303,15 @@ useTutorial(
   background: rgba(var(--v-theme-surface), 0.55);
 }
 
-.connection-list {
+.connection-list,
+.addon-list {
   display: grid;
   gap: 8px;
   margin-top: 16px;
+}
+
+.addon-list {
+  margin-top: 0;
 }
 
 .connection-row {
@@ -1440,6 +2333,59 @@ useTutorial(
   margin-top: 14px;
 }
 
+.server-drawer-body {
+  min-height: 440px;
+  max-height: 72vh;
+  overflow-y: auto;
+}
+
+.server-console-box {
+  height: 330px;
+  overflow-y: auto;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(var(--v-border-color), 0.6);
+  background: rgba(0, 0, 0, 0.42);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+}
+
+.ram-box {
+  padding: 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(var(--v-border-color), 0.6);
+  background: rgba(var(--v-theme-surface), 0.55);
+}
+
+.software-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.software-card {
+  padding: 12px;
+  text-align: left;
+  border-radius: 8px;
+  border: 1px solid rgba(var(--v-border-color), 0.7);
+  background: rgba(var(--v-theme-surface), 0.5);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.software-card:hover {
+  border-color: rgba(var(--v-theme-primary), 0.5);
+}
+
+.software-card--active {
+  border-color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-primary), 0.12);
+}
+
 @media (max-width: 920px) {
   .multiplayer-desktop {
     --workspace-side-panel-width: 220px;
@@ -1454,8 +2400,7 @@ useTutorial(
     padding: 12px 14px;
   }
 
-  .join-controls--creating,
-  .host-server-controls {
+  .join-controls--creating {
     grid-template-columns: 1fr;
   }
 

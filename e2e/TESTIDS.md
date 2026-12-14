@@ -6,7 +6,7 @@ This file is the contract between the launcher UI in `xmcl-keystone-ui/` and the
 
 If the anchor you need is not here, add a `data-testid="…"` attribute to the corresponding Vue component, then re-run `pnpm gen:testids`.
 
-**Total anchors:** 374 (in 337 Vue files)
+**Total anchors:** 375 (in 337 Vue files)
 
 | Test ID | Defined in |
 |---|---|
@@ -323,6 +323,7 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `server-edit-button` | [`fl-keystone-ui/src/views/Servers.vue#L656`](../fl-keystone-ui/src/views/Servers.vue#L656)<br>[`fl-keystone-ui/src/views/Servers.vue#L902`](../fl-keystone-ui/src/views/Servers.vue#L902) |
 | `server-eula` | [`fl-keystone-ui/src/views/BaseSettingServerRun.vue#L22`](../fl-keystone-ui/src/views/BaseSettingServerRun.vue#L22) |
 | `server-launch-dialog` | [`fl-keystone-ui/src/views/Servers.vue#L1530`](../fl-keystone-ui/src/views/Servers.vue#L1530) |
+| `server-manager-menu` | [`fl-keystone-ui/src/views/MultiplayerDesktop.vue#L320`](../fl-keystone-ui/src/views/MultiplayerDesktop.vue#L320) |
 | `server-mods` | [`fl-keystone-ui/src/views/BaseSettingServerRun.vue#L169`](../fl-keystone-ui/src/views/BaseSettingServerRun.vue#L169) |
 | `server-play-button` | [`fl-keystone-ui/src/views/Servers.vue#L696`](../fl-keystone-ui/src/views/Servers.vue#L696)<br>[`fl-keystone-ui/src/views/Servers.vue#L938`](../fl-keystone-ui/src/views/Servers.vue#L938) |
 | `server-properties` | [`fl-keystone-ui/src/views/BaseSetting.vue#L360`](../fl-keystone-ui/src/views/BaseSetting.vue#L360)<br>[`fl-keystone-ui/src/views/BaseSettingServerRun.vue#L52`](../fl-keystone-ui/src/views/BaseSettingServerRun.vue#L52) |

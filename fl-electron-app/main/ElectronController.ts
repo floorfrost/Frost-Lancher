@@ -24,6 +24,7 @@ import { createWindowTracker } from './utils/windowSizeTracker'
 import { MultiplayerNetworkDiagnosticsController } from './MultiplayerNetworkDiagnosticsController'
 import { BrowserRtcController } from './BrowserRtcController'
 import { FirebaseRoomController } from './FirebaseRoomController'
+import { TogetherServerController } from './TogetherServerController'
 
 export class ElectronController implements LauncherAppController {
   protected windowsVersion?: { major: number; minor: number; build: number }
@@ -60,6 +61,8 @@ export class ElectronController implements LauncherAppController {
   readonly browserRtc = new BrowserRtcController()
 
   readonly firebaseRoom: FirebaseRoomController
+
+  readonly togetherServer: TogetherServerController
 
   maximized: boolean | undefined
 
@@ -121,6 +124,8 @@ export class ElectronController implements LauncherAppController {
   constructor(protected app: ElectronLauncherApp) {
     this.multiplayerNetworkDiagnostics = new MultiplayerNetworkDiagnosticsController(ipcMain)
     this.firebaseRoom = new FirebaseRoomController(ipcMain)
+    this.togetherServer = new TogetherServerController(ipcMain, app)
+    app.registryDisposer(() => this.togetherServer.dispose())
     plugins.forEach(p => p.call(this))
 
     if (app.platform.os === 'windows') {
@@ -367,6 +372,7 @@ export class ElectronController implements LauncherAppController {
     this.multiplayerNetworkDiagnostics.attach(browser.webContents)
     this.browserRtc.attach(browser.webContents)
     this.firebaseRoom.attach(browser.webContents)
+    this.togetherServer.attach(browser.webContents)
 
     if (man.ratio) {
       browser.setAspectRatio(minWidth / minHeight)
@@ -392,6 +398,7 @@ export class ElectronController implements LauncherAppController {
       this.multiplayerNetworkDiagnostics.detach(webContentsId)
       this.browserRtc.detach(webContentsId)
       this.firebaseRoom.detach(webContentsId)
+      this.togetherServer.detach(webContentsId)
       this.mainWin = undefined
     })
 
