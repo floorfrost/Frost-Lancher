@@ -78,6 +78,7 @@ import { kLocalVersions, useLocalVersions } from '@/composables/versionLocal'
 import { kSupportedAuthorityMetadata, useSupportedAuthority } from '@/composables/yggrasil'
 import { vuetify } from '@/vuetify'
 import { provide, watchEffect } from 'vue'
+import { useFirebaseRoomHost } from '@/composables/firebaseRoomHost'
 import { useTogetherMultiplayer } from './multiplayerTogether'
 
 export default defineComponent({
@@ -102,6 +103,7 @@ export default defineComponent({
     })
     const instance = useInstance(instances.selectedInstance, instances.instances)
     const settings = useSettingsState()
+    useFirebaseRoomHost()
     const multiplayerTransport = computed(() => settings.state.value?.multiplayerTransport ?? 'webrtc')
     const togetherMultiplayer = typeof multiplayerNetworkDiagnostics !== 'undefined'
       ? useTogetherMultiplayer(multiplayerTransport)

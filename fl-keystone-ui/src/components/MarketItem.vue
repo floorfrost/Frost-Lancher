@@ -435,14 +435,13 @@ const onInstall = async () => {
   transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 :deep(.v-list-item) {
-  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  transition: background-color 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease !important;
   border-radius: 12px !important;
   margin: 1px 4px !important;
 }
 :deep(.v-list-item:hover) {
   background: rgba(56, 189, 248, 0.08) !important;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25), 0 0 12px rgba(56, 189, 248, 0.15) !important;
-  transform: translateX(3px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22), 0 0 10px rgba(56, 189, 248, 0.14) !important;
 }
 :deep(.v-list-item:hover) .market-item__icon {
   transform: scale(1.08);

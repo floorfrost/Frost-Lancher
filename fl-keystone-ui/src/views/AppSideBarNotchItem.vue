@@ -63,7 +63,7 @@ function onDoubleClick(event: MouseEvent) {
   height: 40px;
   border-radius: 12px;
   cursor: pointer;
-  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease, background-color 0.2s ease;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, background-color 0.18s ease;
   position: relative;
   overflow: hidden;
   flex-shrink: 0;
@@ -72,13 +72,17 @@ function onDoubleClick(event: MouseEvent) {
 }
 
 .sidebar-notch-item:hover {
-  transform: scale(1.14) translateY(-2px);
-  box-shadow: 0 0 20px rgba(56, 189, 248, 0.65), 0 4px 16px rgba(56, 189, 248, 0.40) !important;
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.45), 0 4px 12px rgba(56, 189, 248, 0.26) !important;
+}
+
+.sidebar-notch-item:hover .sidebar-notch-item__icon,
+.sidebar-notch-item:hover .sidebar-notch-item__image {
+  transform: scale(1.08);
 }
 
 .sidebar-notch-item:active {
-  transform: scale(0.92) translateY(0);
-  transition: transform 0.1s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: scale(0.95);
+  transition: transform 0.1s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sidebar-notch-item::before {

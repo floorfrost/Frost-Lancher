@@ -2349,15 +2349,15 @@ onMounted(() => {
 /* Sleek Gaming Server Card */
 .server-card-interactive {
   background: rgba(255, 255, 255, 0.84) !important;
-  backdrop-filter: blur(28px) saturate(190%) !important;
-  -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
+  backdrop-filter: blur(16px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(180%) !important;
   border: 1px solid rgba(14, 165, 233, 0.22) !important;
   border-radius: 18px !important;
-  box-shadow: 0 12px 30px -8px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+  box-shadow: 0 10px 26px -8px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
   position: relative;
   overflow: hidden;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
-  will-change: transform, box-shadow;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease !important;
+  will-change: transform;
 }
 
 .server-card-interactive::before {
@@ -2370,33 +2370,34 @@ onMounted(() => {
   background: linear-gradient(90deg, transparent 0%, rgba(56, 189, 248, 0.85) 50%, transparent 100%);
   opacity: 0.6;
   pointer-events: none;
-  transition: opacity 0.25s ease;
+  transition: opacity 0.2s ease;
 }
 
 .server-card-interactive::after {
   content: '';
   position: absolute;
   top: -60%;
-  left: -70%;
+  left: 0;
   width: 50%;
   height: 220%;
   background: linear-gradient(65deg, transparent 0%, rgba(255, 255, 255, 0.16) 45%, rgba(56, 189, 248, 0.24) 50%, transparent 100%);
-  transform: rotate(25deg);
+  transform: translate3d(-170%, 0, 0) rotate(25deg);
+  will-change: transform, opacity;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.2s ease;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
 }
 
 .server-card-interactive:hover::after {
   opacity: 1;
-  left: 150%;
-  transition: left 0.75s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.15s ease;
+  transform: translate3d(320%, 0, 0) rotate(25deg);
+  transition: transform 0.68s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease;
 }
 
 .server-card-interactive:hover {
-  transform: translateY(-5px) !important;
+  transform: translate3d(0, -2px, 0) !important;
   border-color: rgba(2, 132, 199, 0.65) !important;
-  box-shadow: 0 18px 40px -8px rgba(14, 165, 233, 0.22), 0 0 24px rgba(56, 189, 248, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.98) !important;
+  box-shadow: 0 14px 32px -8px rgba(14, 165, 233, 0.20), 0 0 20px rgba(56, 189, 248, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.98) !important;
 }
 
 .server-card-interactive:hover::before {
@@ -2487,62 +2488,49 @@ onMounted(() => {
   background: radial-gradient(circle at center, rgba(14, 165, 233, 0.10) 0%, rgba(255, 255, 255, 0.85) 100%) !important;
   border: 2px dashed rgba(2, 132, 199, 0.45) !important;
   border-radius: 18px !important;
-  backdrop-filter: blur(24px) saturate(190%) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
+  backdrop-filter: blur(16px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(180%) !important;
   box-shadow: 0 10px 26px rgba(15, 23, 42, 0.10) !important;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
-  animation: portalPulse 3.5s ease-in-out infinite;
-}
-
-@keyframes portalPulse {
-  0%, 100% {
-    border-color: rgba(56, 189, 248, 0.40);
-    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.12), 0 0 14px rgba(56, 189, 248, 0.12);
-  }
-  50% {
-    border-color: rgba(56, 189, 248, 0.85);
-    box-shadow: 0 14px 32px rgba(14, 165, 233, 0.18), 0 0 24px rgba(56, 189, 248, 0.30);
-  }
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease !important;
 }
 
 .add-custom-card-animated:hover {
-  transform: translateY(-6px) scale(1.01) !important;
+  transform: translate3d(0, -2px, 0) !important;
   border-color: rgba(2, 132, 199, 0.85) !important;
-  box-shadow: 0 18px 40px -6px rgba(14, 165, 233, 0.24), 0 0 28px rgba(56, 189, 248, 0.25) !important;
+  box-shadow: 0 14px 32px -6px rgba(14, 165, 233, 0.22), 0 0 22px rgba(56, 189, 248, 0.20) !important;
   background: radial-gradient(circle at center, rgba(14, 165, 233, 0.16) 0%, rgba(255, 255, 255, 0.94) 100%) !important;
 }
 
 /* List View Row Styling */
 .server-row-interactive {
   background: rgba(255, 255, 255, 0.84) !important;
-  backdrop-filter: blur(20px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+  backdrop-filter: blur(14px) saturate(170%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(170%) !important;
   border: 1px solid rgba(14, 165, 233, 0.20) !important;
   border-radius: 14px !important;
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08) !important;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease !important;
 }
 
 .server-row-interactive:hover {
-  transform: translateX(4px) translateY(-2px) !important;
   border-color: rgba(2, 132, 199, 0.75) !important;
-  box-shadow: 0 10px 26px rgba(14, 165, 233, 0.20) !important;
+  box-shadow: 0 8px 20px rgba(14, 165, 233, 0.18) !important;
   background: rgba(255, 255, 255, 0.94) !important;
 }
 
 @keyframes cardEntrance {
   0% {
     opacity: 0;
-    transform: translateY(16px) scale(0.97);
+    transform: translate3d(0, 10px, 0) scale(0.985);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
 .animated-card {
-  animation: cardEntrance 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: cardEntrance 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes floatGentle {

@@ -3,8 +3,9 @@ import {
   kMultiplayerHostFactory,
   type MultiplayerHost,
 } from '@xmcl/runtime/peer'
+import type { MultiplayerIceServerCredential } from '@xmcl/runtime-api'
 import { createTogetherMultiplayer } from '@xmcl/multiplayer-core/multiplayer'
-import { createTogetherRoomApi } from '@xmcl/multiplayer-core/room'
+import { createTogetherRoomApi, type TogetherRoomApi } from '@xmcl/multiplayer-core/room'
 import ElectronLauncherApp from './ElectronLauncherApp'
 import { ElectronController } from './ElectronController'
 import defaultApp from './defaultApp'
@@ -43,6 +44,7 @@ export const pluginMultiplayer: LauncherAppPlugin = (rawApp) => {
     })
 
     let providerClosed: Promise<void> | undefined
+    const controller = app.controller as ElectronController
     const peerConnectionProvider = options.transport === 'node-datachannel'
       ? await import('@xmcl/wrtc-multiplayer').then(({
           cleanupNodeDataChannel: cleanup,
@@ -51,10 +53,64 @@ export const pluginMultiplayer: LauncherAppPlugin = (rawApp) => {
           cleanupNodeDataChannel = cleanup
           return createNodeDataChannelPeerConnectionProvider(options.init.appDataPath)
         })
-      : await (app.controller as ElectronController).browserRtc.getProvider().then((provider) => {
+      : await controller.browserRtc.getProvider().then((provider) => {
           providerClosed = provider.closed
           return provider
         })
+    const xmclRoomApi = createTogetherRoomApi({
+      getBaseUrl: () => options.init.signalingBaseUrl,
+      fetch: (url, init) => electronSession.fetch(url, init),
+    })
+    const defaultIceCredential: MultiplayerIceServerCredential = {
+      stuns: [
+        'stun:stun.l.google.com:19302',
+        'stun:stun1.l.google.com:19302',
+        'stun:stun2.l.google.com:19302',
+        'stun:stun3.l.google.com:19302',
+      ],
+      servers: [
+        {
+          urls: [
+            'stun:stun.l.google.com:19302',
+            'stun:stun1.l.google.com:19302',
+            'stun:stun2.l.google.com:19302',
+            'stun:stun3.l.google.com:19302',
+          ],
+        },
+      ],
+    }
+    const firebaseRoomApi = controller.firebaseRoom.createRoomApi(async () => {
+      if (options.getTelemetryAccountId()) {
+        try {
+          return await xmclRoomApi.getIceServerCredential()
+        } catch {}
+      }
+      return defaultIceCredential
+    })
+    const roomApi: TogetherRoomApi = {
+      createRoom: async (displayName, maxPeers) => {
+        if (await controller.firebaseRoom.waitUntilReady(1_500)) {
+          return firebaseRoomApi.createRoom(displayName, maxPeers)
+        }
+        return xmclRoomApi.createRoom(displayName, maxPeers)
+      },
+      joinRoom: async (roomId, displayName, createIfMissing) => {
+        if (await controller.firebaseRoom.waitUntilReady(1_500)) {
+          return firebaseRoomApi.joinRoom(roomId, displayName, createIfMissing)
+        }
+        return xmclRoomApi.joinRoom(roomId, displayName, createIfMissing)
+      },
+      closeRoom: (roomId) => (
+        controller.firebaseRoom.isAvailable()
+          ? firebaseRoomApi.closeRoom(roomId)
+          : xmclRoomApi.closeRoom(roomId)
+      ),
+      getIceServerCredential: () => (
+        controller.firebaseRoom.isAttached()
+          ? firebaseRoomApi.getIceServerCredential()
+          : xmclRoomApi.getIceServerCredential()
+      ),
+    }
     const multiplayer = createTogetherMultiplayer({
       localNetwork,
       sharedFiles,
@@ -63,10 +119,12 @@ export const pluginMultiplayer: LauncherAppPlugin = (rawApp) => {
       logger: { emit: options.log },
       createTelemetryAttempt: telemetry.beginAttempt,
       setDownloadPort: async (port) => options.setDownloadPort(port),
-      roomApi: createTogetherRoomApi({
-        getBaseUrl: () => options.init.signalingBaseUrl,
-        fetch: (url, init) => electronSession.fetch(url, init),
-      }),
+      roomApi,
+      createRoomSocket: (url) => (
+        controller.firebaseRoom.isAvailable() && url.startsWith('wss://firebase-room.local/')
+          ? controller.firebaseRoom.createRoomSocket(url)
+          : new WebSocket(url)
+      ),
     })
 
     try {

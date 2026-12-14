@@ -20,13 +20,14 @@ import type { MultiplayerLogger } from './logger'
 import { noopMultiplayerLogger, summarizeError } from './logger'
 import { TogetherPeer } from './peer'
 import { createPeerDownloadServer } from './peerDownload'
-import { TogetherRoom, type TogetherRoomApi } from './room'
+import { TogetherRoom, type MultiplayerRoomSocket, type TogetherRoomApi } from './room'
 import type { PeerConnectionProvider } from './peerConnection'
 
 const metadataOpenTimeout = 15_000
 
 export interface TogetherMultiplayerOptions {
   roomApi: TogetherRoomApi
+  createRoomSocket?: (url: string) => MultiplayerRoomSocket
   localNetwork: LocalNetwork
   peerConnectionProvider?: PeerConnectionProvider
   waitForIceServersBeforePeer?: boolean
@@ -588,9 +589,24 @@ export function createTogetherMultiplayer(options: TogetherMultiplayerOptions): 
     if (operation !== roomOperation) return
     room = undefined
     state?.groupReset()
-    const admission = await admit()
+    let admission: Awaited<ReturnType<TogetherRoomApi['createRoom']>>
+    try {
+      admission = await admit()
+    } catch (error) {
+      if (operation === roomOperation) {
+        state?.groupErrorSet(error instanceof Error ? error : new Error(String(error)))
+      }
+      throw error
+    }
     if (operation !== roomOperation) return
-    const next = new TogetherRoom(admission, userInfo, options.roomApi, roomCallbacks(), logger)
+    const next = new TogetherRoom(
+      admission,
+      userInfo,
+      options.roomApi,
+      roomCallbacks(),
+      logger,
+      options.createRoomSocket,
+    )
     room = next
     state?.groupSet({
       group: admission.roomId,

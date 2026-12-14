@@ -23,6 +23,7 @@ import { getLoginSuccessHTML } from './utils/login'
 import { createWindowTracker } from './utils/windowSizeTracker'
 import { MultiplayerNetworkDiagnosticsController } from './MultiplayerNetworkDiagnosticsController'
 import { BrowserRtcController } from './BrowserRtcController'
+import { FirebaseRoomController } from './FirebaseRoomController'
 
 export class ElectronController implements LauncherAppController {
   protected windowsVersion?: { major: number; minor: number; build: number }
@@ -58,6 +59,8 @@ export class ElectronController implements LauncherAppController {
 
   readonly browserRtc = new BrowserRtcController()
 
+  readonly firebaseRoom: FirebaseRoomController
+
   maximized: boolean | undefined
 
   private windowOpenHandler: Parameters<WebContents['setWindowOpenHandler']>[0] = (detail: HandlerDetails) => {
@@ -88,6 +91,8 @@ export class ElectronController implements LauncherAppController {
           webPreferences: {
             preload: indexPreload,
             devTools: IS_DEV,
+            backgroundThrottling: true,
+            spellcheck: false,
           },
         },
       }
@@ -115,6 +120,7 @@ export class ElectronController implements LauncherAppController {
 
   constructor(protected app: ElectronLauncherApp) {
     this.multiplayerNetworkDiagnostics = new MultiplayerNetworkDiagnosticsController(ipcMain)
+    this.firebaseRoom = new FirebaseRoomController(ipcMain)
     plugins.forEach(p => p.call(this))
 
     if (app.platform.os === 'windows') {
@@ -352,12 +358,15 @@ export class ElectronController implements LauncherAppController {
         contextIsolation: true,
         sandbox: true,
         webviewTag: true,
+        backgroundThrottling: true,
+        spellcheck: false,
       },
       show: false,
     })
 
     this.multiplayerNetworkDiagnostics.attach(browser.webContents)
     this.browserRtc.attach(browser.webContents)
+    this.firebaseRoom.attach(browser.webContents)
 
     if (man.ratio) {
       browser.setAspectRatio(minWidth / minHeight)
@@ -382,6 +391,7 @@ export class ElectronController implements LauncherAppController {
     browser.on('closed', () => {
       this.multiplayerNetworkDiagnostics.detach(webContentsId)
       this.browserRtc.detach(webContentsId)
+      this.firebaseRoom.detach(webContentsId)
       this.mainWin = undefined
     })
 

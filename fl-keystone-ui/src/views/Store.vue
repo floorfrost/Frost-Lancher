@@ -6,11 +6,10 @@
     <router-view v-slot="{ Component }">
       <Transition
         name="frost-page-zoom"
-        mode="out-in"
         @after-enter="end"
         @leave="start"
       >
-        <component :is="Component" class="flex flex-col" />
+        <component :is="Component" class="flex flex-col w-full" />
       </Transition>
     </router-view>
   </div>

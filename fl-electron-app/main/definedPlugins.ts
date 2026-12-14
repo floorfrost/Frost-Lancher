@@ -1,6 +1,5 @@
 import { pluginAutoUpdate } from './pluginAutoUpdate'
 import { pluginAgentDocuments } from './pluginAgentDocuments'
-import { pluginFrostClientPack } from './pluginFrostClientPack'
 import { pluginIconProtocol } from './pluginIconProtocol'
 import { pluginDiscreteGPULinux } from './pluginDiscreteGPULinux'
 import { pluginLinuxDisplay } from './pluginLinuxDisplay'
@@ -54,7 +53,6 @@ import { definedServices } from './definedServices'
 export const definedPlugins: LauncherAppPlugin[] = [
   pluginMultiplayer,
   pluginAgentDocuments,
-  pluginFrostClientPack,
   pluginAgentProtocol,
   pluginCommandHost({ services: definedServices }),
   pluginCli,

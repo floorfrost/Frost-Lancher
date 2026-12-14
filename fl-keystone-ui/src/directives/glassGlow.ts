@@ -50,6 +50,7 @@ export const vGlassGlow: Directive<HTMLElement, GlassGlowOptions | undefined> = 
         })
       },
       onLeave() {
+        latestEvent = null
         if (state.rafId !== null) {
           cancelAnimationFrame(state.rafId)
           state.rafId = null

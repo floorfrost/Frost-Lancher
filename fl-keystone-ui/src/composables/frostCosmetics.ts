@@ -13,7 +13,7 @@ import {
   type Firestore,
 } from 'firebase/firestore'
 import { computed, readonly, ref, watch } from 'vue'
-import { useFrostAuth } from './frostAuth'
+import { getFrostFirestoreDb, useFrostAuth } from './frostAuth'
 
 export interface SavedCapeItem {
   id: string
@@ -136,9 +136,8 @@ function writeCachedCustomCapes(items: SavedCapeItem[]) {
 }
 
 function getFrostFirestore(): Firestore | undefined {
-  const apps = getApps()
-  if (apps.length === 0) return undefined
-  return getFirestore(apps[0])
+  if (getApps().length === 0) return undefined
+  return getFrostFirestoreDb()
 }
 
 const wardrobe = ref<WardrobeState>(readCachedWardrobe())

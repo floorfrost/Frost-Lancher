@@ -620,14 +620,15 @@ onUnmounted(() => {
   border-radius: 12px;
   background: radial-gradient(circle at center, rgba(56, 189, 248, 0.24) 0%, rgba(56, 189, 248, 0.08) 100%);
   border: 1px solid rgba(56, 189, 248, 0.48);
-  box-shadow: 0 0 18px rgba(56, 189, 248, 0.32), inset 0 1px 1px rgba(255, 255, 255, 0.28);
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.28);
   pointer-events: none;
   z-index: 0;
+  will-change: transform;
   transition:
-    transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1),
-    width 0.28s cubic-bezier(0.16, 1, 0.3, 1),
-    height 0.28s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.2s ease;
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.16s ease;
 }
 
 @media (prefers-reduced-motion: reduce) {

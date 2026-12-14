@@ -1,7 +1,7 @@
 <template>
   <div
     ref="el"
-    v-glass-glow="{ tilt: 2.2 }"
+    v-glass-glow
     data-testid="store-project-card"
     class="explore-card surface-card-clickable group relative overflow-hidden flex flex-col h-full"
     role="button"
@@ -202,20 +202,17 @@ export interface ExploreProjectModern {
   z-index: 1;
 }
 
-.explore-card:hover {
-  transform: perspective(900px) rotateX(var(--glass-tilt-x, 0deg)) rotateY(var(--glass-tilt-y, 0deg)) translateY(-5px) scale(1.014) !important;
-}
-
 .explore-card__media {
   background-color: rgba(0, 0, 0, 0.05);
 }
 
 .explore-card__img {
-  transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
 }
 
 .explore-card:hover .explore-card__img {
-  transform: scale(1.08);
+  transform: scale(1.045);
 }
 
 .explore-card__gradient {

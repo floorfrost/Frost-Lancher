@@ -11,19 +11,61 @@
           <v-avatar color="primary" variant="tonal" size="38">
             <v-icon>hub</v-icon>
           </v-avatar>
-          <div>
-            <div class="text-subtitle-1 font-weight-bold">Together</div>
-            <div class="text-caption text-medium-emphasis">P2P Workspace</div>
+          <div class="min-w-0 flex-1">
+            <div class="text-subtitle-1 font-weight-bold truncate">Together</div>
+            <div class="text-caption text-medium-emphasis truncate">Firebase Lobby</div>
+          </div>
+        </div>
+
+        <div v-if="frostUser" class="rail-profile mb-3">
+          <div class="flex items-center gap-2 min-w-0">
+            <v-avatar size="30" color="primary" variant="tonal">
+              <span class="text-caption font-weight-bold">
+                {{ (frostUser.displayName || frostUser.email || 'P').slice(0, 1).toUpperCase() }}
+              </span>
+            </v-avatar>
+            <div class="min-w-0 flex-1">
+              <div class="text-caption font-weight-medium truncate">
+                {{ frostUser.displayName || frostUser.email?.split('@')[0] || 'Player' }}
+              </div>
+              <button
+                type="button"
+                class="rail-code-btn text-caption text-medium-emphasis"
+                @click="copyFriendCode"
+              >
+                <span>Code: {{ myFriendCode }}</span>
+                <v-icon size="12" class="ml-1">{{ copiedCode ? 'check' : 'content_copy' }}</v-icon>
+              </button>
+            </div>
           </div>
         </div>
 
         <v-list nav density="comfortable" bg-color="transparent" color="primary" class="rail-nav">
           <v-list-item
             :active="section === 'connections'"
-            prepend-icon="group"
-            :title="t('multiplayer.connections')"
+            prepend-icon="sports_esports"
+            title="Lobby & Group"
             @click="section = 'connections'"
-          />
+          >
+            <template #append>
+              <v-chip v-if="group" size="x-small" color="success" label>Live</v-chip>
+            </template>
+          </v-list-item>
+          <v-list-item
+            :active="section === 'friends'"
+            prepend-icon="group"
+            title="Friends"
+            @click="section = 'friends'"
+          >
+            <template #append>
+              <v-badge
+                v-if="friendsBadgeCount > 0"
+                :content="friendsBadgeCount"
+                color="primary"
+                inline
+              />
+            </template>
+          </v-list-item>
           <v-list-item
             :active="section === 'settings'"
             prepend-icon="tune"
@@ -39,7 +81,7 @@
         </div>
         <div class="rail-network-row mt-1 flex items-center gap-2 font-weight-medium">
           <span>{{ natIcons[natType] }}</span>
-          <span>{{ tNatType[natType] }}</span>
+          <span class="truncate">{{ tNatType[natType] }}</span>
           <v-btn
             class="ml-auto"
             :aria-label="t('shared.refresh')"
@@ -50,58 +92,16 @@
             @click="refreshNatType"
           />
         </div>
-        <button
-          v-if="device"
-          class="rail-router mt-2"
-          :disabled="!device.modelURL"
-          @click="openRouter"
-        >
-          <v-icon size="18">router</v-icon>
-          <span class="min-w-0">
-            <span class="block truncate text-caption font-weight-medium">{{ device.friendlyName }}</span>
-            <span class="block truncate text-caption text-medium-emphasis">{{ device.modelName }}</span>
-          </span>
-        </button>
-        <button class="rail-ip mt-3" @click="hideIp = !hideIp">
-          <span class="text-caption text-medium-emphasis">{{ t('multiplayer.currentIpTitle') }}</span>
-          <span class="truncate text-body-2 font-weight-medium">
-            {{ hideIp ? '***.***.***.***' : ips.join(', ') || '-' }}
-          </span>
-        </button>
-        <div v-if="relayAllowance" class="rail-relay mt-3">
-          <div class="flex items-center gap-2 text-caption text-success">
-            <v-icon size="16">cloud_done</v-icon>
-            <span>{{ t('multiplayer.relayServiceAvailable') }}</span>
-          </div>
-          <div class="mt-1 text-caption font-weight-medium">
-            {{ formatBytes(relayAllowance.remaining) }} / {{ formatBytes(relayAllowance.included) }}
-          </div>
-        </div>
-        <div v-if="hasTogetherHome" class="rail-support mt-3">
-          <div class="text-caption text-medium-emphasis">
-            {{ t('multiplayer.togetherSupportHint') }}
-          </div>
-          <v-btn
-            class="mt-2"
-            density="compact"
-            href="https://discord.gg/W5XVwYY7GQ"
-            prepend-icon="xmcl:discord"
-            target="browser"
-            variant="tonal"
-          >
-            {{ t('multiplayer.joinDiscord') }}
-          </v-btn>
-        </div>
       </div>
     </aside>
 
     <div class="desktop-main">
       <section id="multiplayer-join" class="join-panel">
         <div class="join-heading">
-          <div>
-            <div class="flex items-center gap-2">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
               <h1 class="text-h6 font-weight-bold">
-                {{ group ? t('multiplayer.connections') : t('multiplayer.joinOrCreateGroup') }}
+                {{ group ? (activeGroupTitle || t('multiplayer.connections')) : t('multiplayer.joinOrCreateGroup') }}
               </h1>
               <v-chip size="small" label :color="groupState === 'connected' ? 'success' : undefined">
                 <v-progress-circular
@@ -113,35 +113,59 @@
                 />
                 {{ groupStatus === 'waiting-master' ? t('multiplayer.waitingForMaster') : tGroupState[groupState] }}
               </v-chip>
+              <v-chip v-if="group && groupRole" size="small" label color="primary" variant="tonal">
+                <v-icon start size="14">{{ groupRole === 'master' ? 'home' : 'person' }}</v-icon>
+                {{ groupRole === 'master' ? 'Host' : t('multiplayer.member') }}
+                <template v-if="groupMaxPeers"> · {{ groupMembers.length }}/{{ groupMaxPeers }}</template>
+              </v-chip>
             </div>
-            <div class="text-body-2 text-medium-emphasis">
-              {{ group ? t('multiplayer.copyGroupToFriendHint') : t('multiplayer.joinOrCreateGroupHint') }}
+            <div class="text-body-2 text-medium-emphasis mt-0.5">
+              {{
+                group
+                  ? 'Invite friends from your Friends list or share the Group Code below.'
+                  : 'Create a group alone or with friends, or enter a Group Code to join.'
+              }}
             </div>
           </div>
-          <div class="flex items-center gap-2">
-            <v-btn
-              variant="tonal"
-              prepend-icon="share"
-              :disabled="runningClientInstances.length === 0"
-              @click="showShareInstance()"
-            >
-              {{ t('multiplayer.editSharingScope') }}
-            </v-btn>
-            <v-menu location="bottom end">
+
+          <div class="flex flex-wrap items-center gap-2">
+            <v-menu v-if="group && friends.length > 0" location="bottom end">
               <template #activator="{ props }">
-                <v-btn v-bind="props" variant="tonal" prepend-icon="build">
-                  {{ t('multiplayer.manualConnect') }}
+                <v-btn v-bind="props" color="primary" variant="tonal" prepend-icon="person_add">
+                  Invite Friend
                 </v-btn>
               </template>
-              <v-list>
-                <v-list-item prepend-icon="add_call" :title="t('multiplayer.initiateConnection')" @click="showInitiate()" />
-                <v-list-item prepend-icon="login" :title="t('multiplayer.joinManual')" @click="showReceive()" />
+              <v-list density="compact" min-width="240">
+                <v-list-subheader>Friends</v-list-subheader>
+                <v-list-item
+                  v-for="friend in friends"
+                  :key="friend.uid"
+                  :title="friend.displayName"
+                  :subtitle="friend.friendCode"
+                  @click="inviteFriend(friend.uid)"
+                >
+                  <template #append>
+                    <v-icon size="18" color="primary">
+                      {{ invitedInSession.has(friend.uid) ? 'check' : 'send' }}
+                    </v-icon>
+                  </template>
+                </v-list-item>
               </v-list>
             </v-menu>
           </div>
         </div>
 
-        <div class="join-controls">
+        <div class="join-controls" :class="{ 'join-controls--creating': !group }">
+          <v-text-field
+            v-if="!group"
+            v-model="newGroupName"
+            density="comfortable"
+            variant="outlined"
+            hide-details
+            prepend-inner-icon="edit"
+            label="Group Name (optional)"
+            placeholder="e.g. Frost SMP"
+          />
           <v-text-field
             v-model="groupId"
             data-testid="multiplayer-group-id"
@@ -149,7 +173,7 @@
             variant="outlined"
             hide-details
             prepend-inner-icon="group"
-            :label="t('multiplayer.groupId')"
+            :label="group ? 'Group Code' : 'Group Code (leave blank to create)'"
             :readonly="!!group"
             @click="group ? copyGroup() : undefined"
           />
@@ -161,7 +185,7 @@
             :loading="joiningGroup"
             @click="onJoin"
           >
-            {{ group ? t('multiplayer.leaveGroup') : t('multiplayer.joinOrCreateGroup') }}
+            {{ group ? t('multiplayer.leaveGroup') : (groupId.trim() ? 'Join Group' : 'Create Group') }}
           </v-btn>
           <v-btn
             icon
@@ -173,48 +197,142 @@
           </v-btn>
         </div>
 
-        <v-alert v-if="groupError" class="mt-3" density="compact" type="error" closable>
-          {{ t('multiplayer.connectionError') }}: {{ groupError }}
+        <v-alert v-if="!frostUser" class="mt-3" density="compact" type="warning" variant="tonal">
+          Sign in with your Frost account to create groups, add friends, and host servers.
         </v-alert>
         <v-alert
-          v-if="showTogetherRecommendation"
+          v-if="displayedGroupError"
           class="mt-3"
           density="compact"
-          type="warning"
-          :icon="false"
+          type="error"
+          closable
+          @click:close="localGroupError = ''"
         >
-          <div class="flex w-full items-center gap-2">
-            <v-icon class="flex-shrink-0" size="small">warning</v-icon>
-            <span class="min-w-0 flex-1">
-              {{
-                hasProblematicNat
-                  ? t('multiplayer.natTogetherWarning')
-                  : t('multiplayer.connectionTogetherWarning')
-              }}
-            </span>
-            <v-btn
-              class="flex-shrink-0"
-              size="small"
-              variant="tonal"
-              :loading="togetherLoading"
-              @click="onTogetherAction"
-            >
-              {{
-                togetherRecommendationAction === 'try'
-                  ? t('multiplayer.tryTogether')
-                  : t('multiplayer.buyTogether')
-              }}
-            </v-btn>
-          </div>
+          {{ t('multiplayer.connectionError') }}: {{ displayedGroupError }}
         </v-alert>
+
+        <div v-if="!group && groupInvites.length > 0" class="invites-strip mt-3">
+          <div class="text-caption font-weight-bold text-primary mb-2">
+            Group Invites from Friends
+          </div>
+          <div class="invites-grid">
+            <div v-for="invite in groupInvites" :key="invite.roomId" class="invite-card">
+              <div class="min-w-0 flex-1">
+                <div class="font-weight-medium truncate">{{ invite.name }}</div>
+                <div class="text-caption text-medium-emphasis truncate">
+                  Host: {{ invite.hostName }} · Code: {{ invite.roomId }}
+                </div>
+                <v-chip
+                  v-if="invite.hostedServer?.active"
+                  class="mt-1"
+                  size="x-small"
+                  color="success"
+                  label
+                >
+                  Server Live: {{ invite.hostedServer.motd || invite.hostedServer.instanceName || 'Minecraft Server' }}
+                </v-chip>
+              </div>
+              <v-btn
+                color="primary"
+                size="small"
+                variant="flat"
+                :loading="joiningGroup"
+                @click="joinInvitedGroup(invite)"
+              >
+                Join Group
+              </v-btn>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section id="multiplayer-content" class="content-panel">
         <template v-if="section === 'connections'">
+          <!-- Host Server Panel -->
+          <div v-if="group && groupRole === 'master'" class="host-server-card mb-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <v-icon color="primary">dns</v-icon>
+                  <h2 class="text-subtitle-1 font-weight-bold">Create &amp; Host Server in Group</h2>
+                  <v-chip v-if="isHostBroadcasting" size="x-small" color="success" label>
+                    Live in Group
+                  </v-chip>
+                </div>
+                <p class="text-caption text-medium-emphasis mt-1">
+                  Pick a Minecraft instance and launch it to host a world—everyone in this group will get a one-click <strong>Join Server in Minecraft</strong> button.
+                </p>
+              </div>
+            </div>
+
+            <div class="host-server-controls mt-3">
+              <v-select
+                v-model="hostInstancePath"
+                :items="instanceItems"
+                item-title="title"
+                item-value="value"
+                label="Select Minecraft Instance"
+                density="compact"
+                variant="outlined"
+                hide-details
+                no-data-text="No instances created yet"
+              />
+              <v-btn
+                color="primary"
+                variant="flat"
+                prepend-icon="play_arrow"
+                :disabled="!hostInstancePath"
+                :loading="launchingHostInstance"
+                @click="launchHostInstance"
+              >
+                Launch &amp; Host
+              </v-btn>
+            </div>
+          </div>
+
+          <!-- Member Quick-Join Banner -->
+          <div v-if="group && groupRole === 'member'" class="member-join-card mb-4">
+            <div v-if="activeHostServer" class="flex flex-wrap items-center justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2">
+                  <v-icon color="success">sports_esports</v-icon>
+                  <span class="text-subtitle-1 font-weight-bold">Server Ready to Join!</span>
+                  <v-chip size="x-small" color="success" label>Live</v-chip>
+                </div>
+                <div class="text-body-2 text-medium-emphasis truncate mt-1">
+                  {{ activeHostServer.lanServer.motd || 'Minecraft Server' }} · Hosted by {{ activeHostServer.displayName }}
+                </div>
+              </div>
+              <v-btn
+                color="success"
+                size="large"
+                variant="flat"
+                prepend-icon="login"
+                :disabled="!activeHostServer.connection.sharing || isJoinedGameRunning(activeHostServer.connection.id)"
+                :loading="joiningSession === activeHostServer.connection.id"
+                @click="joinPeerGame(activeHostServer.connection, activeHostServer.lanServer, activeHostServer.member?.accountId)"
+              >
+                Join Server in Minecraft
+              </v-btn>
+            </div>
+            <div v-else class="flex items-center gap-3 text-body-2 text-medium-emphasis">
+              <v-progress-circular indeterminate size="18" width="2" color="primary" />
+              <span>Connected to group. Waiting for the host to launch their Minecraft server...</span>
+            </div>
+          </div>
+
           <div class="panel-heading">
             <div>
-              <h2 class="text-h6 font-weight-bold">{{ t('multiplayer.connections') }}</h2>
-              <div class="text-body-2 text-medium-emphasis">{{ t('multiplayer.placeholder') }}</div>
+              <h2 class="text-h6 font-weight-bold">
+                {{ group ? 'Group Members' : t('multiplayer.connections') }}
+              </h2>
+              <div class="text-body-2 text-medium-emphasis">
+                {{
+                  group
+                    ? 'Players currently in this Firebase group'
+                    : 'Create a group, add friends, and host a Minecraft server directly from Frost Launcher.'
+                }}
+              </div>
             </div>
             <div class="flex items-center gap-2">
               <v-chip label size="small">{{ peerItems.length }}</v-chip>
@@ -246,7 +364,7 @@
                     :color="peer.member.peerId === groupMasterPeerId ? 'primary' : undefined"
                   >
                     <v-icon start>{{ peer.member.peerId === groupMasterPeerId ? 'home' : 'person' }}</v-icon>
-                    {{ peer.member.peerId === groupMasterPeerId ? t('multiplayer.master') : t('multiplayer.member') }}
+                    {{ peer.member.peerId === groupMasterPeerId ? 'Host' : t('multiplayer.member') }}
                   </v-chip>
                   <v-chip
                     v-if="peer.connectionState && peer.connectionState !== 'connecting' && peer.connectionState !== 'new'"
@@ -273,7 +391,7 @@
                   </span>
                   <v-chip v-if="peer.lanServer" size="x-small" label color="success">
                     <v-icon start>sports_esports</v-icon>
-                    {{ t('multiplayer.gameAvailable') }}
+                    {{ peer.lanServer.motd || t('multiplayer.gameAvailable') }}
                   </v-chip>
                 </div>
               </div>
@@ -288,19 +406,20 @@
                 color="primary"
                 prepend-icon="login"
                 size="small"
-                variant="tonal"
+                variant="flat"
                 :disabled="!peer.connection?.sharing || isJoinedGameRunning(peer.connection?.id)"
                 :loading="joiningSession === peer.connection?.id"
                 @click="peer.connection && joinPeerGame(peer.connection, peer.lanServer, peer.member?.accountId)"
               >
-                {{ t('multiplayer.joinGame') }}
+                Join Server
               </v-btn>
               <v-btn
-                v-if="peer.connection && peer.connection.connectionState !== 'connected'"
-                icon="edit"
+                v-if="groupRole === 'master' && peer.member && peer.member.peerId !== groupSelfPeerId && peer.connection?.connectionState === 'connected'"
+                icon="home"
                 size="small"
                 variant="text"
-                @click="edit(peer.connection.id, peer.connection.initiator)"
+                title="Transfer Host"
+                @click="transferGroupMaster(peer.member.peerId)"
               />
               <v-btn
                 v-if="peer.connection"
@@ -313,20 +432,258 @@
             </div>
           </div>
 
+          <div v-else-if="!group" class="empty-guide mt-4">
+            <div class="guide-grid">
+              <div class="guide-step">
+                <v-avatar color="primary" variant="tonal" size="36"><v-icon>person_search</v-icon></v-avatar>
+                <div class="font-weight-bold mt-2">1. Add Friends</div>
+                <div class="text-caption text-medium-emphasis mt-1">
+                  Search Frost players by name, email, or Friend Code in the Friends tab and accept requests.
+                </div>
+                <v-btn class="mt-3" size="small" variant="tonal" color="primary" @click="section = 'friends'">
+                  Open Friends
+                </v-btn>
+              </div>
+              <div class="guide-step">
+                <v-avatar color="primary" variant="tonal" size="36"><v-icon>group_add</v-icon></v-avatar>
+                <div class="font-weight-bold mt-2">2. Create a Group</div>
+                <div class="text-caption text-medium-emphasis mt-1">
+                  Leave the Group Code blank and click Create Group above, then invite friends anytime.
+                </div>
+              </div>
+              <div class="guide-step">
+                <v-avatar color="success" variant="tonal" size="36"><v-icon>sports_esports</v-icon></v-avatar>
+                <div class="font-weight-bold mt-2">3. Host &amp; Play</div>
+                <div class="text-caption text-medium-emphasis mt-1">
+                  Launch a world as Host and every friend in your group can click Join Server in Minecraft.
+                </div>
+              </div>
+            </div>
+          </div>
+
           <Hint
             v-else
             class="connection-empty"
             icon="sports_kabaddi"
             :size="64"
-            :text="t('multiplayer.placeholder')"
+            text="You're in the group! Invite friends from the Friends list or share the Group Code above."
           />
+        </template>
+
+        <template v-else-if="section === 'friends'">
+          <div class="panel-heading">
+            <div>
+              <h2 class="text-h6 font-weight-bold">Friends &amp; Requests</h2>
+              <div class="text-body-2 text-medium-emphasis">
+                Find Frost Launcher players by display name, email, or Friend Code.
+              </div>
+            </div>
+            <v-chip v-if="myFriendCode" color="primary" variant="tonal" label @click="copyFriendCode">
+              <v-icon start size="16">tag</v-icon>
+              Your Code: {{ myFriendCode }}
+              <v-icon end size="16">{{ copiedCode ? 'check' : 'content_copy' }}</v-icon>
+            </v-chip>
+          </div>
+
+          <v-alert v-if="friendsError" class="mt-3" density="compact" type="error" closable @click:close="friendsError = ''">
+            {{ friendsError }}
+          </v-alert>
+
+          <form class="friend-search-bar mt-4" @submit.prevent="runFriendSearch">
+            <v-text-field
+              v-model="friendQuery"
+              density="comfortable"
+              variant="outlined"
+              hide-details
+              clearable
+              prepend-inner-icon="person_search"
+              label="Search friends by name, email, or Friend Code"
+              @click:clear="searchUsers('')"
+            />
+            <v-btn
+              type="submit"
+              color="primary"
+              variant="flat"
+              height="48"
+              :loading="searching"
+              :disabled="!frostUser"
+            >
+              Search
+            </v-btn>
+          </form>
+
+          <!-- Search Results -->
+          <div v-if="searchAttempted" class="mt-4">
+            <div class="text-overline text-medium-emphasis mb-2">Search Results</div>
+            <div v-if="searchResults.length > 0" class="connection-list mt-0">
+              <div v-for="user in searchResults" :key="user.uid" class="connection-row">
+                <v-avatar size="38" color="primary" variant="tonal">
+                  <span class="font-weight-bold">{{ user.displayName.slice(0, 1).toUpperCase() }}</span>
+                </v-avatar>
+                <div class="min-w-0 flex-1">
+                  <div class="font-weight-medium truncate">{{ user.displayName }}</div>
+                  <div class="text-caption text-medium-emphasis truncate">
+                    {{ user.email ? `${user.email} · ` : '' }}Code: {{ user.friendCode }}
+                  </div>
+                </div>
+                <template v-if="getRelationWith(user.uid)?.status === 'accepted'">
+                  <v-chip size="small" color="success" label>Friends</v-chip>
+                </template>
+                <template v-else-if="getRelationWith(user.uid)?.status === 'pending' && getRelationWith(user.uid)?.toUid === myUid">
+                  <v-btn
+                    size="small"
+                    color="success"
+                    variant="flat"
+                    :loading="friendsBusy"
+                    @click="acceptRequest(getRelationWith(user.uid)!.id)"
+                  >
+                    Accept Request
+                  </v-btn>
+                </template>
+                <template v-else-if="getRelationWith(user.uid)?.status === 'pending'">
+                  <v-chip size="small" color="primary" variant="tonal" label>Request Sent</v-chip>
+                </template>
+                <v-btn
+                  v-else
+                  size="small"
+                  color="primary"
+                  variant="flat"
+                  prepend-icon="person_add"
+                  :loading="friendsBusy"
+                  @click="sendRequest(user)"
+                >
+                  Add Friend
+                </v-btn>
+              </div>
+            </div>
+            <div v-else-if="!searching" class="text-body-2 text-medium-emphasis py-2">
+              No Frost users matched "{{ lastFriendQuery }}". Ask them to sign in once or double-check their Friend Code / email.
+            </div>
+          </div>
+
+          <!-- Incoming Friend Requests -->
+          <div v-if="incomingRequests.length > 0" class="mt-5">
+            <div class="text-overline text-medium-emphasis mb-2">
+              Incoming Friend Requests ({{ incomingRequests.length }})
+            </div>
+            <div class="connection-list mt-0">
+              <div v-for="req in incomingRequests" :key="req.id" class="connection-row">
+                <v-avatar size="38" color="warning" variant="tonal">
+                  <span class="font-weight-bold">{{ req.fromName.slice(0, 1).toUpperCase() }}</span>
+                </v-avatar>
+                <div class="min-w-0 flex-1">
+                  <div class="font-weight-medium truncate">{{ req.fromName }}</div>
+                  <div class="text-caption text-medium-emphasis truncate">
+                    {{ req.fromEmail ? `${req.fromEmail} · ` : '' }}Code: {{ req.fromCode }}
+                  </div>
+                </div>
+                <v-btn
+                  size="small"
+                  color="success"
+                  variant="flat"
+                  prepend-icon="check"
+                  :loading="friendsBusy"
+                  @click="acceptRequest(req.id)"
+                >
+                  Accept
+                </v-btn>
+                <v-btn
+                  size="small"
+                  color="error"
+                  variant="text"
+                  :loading="friendsBusy"
+                  @click="removeFriendOrRequest(req.id)"
+                >
+                  Decline
+                </v-btn>
+              </div>
+            </div>
+          </div>
+
+          <!-- Accepted Friends -->
+          <div class="mt-5">
+            <div class="text-overline text-medium-emphasis mb-2">
+              Friends ({{ friends.length }})
+            </div>
+            <div v-if="friends.length > 0" class="connection-list mt-0">
+              <div v-for="friend in friends" :key="friend.uid" class="connection-row">
+                <v-avatar size="38" color="success" variant="tonal">
+                  <span class="font-weight-bold">{{ friend.displayName.slice(0, 1).toUpperCase() }}</span>
+                </v-avatar>
+                <div class="min-w-0 flex-1">
+                  <div class="font-weight-medium truncate">{{ friend.displayName }}</div>
+                  <div class="text-caption text-medium-emphasis truncate">
+                    {{ friend.email ? `${friend.email} · ` : '' }}Code: {{ friend.friendCode }}
+                  </div>
+                </div>
+                <v-btn
+                  v-if="group"
+                  size="small"
+                  color="primary"
+                  variant="tonal"
+                  prepend-icon="send"
+                  @click="inviteFriend(friend.uid)"
+                >
+                  {{ invitedInSession.has(friend.uid) ? 'Invited' : 'Invite to Group' }}
+                </v-btn>
+                <v-btn
+                  v-else
+                  size="small"
+                  color="primary"
+                  variant="flat"
+                  prepend-icon="group_add"
+                  :loading="joiningGroup"
+                  @click="createGroupForFriend(friend)"
+                >
+                  Create Group &amp; Invite
+                </v-btn>
+                <v-btn
+                  icon="person_remove"
+                  size="small"
+                  variant="text"
+                  color="error"
+                  title="Remove friend"
+                  @click="removeFriendOrRequest(friend.requestId)"
+                />
+              </div>
+            </div>
+            <div v-else class="text-body-2 text-medium-emphasis py-3">
+              No friends added yet. Search by display name, email, or Friend Code above to send your first request.
+            </div>
+          </div>
+
+          <!-- Outgoing Requests -->
+          <div v-if="outgoingRequests.length > 0" class="mt-5">
+            <div class="text-overline text-medium-emphasis mb-2">
+              Sent Requests ({{ outgoingRequests.length }})
+            </div>
+            <div class="connection-list mt-0">
+              <div v-for="req in outgoingRequests" :key="req.id" class="connection-row">
+                <v-avatar size="38" color="secondary" variant="tonal">
+                  <span class="font-weight-bold">{{ req.toName.slice(0, 1).toUpperCase() }}</span>
+                </v-avatar>
+                <div class="min-w-0 flex-1">
+                  <div class="font-weight-medium truncate">{{ req.toName }}</div>
+                  <div class="text-caption text-medium-emphasis truncate">Pending acceptance · Code: {{ req.toCode }}</div>
+                </div>
+                <v-btn
+                  size="small"
+                  variant="text"
+                  color="error"
+                  @click="removeFriendOrRequest(req.id)"
+                >
+                  Cancel
+                </v-btn>
+              </div>
+            </div>
+          </div>
         </template>
 
         <template v-else-if="section === 'settings'">
           <div class="panel-heading">
             <div>
               <h2 class="text-h6 font-weight-bold">{{ t('setting.name') }}</h2>
-              <div class="text-body-2 text-medium-emphasis">WebRTC transport and local port forwarding</div>
+              <div class="text-body-2 text-medium-emphasis">Connection transport and network diagnostics</div>
             </div>
           </div>
           <div class="settings-list">
@@ -336,71 +693,11 @@
               :description="t('setting.multiplayerTransportDescription')"
               :items="multiplayerTransportItems"
             />
-            <v-divider />
-            <SettingItem
-              :title="t('multiplayer.routerInfo')"
-              :description="device ? `${device.friendlyName} (${device.modelName})` : '-'"
-            >
-              <template #action>
-                <div class="flex items-center gap-2">
-                  <v-chip v-if="device?.manufacturer" label variant="outlined">
-                    <v-icon start>precision_manufacturing</v-icon>
-                    {{ device.manufacturer }}
-                  </v-chip>
-                  <v-btn
-                    v-if="device?.modelURL"
-                    :aria-label="t('multiplayer.routerInfo')"
-                    icon="open_in_new"
-                    size="small"
-                    variant="text"
-                    @click="openRouter"
-                  />
-                  <v-btn
-                    :aria-label="t('shared.refresh')"
-                    icon="refresh"
-                    size="small"
-                    variant="text"
-                    :loading="refreshingNatType"
-                    @click="refreshNatType"
-                  />
-                </div>
-              </template>
-            </SettingItem>
-            <v-divider />
-            <SettingItem v-if="turnserverItems.length" :title="t('multiplayer.relayServiceAvailable')">
-              <template #action>
-                <v-select
-                  v-model="preferredTurnserver"
-                  class="w-64"
-                  variant="outlined"
-                  density="compact"
-                  hide-details
-                  clearable
-                  item-title="text"
-                  :items="turnserverItems"
-                />
-              </template>
-            </SettingItem>
-            <v-divider v-if="turnserverItems.length" />
-            <SettingItem :title="t('multiplayer.exposedPorts')" :description="t('multiplayer.exposedPortDescription')">
-              <template #action>
-                <div class="flex items-center gap-2">
-                  <v-text-field v-model.number="forwardedPort" class="w-28" variant="outlined" density="compact" hide-details type="number" />
-                  <v-btn icon="add" variant="tonal" size="small" @click="exposePort(forwardedPort, 0)" />
-                </div>
-              </template>
-            </SettingItem>
-            <div v-for="port in exposedPorts" :key="port" class="port-row">
-              <span>{{ port }}</span>
-              <v-btn icon="delete" size="small" variant="text" color="error" @click="unexposePort(port)" />
-            </div>
           </div>
         </template>
       </section>
     </div>
 
-    <MultiplayerDialogInitiate embedded />
-    <MultiplayerDialogReceive embedded />
     <SimpleDialog
       v-model="deleteModel"
       :title="t('multiplayer.disconnected')"
@@ -432,11 +729,18 @@
 import Hint from '@/components/Hint.vue'
 import { useTutorial } from '@/composables/tutorial'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
-import SettingItem from '@/components/SettingItem.vue'
 import SettingItemSelect from '@/components/SettingItemSelect.vue'
 import SimpleDialog from '@/components/SimpleDialog.vue'
 import { useService } from '@/composables'
 import { useRendererCommandHost } from '@/composables/commandHost'
+import { setNextFirebaseGroupSetup } from '@/composables/firebaseRoomHost'
+import { useFrostAuth } from '@/composables/frostAuth'
+import {
+  useFrostFriends,
+  type FrostFriendSummary,
+  type FrostGroupInvite,
+  type FrostUserProfile,
+} from '@/composables/frostFriends'
 import { kInstanceLaunchCoordinator } from '@/composables/instanceLaunchCoordinator'
 import { kInstances } from '@/composables/instances'
 import { kPeerState } from '@/composables/peers'
@@ -447,47 +751,57 @@ import { generateBaseName, generateDistinctName } from '@/util/instanceName'
 import {
   findInstanceManifestMatch,
   getPeerInstanceUpdateCandidate,
-  getTogetherRecommendationAction,
   getVisibleRoomPeerMembers,
-  hasLongConnectionProblem,
-  isProblematicNatType,
-  isWaffoCheckoutUrl,
   mergeRoomPeerConnections,
-  shouldRecommendTogether,
-  updateConnectionProblemSince,
 } from '@/util/multiplayerTogether'
-import { useEventListener, useIntervalFn, useLocalStorage } from '@vueuse/core'
-import { BaseServiceKey, InstanceInstallServiceKey, InstanceManifestServiceKey, InstanceServiceKey, XmclAccountServiceKey, type Peer, type XmclTogetherOrder, type XmclTogetherOverview } from '@xmcl/runtime-api'
-import { useDialog, useSimpleDialog } from '../composables/dialog'
-import MultiplayerDialogInitiate from './MultiplayerDialogInitiate.vue'
-import MultiplayerDialogReceive from './MultiplayerDialogReceive.vue'
+import {
+  BaseServiceKey,
+  InstanceInstallServiceKey,
+  InstanceManifestServiceKey,
+  InstanceServiceKey,
+  type Peer,
+} from '@xmcl/runtime-api'
+import { useSimpleDialog } from '../composables/dialog'
 
-const section = ref<'connections' | 'settings'>('connections')
-const { t, locale } = useI18n()
-const { handleUrl } = useService(BaseServiceKey)
-const togetherService = useService(XmclAccountServiceKey)
-const { show: showInitiate } = useDialog('peer-initiate')
-const { show: showReceive } = useDialog('peer-receive')
-const { show: showShareInstance } = useDialog('share-instance')
+const section = ref<'connections' | 'friends' | 'settings'>('connections')
+const { t } = useI18n()
 const { multiplayerTransport } = useSettings()
-const { instances } = injection(kInstances)
+const { instances, selectedInstance } = injection(kInstances)
 const { isRunning, launch } = injection(kInstanceLaunchCoordinator)
 const commandHost = useRendererCommandHost()
 const { createInstance, editInstance } = useService(InstanceServiceKey)
 const { installInstanceFiles } = useService(InstanceInstallServiceKey)
 const { getInstanceManifest } = useService(InstanceManifestServiceKey)
+const { handleUrl } = useService(BaseServiceKey)
+const { frostUser } = useFrostAuth()
+const {
+  myUid,
+  myFriendCode,
+  friends,
+  incomingRequests,
+  outgoingRequests,
+  groupInvites,
+  searchResults,
+  searching,
+  friendsBusy,
+  friendsError,
+  getRelationWith,
+  searchUsers,
+  sendFriendRequest,
+  acceptFriendRequest,
+  removeFriendOrRequest,
+  inviteFriendToGroup,
+  updateGroupMetadata,
+} = useFrostFriends()
+
 const multiplayerTransportItems = [
   { text: 'WebRTC', value: 'webrtc' },
   { text: 'node-datachannel', value: 'node-datachannel' },
 ]
 
 const {
-  exposedPorts,
-  exposePort,
-  unexposePort,
   otherExposedPorts,
   connections,
-  turnservers,
   group,
   groupRole,
   groupSelfPeerId,
@@ -501,24 +815,56 @@ const {
   leaveGroup,
   transferGroupMaster,
   drop,
-  ips,
-  device,
   natType,
   refreshingNatType,
   refreshNatType,
-  refreshIceServers,
   runningClientInstances,
   error: groupError,
 } = injection(kPeerState)
 
 const groupId = ref(group.value || '')
+const newGroupName = ref('')
+const activeGroupTitle = ref('')
+const localGroupError = ref('')
 const copied = ref(false)
-const hideIp = ref(true)
-const forwardedPort = ref(0)
-const preferredTurnserver = useLocalStorage('peerPreferredTurn', '', { writeDefaults: false })
+const copiedCode = ref(false)
+const hostInstancePath = ref(selectedInstance.value || '')
+const launchingHostInstance = ref(false)
 const joiningGroup = ref(false)
 const joiningSession = ref('')
 const joinedInstancePaths = reactive<Record<string, string>>({})
+const invitedInSession = reactive(new Set<string>())
+const friendQuery = ref('')
+const lastFriendQuery = ref('')
+const searchAttempted = ref(false)
+
+const displayedGroupError = computed(() =>
+  localGroupError.value || (groupError.value ? getErrorMessage(groupError.value) : ''),
+)
+
+const friendsBadgeCount = computed(() => incomingRequests.value.length + groupInvites.value.length)
+
+const instanceItems = computed(() =>
+  instances.value
+    .filter((instance) => instance.edition !== 'bedrock')
+    .map((instance) => ({
+      title: instance.name || instance.path,
+      value: instance.path,
+    })),
+)
+
+watch(
+  [instances, selectedInstance],
+  () => {
+    if (!hostInstancePath.value && selectedInstance.value) {
+      hostInstancePath.value = selectedInstance.value
+    } else if (!hostInstancePath.value && instanceItems.value.length > 0) {
+      hostInstancePath.value = instanceItems.value[0].value
+    }
+  },
+  { immediate: true },
+)
+
 const isJoinedGameRunning = (connectionId?: string) => !!connectionId &&
   !!joinedInstancePaths[connectionId] &&
   (
@@ -554,39 +900,53 @@ const peerItems = computed(() => {
   })
 })
 
-const connectionProblemSince = reactive(new Map<string, number>())
-const connectionClock = ref(Date.now())
-useIntervalFn(() => {
-  connectionClock.value = Date.now()
-}, 1_000)
-watchEffect(() => {
-  const now = Date.now()
-  if (groupRole.value !== 'master' || groupState.value !== 'connected') {
-    connectionProblemSince.clear()
-    return
+const activeHostServer = computed(() => {
+  for (const item of peerItems.value) {
+    if (item.connection && item.lanServer) {
+      return {
+        connection: item.connection,
+        lanServer: item.lanServer,
+        member: item.member,
+        displayName:
+          item.member?.displayName ||
+          item.connection.userInfo.name ||
+          'Host',
+      }
+    }
   }
-  updateConnectionProblemSince(
-    connectionProblemSince,
-    groupMembers.value
-      .filter((member) => member.peerId !== groupSelfPeerId.value)
-      .map((member) => ({
-        member,
-        connectionState: connections.value.find(
-          (connection) => connection.remoteId === member.peerId,
-        )?.connectionState,
-      })),
-    now,
-  )
+  return undefined
 })
-const hasProblematicNat = computed(() => isProblematicNatType(natType.value))
-const hasLongRoomConnectionProblem = computed(
-  () =>
-    groupRole.value === 'master' &&
-    hasLongConnectionProblem(connectionProblemSince, connectionClock.value),
+
+const isHostBroadcasting = computed(() => runningClientInstances.value.length > 0)
+
+watch(
+  [group, groupRole, () => runningClientInstances.value.join(',')],
+  ([roomId, role]) => {
+    if (!roomId || role !== 'master') return
+    const active = runningClientInstances.value.length > 0
+    const inst = instances.value.find((i) => i.path === (hostInstancePath.value || runningClientInstances.value[0]))
+    void updateGroupMetadata(roomId, {
+      ...(activeGroupTitle.value ? { name: activeGroupTitle.value } : {}),
+      hostedServer: active
+        ? {
+            motd: inst?.name || 'Minecraft Server',
+            instanceName: inst?.name,
+            active: true,
+            updatedAt: Date.now(),
+          }
+        : null,
+    })
+  },
 )
 
 watch(group, (value) => {
-  if (value) groupId.value = value
+  if (value) {
+    groupId.value = value
+    localGroupError.value = ''
+  } else {
+    invitedInSession.clear()
+    activeGroupTitle.value = ''
+  }
 }, { immediate: true })
 
 const natIcons = computed(() => ({
@@ -717,37 +1077,117 @@ async function joinPeerGame(
   }
 }
 
+async function launchHostInstance() {
+  if (!hostInstancePath.value || launchingHostInstance.value) return
+  launchingHostInstance.value = true
+  try {
+    await launch(hostInstancePath.value, () => commandHost.dispatch('instance.launch', {
+      instance: hostInstancePath.value,
+    }))
+  } finally {
+    launchingHostInstance.value = false
+  }
+}
+
 async function onJoin() {
   if (joiningGroup.value) return
   joiningGroup.value = true
+  localGroupError.value = ''
   try {
     if (group.value) {
       await leaveGroup()
+      groupId.value = ''
     } else {
       const roomId = groupId.value.trim()
-      if (roomId) await joinGroup(roomId)
-      else await createGroup()
+      if (roomId) {
+        activeGroupTitle.value = ''
+        await joinGroup(roomId)
+      } else {
+        const title = newGroupName.value.trim()
+        activeGroupTitle.value = title
+        setNextFirebaseGroupSetup({ name: title || undefined })
+        await createGroup()
+        newGroupName.value = ''
+      }
     }
+  } catch (error) {
+    localGroupError.value = getErrorMessage(error)
   } finally {
     joiningGroup.value = false
   }
 }
+
+async function joinInvitedGroup(invite: FrostGroupInvite) {
+  if (joiningGroup.value) return
+  joiningGroup.value = true
+  localGroupError.value = ''
+  try {
+    activeGroupTitle.value = invite.name
+    groupId.value = invite.roomId
+    await joinGroup(invite.roomId)
+    section.value = 'connections'
+  } catch (error) {
+    localGroupError.value = getErrorMessage(error)
+  } finally {
+    joiningGroup.value = false
+  }
+}
+
+async function createGroupForFriend(friend: FrostFriendSummary) {
+  if (joiningGroup.value) return
+  joiningGroup.value = true
+  localGroupError.value = ''
+  try {
+    const title = `${friend.displayName}'s Squad`
+    activeGroupTitle.value = title
+    setNextFirebaseGroupSetup({ name: title, invitedUids: [friend.uid] })
+    await createGroup()
+    invitedInSession.add(friend.uid)
+    section.value = 'connections'
+  } catch (error) {
+    localGroupError.value = getErrorMessage(error)
+  } finally {
+    joiningGroup.value = false
+  }
+}
+
+async function inviteFriend(friendUid: string) {
+  if (!group.value) return
+  await inviteFriendToGroup(group.value, friendUid, activeGroupTitle.value || undefined)
+  invitedInSession.add(friendUid)
+}
+
+async function runFriendSearch() {
+  lastFriendQuery.value = friendQuery.value.trim()
+  searchAttempted.value = !!lastFriendQuery.value
+  await searchUsers(friendQuery.value)
+}
+
+async function sendRequest(user: FrostUserProfile) {
+  await sendFriendRequest(user)
+}
+
+async function acceptRequest(requestId: string) {
+  await acceptFriendRequest(requestId)
+}
+
 function copyGroup() {
   if (!groupId.value) return
   windowController.writeClipboard(groupId.value)
   copied.value = true
   setTimeout(() => { copied.value = false }, 3_000)
 }
-function edit(id: string, initiator: boolean) {
-  if (initiator) showInitiate(id)
-  else showReceive(id)
+
+function copyFriendCode() {
+  if (!myFriendCode.value) return
+  windowController.writeClipboard(myFriendCode.value)
+  copiedCode.value = true
+  setTimeout(() => { copiedCode.value = false }, 2_500)
 }
+
 function onDrop(event: DragEvent) {
   const url = event.dataTransfer?.getData('xmcl/url')
   if (url) handleUrl(url)
-}
-function openRouter() {
-  if (device.value?.modelURL) open(device.value.modelURL, '_blank')
 }
 
 const {
@@ -792,91 +1232,9 @@ onScopeDispose(() => {
   resolveInstanceUpdate = undefined
 })
 
-const togetherOverview = shallowRef<XmclTogetherOverview>()
-const togetherOrder = shallowRef<XmclTogetherOrder>()
-const togetherLoading = ref(false)
-const togetherError = shallowRef<unknown>()
-async function runTogether(action: () => Promise<void>) {
-  if (togetherLoading.value) return
-  togetherLoading.value = true
-  togetherError.value = undefined
-  try { await action() } catch (error) { togetherError.value = error } finally { togetherLoading.value = false }
-}
-function refreshTogether() {
-  return runTogether(async () => {
-    if (togetherOrder.value?.status === 'pending') togetherOrder.value = await togetherService.getTogetherOrder(togetherOrder.value.orderId)
-    togetherOverview.value = await togetherService.getTogetherOverview()
-  })
-}
-function claimTogetherTrial() {
-  return runTogether(async () => {
-    await togetherService.claimTogetherTrial()
-    togetherOverview.value = await togetherService.getTogetherOverview()
-    await refreshIceServers()
-  })
-}
-function createTogetherTopUp(amountMinor: number) {
-  return runTogether(async () => {
-    togetherOrder.value = await togetherService.createTogetherOrder(amountMinor)
-    const approvalUrl = togetherOrder.value.approvalUrl
-    if (!approvalUrl || !isWaffoCheckoutUrl(approvalUrl)) {
-      throw new Error('invalid_waffo_checkout_url')
-    }
-    open(approvalUrl, '_blank')
-  })
-}
-function subscribeTogether() {
-  return runTogether(async () => {
-    await togetherService.subscribeTogether()
-    togetherOverview.value = await togetherService.getTogetherOverview()
-    await refreshIceServers()
-  })
-}
-function cancelTogether() {
-  return runTogether(async () => {
-    await togetherService.cancelTogether()
-    togetherOverview.value = await togetherService.getTogetherOverview()
-  })
-}
-const togetherRecommendationAction = computed(() =>
-  getTogetherRecommendationAction(togetherOverview.value?.trial.status),
-)
-const showTogetherRecommendation = computed(() =>
-  shouldRecommendTogether({
-    problematicNat: hasProblematicNat.value,
-    isMaster: groupRole.value === 'master',
-    longConnectionProblem: hasLongRoomConnectionProblem.value,
-    trialStatus: togetherOverview.value?.trial.status,
-    subscriptionStatus: togetherOverview.value?.subscription?.status,
-  }),
-)
-function onTogetherAction() {
-  if (togetherRecommendationAction.value === 'try') {
-    void claimTogetherTrial()
-  }
-}
 onMounted(() => {
-  void refreshTogether()
   void refreshNatType()
 })
-useEventListener(window, 'focus', () => {
-  if (togetherOrder.value?.status === 'pending') void refreshTogether()
-})
-
-const relayAllowance = computed(() =>
-  togetherOverview.value?.subscription?.status === 'active'
-    ? togetherOverview.value.allowances.turnEgressBytes
-    : undefined,
-)
-const hasTogetherHome = computed(() =>
-  togetherOverview.value?.subscription?.status === 'active',
-)
-const turnserverItems = computed(() => Object.entries(turnservers.value).map(([value, text]) => ({ value, text })))
-function formatBytes(bytes: number) {
-  const units = ['B', 'KB', 'MB', 'GB', 'TB']
-  const index = bytes > 0 ? Math.min(Math.floor(Math.log(bytes) / Math.log(1000)), units.length - 1) : 0
-  return `${new Intl.NumberFormat(locale.value, { maximumFractionDigits: 2 }).format(bytes / 1000 ** index)} ${units[index]}`
-}
 
 useTutorial(
   computed(() => [
@@ -925,7 +1283,23 @@ useTutorial(
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 0 8px 18px;
+  padding: 0 8px 14px;
+}
+
+.rail-profile {
+  padding: 8px 10px;
+  border: 1px solid rgba(var(--v-border-color), calc(var(--v-border-opacity) * 0.8));
+  border-radius: 8px;
+  background: rgba(var(--v-theme-on-surface), 0.035);
+}
+
+.rail-code-btn {
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
 }
 
 .rail-nav {
@@ -944,73 +1318,6 @@ useTutorial(
   background: rgba(var(--v-theme-on-surface), 0.035);
 }
 
-.rail-router {
-  appearance: none;
-  display: flex;
-  width: 100%;
-  min-width: 0;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 8px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.rail-router:hover:not(:disabled),
-.rail-router:focus-visible {
-  background: rgba(var(--v-theme-on-surface), 0.06);
-}
-
-.rail-router:disabled {
-  cursor: default;
-}
-
-.rail-ip {
-  appearance: none;
-  display: flex;
-  width: 100%;
-  min-width: 0;
-  flex-direction: column;
-  align-items: flex-start;
-  padding: 7px 8px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 0.15s ease;
-}
-
-.rail-ip:hover,
-.rail-ip:focus-visible {
-  background: rgba(var(--v-theme-on-surface), 0.06);
-}
-
-.rail-ip:focus-visible {
-  outline: 2px solid rgb(var(--v-theme-primary));
-  outline-offset: 1px;
-}
-
-.rail-relay {
-  padding: 9px 10px;
-  border: 1px solid rgba(var(--v-theme-success), 0.28);
-  border-radius: 6px;
-  background: rgba(var(--v-theme-success), 0.08);
-}
-
-.rail-support {
-  padding: 9px 10px;
-  border-left: 2px solid rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.06);
-}
-
 .desktop-main {
   display: grid;
   min-width: 0;
@@ -1023,29 +1330,47 @@ useTutorial(
 
 .join-panel {
   min-width: 0;
+  padding: 16px 20px;
   border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
   border-radius: 8px;
   background: rgba(var(--v-theme-surface), 0.86);
 }
 
-.join-panel {
-  padding: 18px 20px;
-}
-
 .join-heading,
 .panel-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
 }
 
 .join-controls {
   display: grid;
   align-items: center;
-  grid-template-columns: minmax(240px, 1fr) auto auto;
+  grid-template-columns: minmax(220px, 1fr) auto auto;
   gap: 10px;
-  margin-top: 16px;
+  margin-top: 14px;
+}
+
+.join-controls--creating {
+  grid-template-columns: minmax(180px, 1fr) minmax(200px, 1fr) auto auto;
+}
+
+.invites-grid {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+
+.invite-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(var(--v-theme-primary), 0.35);
+  border-radius: 8px;
+  background: rgba(var(--v-theme-primary), 0.07);
 }
 
 .content-panel {
@@ -1055,13 +1380,48 @@ useTutorial(
   overflow: auto;
 }
 
+.host-server-card,
+.member-join-card {
+  padding: 14px 16px;
+  border: 1px solid rgba(var(--v-theme-primary), 0.3);
+  border-radius: 8px;
+  background: rgba(var(--v-theme-surface), 0.72);
+}
+
+.host-server-controls {
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.friend-search-bar {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.guide-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.guide-step {
+  padding: 16px;
+  border: 1px solid rgba(var(--v-border-color), calc(var(--v-border-opacity) * 0.75));
+  border-radius: 8px;
+  background: rgba(var(--v-theme-surface), 0.55);
+}
+
 .connection-list {
   display: grid;
   gap: 8px;
   margin-top: 16px;
 }
-.connection-row,
-.port-row {
+
+.connection-row {
   display: flex;
   min-width: 0;
   align-items: center;
@@ -1080,11 +1440,6 @@ useTutorial(
   margin-top: 14px;
 }
 
-.port-row {
-  margin: 6px 16px;
-  justify-content: space-between;
-}
-
 @media (max-width: 920px) {
   .multiplayer-desktop {
     --workspace-side-panel-width: 220px;
@@ -1099,6 +1454,11 @@ useTutorial(
     padding: 12px 14px;
   }
 
+  .join-controls--creating,
+  .host-server-controls {
+    grid-template-columns: 1fr;
+  }
+
   .content-panel {
     padding: 4px 6px 12px;
   }
@@ -1106,7 +1466,6 @@ useTutorial(
   .rail-brand .text-caption {
     display: none;
   }
-
 }
 
 @media (max-height: 520px) {
@@ -1116,12 +1475,6 @@ useTutorial(
 
   .rail-brand {
     padding-bottom: 8px;
-  }
-
-  .rail-network .rail-router,
-  .rail-network .rail-ip,
-  .rail-network .rail-relay {
-    display: none;
   }
 
   .join-panel {

@@ -48,3 +48,4 @@ interface File {
 }
 
 declare const multiplayerNetworkDiagnostics: import('@xmcl/runtime-api').NetworkDiagnostics
+declare const multiplayerFirebaseRoom: import('../../fl-electron-app/multiplayerFirebaseRoom').MultiplayerFirebaseRoomBridge | undefined

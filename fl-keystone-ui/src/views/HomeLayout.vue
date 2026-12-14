@@ -8,16 +8,17 @@
     <HomeHeader ref="headerEl" class="sticky top-0 z-20" />
 
     <!-- This is to fix strange hover color issue... -->
-    <router-view v-slot="{ Component }">
-      <transition
-        name="frost-page-zoom"
-        mode="out-in"
-        @after-enter="end"
-        @leave="start"
-      >
-        <component :is="Component" />
-      </transition>
-    </router-view>
+    <div class="relative flex-1 min-h-0 flex flex-col">
+      <router-view v-slot="{ Component }">
+        <transition
+          name="frost-page-zoom"
+          @after-enter="end"
+          @leave="start"
+        >
+          <component :is="Component" />
+        </transition>
+      </router-view>
+    </div>
 
     <HomeLogDialog />
     <HomeDropModpackDialog />

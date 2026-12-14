@@ -92,6 +92,8 @@ const STANCE_PROFILES: Record<SkinAnimationType, StanceParticleProfile> = {
 }
 
 let animationId: number | null = null
+let lastRenderTime = 0
+const PARTICLE_FRAME_INTERVAL_MS = 1000 / 30
 let width = 0
 let height = 0
 let particles: Particle[] = []
@@ -179,7 +181,7 @@ function createParticle(w: number, h: number, initial = false): Particle {
 
 function resize() {
   if (!canvasRef.value) return
-  const dpr = Math.min(window.devicePixelRatio || 1, 2)
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
   width = window.innerWidth
   height = window.innerHeight
   canvasRef.value.width = width * dpr
@@ -202,23 +204,44 @@ function initParticles() {
   }
 }
 
-function render(animateFrame = true) {
+function scheduleNextFrame() {
+  animationId = requestAnimationFrame((ts) => render(true, ts))
+}
+
+function render(animateFrame = true, timestamp = 0) {
   if (!canvasRef.value) return
+  if (animateFrame && timestamp > 0 && lastRenderTime > 0 && timestamp - lastRenderTime < PARTICLE_FRAME_INTERVAL_MS) {
+    if (!prefersReducedMotion() && !shouldPauseRender.value) {
+      scheduleNextFrame()
+    } else {
+      animationId = null
+    }
+    return
+  }
+
+  const dtScale = animateFrame && timestamp > 0 && lastRenderTime > 0
+    ? Math.min(2.5, Math.max(0.5, (timestamp - lastRenderTime) / 16.667))
+    : 1
+  if (animateFrame && timestamp > 0) {
+    lastRenderTime = timestamp
+  }
+
   const ctx = canvasRef.value.getContext('2d')
   if (!ctx) return
 
   const profile = getActiveProfile()
   ctx.clearRect(0, 0, width, height)
 
-  currentParallaxX += (targetParallaxX - currentParallaxX) * 0.05
-  currentParallaxY += (targetParallaxY - currentParallaxY) * 0.05
+  const parallaxLerp = Math.min(0.25, 0.05 * dtScale)
+  currentParallaxX += (targetParallaxX - currentParallaxX) * parallaxLerp
+  currentParallaxY += (targetParallaxY - currentParallaxY) * parallaxLerp
 
   for (let i = 0; i < particles.length; i++) {
     const p = particles[i]
     if (animateFrame) {
-      p.angle += p.swaySpeed
-      p.x += Math.sin(p.angle) * p.swayAmount + p.vx
-      p.y += p.vy
+      p.angle += p.swaySpeed * dtScale
+      p.x += (Math.sin(p.angle) * p.swayAmount + p.vx) * dtScale
+      p.y += p.vy * dtScale
       p.alpha = p.baseAlpha + Math.sin(p.angle * 2) * 0.08
 
       // Gentle cursor breeze repulsion
@@ -228,7 +251,7 @@ function render(animateFrame = true) {
         const distSq = dx * dx + dy * dy
         if (distSq < 10000 && distSq > 0) {
           const dist = Math.sqrt(distSq)
-          const force = (1 - dist / 100) * 0.7
+          const force = (1 - dist / 100) * 0.7 * dtScale
           p.x += (dx / dist) * force
           p.y += (dy / dist) * (force * 0.4)
         }
@@ -276,7 +299,7 @@ function render(animateFrame = true) {
   }
 
   if (animateFrame && !prefersReducedMotion() && !shouldPauseRender.value) {
-    animationId = requestAnimationFrame(() => render(true))
+    scheduleNextFrame()
   } else {
     animationId = null
   }
@@ -307,7 +330,8 @@ watch(shouldPauseRender, (paused) => {
       animationId = null
     }
   } else if (!prefersReducedMotion() && animationId === null && canvasRef.value) {
-    animationId = requestAnimationFrame(() => render(true))
+    lastRenderTime = 0
+    scheduleNextFrame()
   }
 })
 
@@ -320,7 +344,8 @@ onMounted(() => {
   if (prefersReducedMotion()) {
     render(false)
   } else if (!shouldPauseRender.value) {
-    animationId = requestAnimationFrame(() => render(true))
+    lastRenderTime = 0
+    scheduleNextFrame()
   }
 })
 

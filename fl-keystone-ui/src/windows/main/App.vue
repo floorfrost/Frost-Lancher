@@ -14,9 +14,9 @@
     >
       <AppSideBarClassic v-if="sidebarStyle === 'classic'" />
       <AppSideBarNotch v-else />
-      <main class="relative flex min-h-0 max-h-full flex-1 flex-col overflow-auto" :class="mainClasses">
+      <main class="relative flex min-h-0 max-h-full flex-1 flex-col overflow-x-hidden overflow-y-auto" :class="mainClasses">
         <router-view v-slot="{ Component }">
-          <transition name="frost-page-zoom" mode="out-in">
+          <transition name="frost-page-zoom">
             <component :is="Component" class="z-2" />
           </transition>
         </router-view>
@@ -419,46 +419,4 @@ img {
   box-shadow: var(--frost-glass-shadow);
 }
 
-/* Page Zoom-In Navigation Transition */
-.frost-page-zoom-enter-active {
-  transition: opacity 0.32s cubic-bezier(0.16, 1, 0.3, 1),
-              transform 0.32s cubic-bezier(0.16, 1, 0.3, 1),
-              filter 0.32s cubic-bezier(0.16, 1, 0.3, 1) !important;
-  transform-origin: center 25%;
-  will-change: opacity, transform, filter;
-  backface-visibility: hidden;
-}
-
-.frost-page-zoom-leave-active {
-  transition: opacity 0.16s cubic-bezier(0.4, 0, 1, 1),
-              transform 0.16s cubic-bezier(0.4, 0, 1, 1),
-              filter 0.16s cubic-bezier(0.4, 0, 1, 1) !important;
-  transform-origin: center 25%;
-  will-change: opacity, transform, filter;
-  backface-visibility: hidden;
-}
-
-.frost-page-zoom-enter-from {
-  opacity: 0 !important;
-  transform: scale(0.92) translateY(14px) !important;
-  filter: blur(8px) !important;
-}
-
-.frost-page-zoom-enter-to {
-  opacity: 1 !important;
-  transform: scale(1) translateY(0) !important;
-  filter: blur(0px) !important;
-}
-
-.frost-page-zoom-leave-from {
-  opacity: 1 !important;
-  transform: scale(1) translateY(0) !important;
-  filter: blur(0px) !important;
-}
-
-.frost-page-zoom-leave-to {
-  opacity: 0 !important;
-  transform: scale(1.05) translateY(-8px) !important;
-  filter: blur(6px) !important;
-}
 </style>

@@ -658,8 +658,6 @@ instanceUpdate:
   update: अपडेट शुरू करें
 instances:
   add: गेम बनाएं
-  installFrostClient: फ्रॉस्ट क्लाइंट मॉडपैक इंस्टॉल करें
-  installFrostClientHint: Minecraft {version} के लिए Fabric पर Frost Client (स्किन/केप सिंक और कस्टम UI) स्वचालित रूप से इंस्टॉल करता है।
   addCurseForgeDescription: कर्सफ़ोर्ज डेटा फ़ोल्डर से आयात करें। आपको कर्सफ़ोर्ज के रूट डेटा फ़ोल्डर का चयन करना होगा
   addDescription: शुरुआत से एक नया इंस्टेंस बनाएं
   addMMCDescription: मौजूदा MultiMC इंस्टेंस आयात करें। आपको MultiMC से डेटा फ़ोल्डर का चयन करना होगा।

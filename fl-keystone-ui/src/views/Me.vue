@@ -584,11 +584,7 @@ useTutorial(
   height: 100%;
   cursor: pointer;
   display: flex;
-  transition: transform 0.3s ease;
-}
-
-.news-slide:hover {
-  transform: scale(1.01);
+  transition: opacity 0.2s ease;
 }
 
 .news-image-wrapper {

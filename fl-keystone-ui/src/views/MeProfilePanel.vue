@@ -10,7 +10,7 @@
 
     <!-- Hero Skin Showcase & Closet Card -->
     <div
-      v-glass-glow="{ tilt: 2 }"
+      v-glass-glow
       class="skin-cape-card surface-panel glass-glow-panel relative z-10 mx-3 mt-1 mb-2 flex-shrink-0 overflow-hidden"
     >
       <span class="glass-spotlight-fx" aria-hidden="true" />
@@ -403,7 +403,7 @@ async function onRemoveFriend(f: MinecraftFriend) {
 }
 
 .glass-glow-panel {
-  transform: perspective(900px) rotateX(var(--glass-tilt-x, 0deg)) rotateY(var(--glass-tilt-y, 0deg));
+  will-change: auto;
 }
 
 .skin-showcase-stage {

@@ -401,14 +401,15 @@ const { indicatorStyle: classicIndicatorStyle } = useSlidingIndicator(classicSid
   left: 0;
   border-radius: 16px;
   background: radial-gradient(circle at center, rgba(56, 189, 248, 0.22) 0%, rgba(56, 189, 248, 0.06) 100%);
-  box-shadow: 0 0 22px rgba(56, 189, 248, 0.32), inset 0 0 0 1px rgba(125, 211, 252, 0.42);
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.28), inset 0 0 0 1px rgba(125, 211, 252, 0.42);
   pointer-events: none;
   z-index: 0;
+  will-change: transform;
   transition:
-    transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1),
-    width 0.28s cubic-bezier(0.16, 1, 0.3, 1),
-    height 0.28s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.2s ease;
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.16s ease;
 }
 
 @media (prefers-reduced-motion: reduce) {

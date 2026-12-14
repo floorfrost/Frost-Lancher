@@ -751,12 +751,12 @@ transition: all 0.2s ease-in-out;
   max-width: 380px;
   min-width: 320px;
   background: var(--frost-glass-bg) !important;
-  backdrop-filter: blur(28px) saturate(190%) !important;
-  -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
+  backdrop-filter: blur(16px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(180%) !important;
   border: 1px solid var(--frost-glass-border) !important;
   border-radius: 18px !important;
   box-shadow: var(--frost-glass-shadow) !important;
-  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s ease, border-color 0.28s ease !important;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease !important;
   position: relative;
   overflow: hidden;
 }
@@ -765,26 +765,27 @@ transition: all 0.2s ease-in-out;
   content: '';
   position: absolute;
   top: -60%;
-  left: -70%;
+  left: 0;
   width: 50%;
   height: 220%;
   background: linear-gradient(65deg, transparent 0%, rgba(255, 255, 255, 0.16) 45%, rgba(56, 189, 248, 0.24) 50%, transparent 100%);
-  transform: rotate(25deg);
+  transform: translate3d(-170%, 0, 0) rotate(25deg);
+  will-change: transform, opacity;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.2s ease;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
 }
 
 .tabs-card:hover::after {
   opacity: 1;
-  left: 150%;
-  transition: left 0.75s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.15s ease;
+  transform: translate3d(320%, 0, 0) rotate(25deg);
+  transition: transform 0.68s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease;
 }
 
 .tabs-card:hover {
-  transform: translateY(-4px) scale(1.008) !important;
-  border-color: rgba(56, 189, 248, 0.90) !important;
-  box-shadow: 0 20px 48px -4px rgba(0, 0, 0, 0.60), 0 0 36px rgba(56, 189, 248, 0.55), 0 0 64px rgba(56, 189, 248, 0.25), inset 0 1px 2px 0 rgba(255, 255, 255, 0.4), inset 0 0 20px rgba(56, 189, 248, 0.16) !important;
+  transform: translate3d(0, -2px, 0) !important;
+  border-color: rgba(56, 189, 248, 0.85) !important;
+  box-shadow: 0 16px 36px -6px rgba(0, 0, 0, 0.55), 0 0 26px rgba(56, 189, 248, 0.42), inset 0 1px 2px 0 rgba(255, 255, 255, 0.38) !important;
 }
 
 .tabs-card>.icons, .tabs-card>.tabs-items {

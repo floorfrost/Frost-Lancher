@@ -720,8 +720,6 @@ instanceUpdate:
   update: Start Update
 instances:
   add: Create Game
-  installFrostClient: Install Frost Client Modpack
-  installFrostClientHint: Automatically installs Frost Client (skins/capes sync and UI) on Fabric for Minecraft {version}.
   instanceCount: '{count} instances'
   addCurseForgeDescription: Import from curseforge data folder. You need to select curseforge's root data folder
   addDescription: Create a new instance from scratch

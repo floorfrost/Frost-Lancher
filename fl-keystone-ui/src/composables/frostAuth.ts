@@ -11,12 +11,24 @@ import {
   type Auth,
   type User,
 } from 'firebase/auth'
+import {
+  getDatabase,
+  ref as dbRef,
+  set as dbSet,
+  type Database,
+} from 'firebase/database'
+import {
+  getFirestore,
+  initializeFirestore,
+  type Firestore,
+} from 'firebase/firestore'
 import { ref, readonly, triggerRef } from 'vue'
 import type { UserProfile } from '@xmcl/runtime-api'
 
 const firebaseConfig = {
   apiKey: 'AIzaSyDg0bYoCJJpg7rnPHp_TTgHixK6xAJLLGE',
   authDomain: 'frost-lancher.firebaseapp.com',
+  databaseURL: 'https://frost-lancher-default-rtdb.asia-southeast1.firebasedatabase.app',
   projectId: 'frost-lancher',
   storageBucket: 'frost-lancher.firebasestorage.app',
   messagingSenderId: '597839121026',
@@ -28,15 +40,68 @@ export const FROST_AUTH_RELOGIN_V2_KEY = 'frost_auth_relogin_v2'
 
 let firebaseApp: FirebaseApp | undefined
 let firebaseAuth: Auth | undefined
+let firebaseDb: Firestore | undefined
+let firebaseRtdb: Database | undefined
 
-function getFrostFirebaseAuth(): Auth {
+export function getFrostFirebaseApp(): FirebaseApp {
   if (!firebaseApp) {
     firebaseApp = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig)
   }
+  return firebaseApp
+}
+
+export function getFrostRealtimeDb(): Database {
+  if (!firebaseRtdb) {
+    firebaseRtdb = getDatabase(getFrostFirebaseApp(), firebaseConfig.databaseURL)
+  }
+  return firebaseRtdb
+}
+
+export function getFrostFirestoreDb(): Firestore {
+  if (!firebaseDb) {
+    const app = getFrostFirebaseApp()
+    try {
+      firebaseDb = initializeFirestore(app, {
+        experimentalAutoDetectLongPolling: true,
+      })
+    } catch {
+      firebaseDb = getFirestore(app)
+    }
+  }
+  return firebaseDb
+}
+
+function getFrostFirebaseAuth(): Auth {
   if (!firebaseAuth) {
-    firebaseAuth = getAuth(firebaseApp)
+    firebaseAuth = getAuth(getFrostFirebaseApp())
   }
   return firebaseAuth
+}
+
+export function deriveFrostFriendCode(uid: string): string {
+  return uid.slice(0, 8).toUpperCase()
+}
+
+export async function syncFrostUserDirectory(user: User | null): Promise<void> {
+  if (!user?.uid) return
+  try {
+    const rtdb = getFrostRealtimeDb()
+    const fallbackName = user.email?.split('@')[0]?.trim() || 'Player'
+    const displayName = user.displayName?.trim() || fallbackName
+    const email = user.email?.trim() || ''
+    await dbSet(dbRef(rtdb, `frostUsers/${user.uid}`), {
+      uid: user.uid,
+      displayName,
+      displayNameLower: displayName.toLowerCase(),
+      email,
+      emailLower: email.toLowerCase(),
+      friendCode: deriveFrostFriendCode(user.uid),
+      photoURL: user.photoURL || '',
+      updatedAt: Date.now(),
+    })
+  } catch {
+    // Non-fatal if offline or Realtime Database rules disallow profile directory writes
+  }
 }
 
 const frostUser = ref<User | null>(null)
@@ -60,6 +125,9 @@ function ensureAuthListener() {
     }
     frostUser.value = user
     frostAuthReady.value = true
+    if (user) {
+      void syncFrostUserDirectory(user)
+    }
   })
 }
 
@@ -157,6 +225,7 @@ export function useFrostAuth() {
         frostUser.value = getFrostFirebaseAuth().currentUser ?? cred.user
         triggerRef(frostUser)
       }
+      void syncFrostUserDirectory(getFrostFirebaseAuth().currentUser ?? cred.user)
       return true
     } catch (e) {
       error.value = formatFirebaseAuthError(e)

@@ -60,47 +60,50 @@ p {
     position: absolute;
 }
 
-/* Frost Page Navigation Zoom Transition */
+/* Frost Page Navigation Depth Transition (compositor-only, overlaps cleanly on rapid switch) */
 .frost-page-zoom-enter-active {
-    transition: opacity 0.32s cubic-bezier(0.16, 1, 0.3, 1),
-                transform 0.32s cubic-bezier(0.16, 1, 0.3, 1),
-                filter 0.32s cubic-bezier(0.16, 1, 0.3, 1) !important;
-    transform-origin: center 25%;
-    will-change: opacity, transform, filter;
+    position: relative;
+    z-index: 2;
+    transition: opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    transform-origin: center center;
+    will-change: opacity, transform;
     backface-visibility: hidden;
 }
 
 .frost-page-zoom-leave-active {
-    transition: opacity 0.16s cubic-bezier(0.4, 0, 1, 1),
-                transform 0.16s cubic-bezier(0.4, 0, 1, 1),
-                filter 0.16s cubic-bezier(0.4, 0, 1, 1) !important;
-    transform-origin: center 25%;
-    will-change: opacity, transform, filter;
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100%;
+    height: 100%;
+    z-index: 3 !important;
+    pointer-events: none !important;
+    overflow: hidden !important;
+    transition: opacity 0.16s cubic-bezier(0.32, 0, 0.67, 1),
+                transform 0.16s cubic-bezier(0.32, 0, 0.67, 1) !important;
+    transform-origin: center center;
+    will-change: opacity, transform;
     backface-visibility: hidden;
 }
 
 .frost-page-zoom-enter-from {
     opacity: 0 !important;
-    transform: scale(0.92) translateY(14px) !important;
-    filter: blur(8px) !important;
+    transform: translate3d(0, 6px, 0) scale(0.97) !important;
 }
 
 .frost-page-zoom-enter-to {
     opacity: 1 !important;
-    transform: scale(1) translateY(0) !important;
-    filter: blur(0px) !important;
+    transform: translate3d(0, 0, 0) scale(1) !important;
 }
 
 .frost-page-zoom-leave-from {
     opacity: 1 !important;
-    transform: scale(1) translateY(0) !important;
-    filter: blur(0px) !important;
+    transform: translate3d(0, 0, 0) scale(1) !important;
 }
 
 .frost-page-zoom-leave-to {
     opacity: 0 !important;
-    transform: scale(1.05) translateY(-8px) !important;
-    filter: blur(6px) !important;
+    transform: translate3d(0, -4px, 0) scale(1.02) !important;
 }
 
 .dark {
@@ -336,13 +339,11 @@ html:not(.dark) .v-tooltip__content {
 @keyframes dialogGlassBloom {
   0% {
     opacity: 0;
-    transform: scale(0.94) translateY(12px);
-    filter: blur(8px);
+    transform: translate3d(0, 8px, 0) scale(0.96);
   }
   100% {
     opacity: 1;
-    transform: scale(1) translateY(0);
-    filter: blur(0px);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
@@ -972,111 +973,110 @@ input, textarea, [contenteditable="true"] {
 /* Surface Subsections & Clickable Panels with Ambient Glass Glow */
 .surface-card-subsection {
   border: 1px solid rgba(14, 165, 233, 0.20) !important;
-  box-shadow: 0 10px 28px -6px rgba(15, 23, 42, 0.12), 0 0 14px rgba(56, 189, 248, 0.08), inset 0 1px 0 0 rgba(255, 255, 255, 0.92) !important;
-  transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+  box-shadow: 0 10px 26px -6px rgba(15, 23, 42, 0.12), 0 0 12px rgba(56, 189, 248, 0.08), inset 0 1px 0 0 rgba(255, 255, 255, 0.92) !important;
+  transition: box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease !important;
 }
 
 .dark .surface-card-subsection {
   border: 1px solid rgba(56, 189, 248, 0.22) !important;
-  box-shadow: 0 8px 32px -4px rgba(0, 0, 0, 0.40), 0 0 16px rgba(56, 189, 248, 0.10), inset 0 1px 1px 0 rgba(255, 255, 255, 0.18) !important;
+  box-shadow: 0 8px 28px -4px rgba(0, 0, 0, 0.38), 0 0 14px rgba(56, 189, 248, 0.10), inset 0 1px 1px 0 rgba(255, 255, 255, 0.18) !important;
 }
 
 .surface-card-subsection:hover {
-  transform: translateY(-2px) scale(1.006) !important;
-  border-color: rgba(2, 132, 199, 0.60) !important;
-  box-shadow: 0 14px 36px -6px rgba(14, 165, 233, 0.20), 0 0 24px rgba(56, 189, 248, 0.18), inset 0 1px 0 0 rgba(255, 255, 255, 0.96) !important;
+  border-color: rgba(2, 132, 199, 0.58) !important;
+  box-shadow: 0 12px 30px -6px rgba(14, 165, 233, 0.18), 0 0 20px rgba(56, 189, 248, 0.16), inset 0 1px 0 0 rgba(255, 255, 255, 0.96) !important;
 }
 
 .dark .surface-card-subsection:hover {
-  border-color: rgba(56, 189, 248, 0.85) !important;
-  box-shadow: 0 16px 44px -4px rgba(0, 0, 0, 0.55), 0 0 36px rgba(56, 189, 248, 0.50), 0 0 64px rgba(56, 189, 248, 0.25), inset 0 1px 2px 0 rgba(255, 255, 255, 0.35) !important;
+  border-color: rgba(56, 189, 248, 0.78) !important;
+  box-shadow: 0 14px 34px -4px rgba(0, 0, 0, 0.50), 0 0 26px rgba(56, 189, 248, 0.36), inset 0 1px 2px 0 rgba(255, 255, 255, 0.32) !important;
 }
 
 .surface-panel {
   border: 1px solid rgba(15, 23, 42, 0.12) !important;
-  box-shadow: 0 10px 30px -6px rgba(15, 23, 42, 0.12), inset 0 1px 0 0 rgba(255, 255, 255, 0.90) !important;
-  transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+  box-shadow: 0 10px 26px -6px rgba(15, 23, 42, 0.12), inset 0 1px 0 0 rgba(255, 255, 255, 0.90) !important;
+  transition: box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease !important;
 }
 
 .dark .surface-panel {
   border: 1px solid rgba(56, 189, 248, 0.22) !important;
-  box-shadow: 0 12px 36px -6px rgba(0, 0, 0, 0.45), 0 0 16px rgba(56, 189, 248, 0.10), inset 0 1px 1px 0 rgba(255, 255, 255, 0.18) !important;
+  box-shadow: 0 10px 30px -6px rgba(0, 0, 0, 0.42), 0 0 14px rgba(56, 189, 248, 0.10), inset 0 1px 1px 0 rgba(255, 255, 255, 0.18) !important;
 }
 
 .surface-panel:hover {
-  transform: translateY(-2px) scale(1.004) !important;
-  border-color: rgba(2, 132, 199, 0.60) !important;
-  box-shadow: 0 14px 36px -6px rgba(14, 165, 233, 0.20), 0 0 22px rgba(56, 189, 248, 0.18), inset 0 1px 0 0 rgba(255, 255, 255, 0.95) !important;
+  border-color: rgba(2, 132, 199, 0.58) !important;
+  box-shadow: 0 12px 30px -6px rgba(14, 165, 233, 0.18), 0 0 20px rgba(56, 189, 248, 0.16), inset 0 1px 0 0 rgba(255, 255, 255, 0.95) !important;
 }
 
 .dark .surface-panel:hover {
-  border-color: rgba(56, 189, 248, 0.85) !important;
-  box-shadow: 0 20px 48px -8px rgba(0, 0, 0, 0.60), 0 0 36px rgba(56, 189, 248, 0.50), 0 0 64px rgba(56, 189, 248, 0.25), inset 0 1px 2px 0 rgba(255, 255, 255, 0.35) !important;
+  border-color: rgba(56, 189, 248, 0.78) !important;
+  box-shadow: 0 14px 36px -6px rgba(0, 0, 0, 0.52), 0 0 26px rgba(56, 189, 248, 0.36), inset 0 1px 2px 0 rgba(255, 255, 255, 0.32) !important;
 }
 
 .surface-card-clickable {
   position: relative;
   overflow: hidden;
   border: 1px solid rgba(15, 23, 42, 0.12) !important;
-  box-shadow: 0 10px 28px -6px rgba(15, 23, 42, 0.12), inset 0 1px 0 0 rgba(255, 255, 255, 0.92) !important;
-  transition: box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+  box-shadow: 0 10px 26px -6px rgba(15, 23, 42, 0.12), inset 0 1px 0 0 rgba(255, 255, 255, 0.92) !important;
+  transition: box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 .dark .surface-card-clickable {
   border: 1px solid rgba(56, 189, 248, 0.24) !important;
-  box-shadow: 0 12px 36px -8px rgba(0, 0, 0, 0.45), 0 0 18px rgba(56, 189, 248, 0.12), inset 0 1px 1px 0 rgba(255, 255, 255, 0.20) !important;
+  box-shadow: 0 10px 30px -6px rgba(0, 0, 0, 0.42), 0 0 16px rgba(56, 189, 248, 0.12), inset 0 1px 1px 0 rgba(255, 255, 255, 0.20) !important;
 }
 
 .surface-card-clickable::before {
   content: '';
   position: absolute;
   top: -60%;
-  left: -80%;
-  width: 60%;
+  left: 0;
+  width: 55%;
   height: 220%;
   background: linear-gradient(
     115deg,
     transparent 0%,
     transparent 35%,
     rgba(56, 189, 248, 0.14) 48%,
-    rgba(255, 255, 255, 0.35) 50%,
-    rgba(168, 85, 247, 0.18) 52%,
+    rgba(255, 255, 255, 0.32) 50%,
+    rgba(168, 85, 247, 0.16) 52%,
     transparent 65%,
     transparent 100%
   );
-  transform: rotate(24deg);
+  transform: translate3d(-170%, 0, 0) rotate(24deg);
+  will-change: transform, opacity;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.2s ease;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
   z-index: 5;
 }
 
 .surface-card-clickable:hover::before {
   opacity: 1;
-  left: 160%;
-  transition: left 0.85s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+  transform: translate3d(290%, 0, 0) rotate(24deg);
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
 }
 
 .surface-card-clickable:hover {
-  transform: translateY(-5px) scale(1.014) !important;
+  transform: translate3d(0, -2px, 0) !important;
   border-color: rgba(2, 132, 199, 0.72) !important;
-  box-shadow: 0 18px 40px -8px rgba(14, 165, 233, 0.24), 0 0 24px rgba(56, 189, 248, 0.20), inset 0 1px 0 0 rgba(255, 255, 255, 0.96) !important;
+  box-shadow: 0 16px 34px -8px rgba(14, 165, 233, 0.22), 0 0 22px rgba(56, 189, 248, 0.18), inset 0 1px 0 0 rgba(255, 255, 255, 0.96) !important;
 }
 
 .dark .surface-card-clickable:hover {
-  border-color: rgba(56, 189, 248, 0.95) !important;
-  box-shadow: 0 22px 50px -8px rgba(0, 0, 0, 0.65), 0 0 36px rgba(56, 189, 248, 0.55), 0 0 64px rgba(56, 189, 248, 0.25), inset 0 1px 2px 0 rgba(255, 255, 255, 0.40) !important;
+  border-color: rgba(56, 189, 248, 0.90) !important;
+  box-shadow: 0 18px 38px -8px rgba(0, 0, 0, 0.58), 0 0 28px rgba(56, 189, 248, 0.42), inset 0 1px 2px 0 rgba(255, 255, 255, 0.38) !important;
 }
 
 .surface-card-clickable:active {
-  transform: translateY(1px) scale(0.985) !important;
+  transform: translate3d(0, 0, 0) scale(0.992) !important;
 }
 
 /* List Row Micro-interactions */
 .surface-card-row {
   border: 1px solid rgba(15, 23, 42, 0.10) !important;
   box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.10) !important;
-  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease, border-color 0.22s ease, background-color 0.2s ease !important;
+  transition: box-shadow 0.18s ease, border-color 0.18s ease, background-color 0.18s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 .dark .surface-card-row {
@@ -1085,33 +1085,32 @@ input, textarea, [contenteditable="true"] {
 }
 
 .surface-card-row:hover {
-  transform: translateX(4px) scale(1.006) !important;
   border-color: rgba(2, 132, 199, 0.60) !important;
-  box-shadow: 0 8px 22px -4px rgba(14, 165, 233, 0.18) !important;
+  box-shadow: 0 8px 20px -4px rgba(14, 165, 233, 0.18) !important;
 }
 
 .dark .surface-card-row:hover {
-  border-color: rgba(56, 189, 248, 0.85) !important;
-  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.50), 0 0 20px rgba(56, 189, 248, 0.35) !important;
+  border-color: rgba(56, 189, 248, 0.82) !important;
+  box-shadow: 0 8px 22px -4px rgba(0, 0, 0, 0.48), 0 0 18px rgba(56, 189, 248, 0.30) !important;
 }
 
 .surface-card-row:active {
-  transform: translateX(1px) scale(0.99) !important;
+  transform: scale(0.994) !important;
 }
 
 /* Stagger entrance utility for lists and card grids */
 .animate-stagger-in > * {
-  animation: cardFadeInUp 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: cardFadeInUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-.animate-stagger-in > *:nth-child(1) { animation-delay: 0.03s; }
-.animate-stagger-in > *:nth-child(2) { animation-delay: 0.06s; }
-.animate-stagger-in > *:nth-child(3) { animation-delay: 0.09s; }
-.animate-stagger-in > *:nth-child(4) { animation-delay: 0.12s; }
-.animate-stagger-in > *:nth-child(5) { animation-delay: 0.15s; }
-.animate-stagger-in > *:nth-child(6) { animation-delay: 0.18s; }
-.animate-stagger-in > *:nth-child(7) { animation-delay: 0.21s; }
-.animate-stagger-in > *:nth-child(8) { animation-delay: 0.24s; }
-.animate-stagger-in > *:nth-child(n+9) { animation-delay: 0.27s; }
+.animate-stagger-in > *:nth-child(1) { animation-delay: 0.015s; }
+.animate-stagger-in > *:nth-child(2) { animation-delay: 0.03s; }
+.animate-stagger-in > *:nth-child(3) { animation-delay: 0.045s; }
+.animate-stagger-in > *:nth-child(4) { animation-delay: 0.06s; }
+.animate-stagger-in > *:nth-child(5) { animation-delay: 0.075s; }
+.animate-stagger-in > *:nth-child(6) { animation-delay: 0.09s; }
+.animate-stagger-in > *:nth-child(7) { animation-delay: 0.105s; }
+.animate-stagger-in > *:nth-child(8) { animation-delay: 0.12s; }
+.animate-stagger-in > *:nth-child(n+9) { animation-delay: 0.135s; }
 
 /* Pointer-tracking frosted glass spotlight overlay (driven by v-glass-glow) */
 .glass-spotlight-fx {
@@ -1177,13 +1176,11 @@ input, textarea, [contenteditable="true"] {
 @keyframes cardFadeInUp {
   0% {
     opacity: 0;
-    transform: translateY(14px) scale(0.97);
-    filter: blur(4px);
+    transform: translate3d(0, 10px, 0) scale(0.985);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
-    filter: blur(0px);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
