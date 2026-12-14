@@ -6,8 +6,10 @@ import {
 import type { MultiplayerIceServerCredential } from '@xmcl/runtime-api'
 import { createTogetherMultiplayer } from '@xmcl/multiplayer-core/multiplayer'
 import { createTogetherRoomApi, type TogetherRoomApi } from '@xmcl/multiplayer-core/room'
-import ElectronLauncherApp from './ElectronLauncherApp'
-import { ElectronController } from './ElectronController'
+import { readJson } from 'fs-extra'
+import { join } from 'path'
+import type ElectronLauncherApp from './ElectronLauncherApp'
+import type { ElectronController } from './ElectronController'
 import defaultApp from './defaultApp'
 import { createMainLocalNetwork, createMainSharedFiles } from './mainMultiplayerAdapters'
 import { createMultiplayerTelemetryReporter } from './multiplayerTelemetry'
@@ -61,23 +63,42 @@ export const pluginMultiplayer: LauncherAppPlugin = (rawApp) => {
       getBaseUrl: () => options.init.signalingBaseUrl,
       fetch: (url, init) => electronSession.fetch(url, init),
     })
-    const defaultIceCredential: MultiplayerIceServerCredential = {
-      stuns: [
-        'stun:stun.l.google.com:19302',
-        'stun:stun1.l.google.com:19302',
-        'stun:stun2.l.google.com:19302',
-        'stun:stun3.l.google.com:19302',
-      ],
-      servers: [
+    const buildDefaultIceCredential = async (): Promise<MultiplayerIceServerCredential> => {
+      const servers: RTCIceServer[] = [
         {
           urls: [
             'stun:stun.l.google.com:19302',
             'stun:stun1.l.google.com:19302',
             'stun:stun2.l.google.com:19302',
-            'stun:stun3.l.google.com:19302',
+            'stun:stun.cloudflare.com:3478',
           ],
         },
-      ],
+      ]
+      try {
+        const turnCfg = await readJson(join(options.init.appDataPath, 'together-turn.json')) as {
+          urls?: string
+          username?: string
+          credential?: string
+        }
+        if (turnCfg?.urls?.trim()) {
+          servers.push({
+            urls: turnCfg.urls.split(',').map((u) => u.trim()).filter(Boolean),
+            ...(turnCfg.username?.trim() ? { username: turnCfg.username.trim() } : {}),
+            ...(turnCfg.credential ? { credential: turnCfg.credential } : {}),
+          })
+        }
+      } catch {
+        // No custom TURN relay configured
+      }
+      return {
+        stuns: [
+          'stun:stun.l.google.com:19302',
+          'stun:stun1.l.google.com:19302',
+          'stun:stun2.l.google.com:19302',
+          'stun:stun.cloudflare.com:3478',
+        ],
+        servers,
+      }
     }
     const firebaseRoomApi = controller.firebaseRoom.createRoomApi(async () => {
       if (options.getTelemetryAccountId()) {
@@ -85,7 +106,7 @@ export const pluginMultiplayer: LauncherAppPlugin = (rawApp) => {
           return await xmclRoomApi.getIceServerCredential()
         } catch {}
       }
-      return defaultIceCredential
+      return buildDefaultIceCredential()
     })
     const roomApi: TogetherRoomApi = {
       createRoom: async (displayName, maxPeers) => {

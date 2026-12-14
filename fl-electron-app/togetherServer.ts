@@ -27,7 +27,15 @@ export interface TogetherServerState extends TogetherServerConfig {
   installed: boolean
   pid?: number
   serverDir: string
+  directAddress?: string
+  lanAddress?: string
   error?: string
+}
+
+export interface TogetherTurnConfig {
+  urls: string
+  username?: string
+  credential?: string
 }
 
 export interface TogetherServerProfileSummary {
@@ -68,6 +76,8 @@ export const togetherServerChannels = {
   selectProfile: 'together-server:select-profile',
   createProfile: 'together-server:create-profile',
   deleteProfile: 'together-server:delete-profile',
+  getTurnConfig: 'together-server:get-turn-config',
+  saveTurnConfig: 'together-server:save-turn-config',
   listVersions: 'together-server:list-versions',
   installSoftware: 'together-server:install-software',
   updateConfig: 'together-server:update-config',
@@ -90,6 +100,8 @@ export interface TogetherServerBridge {
   selectProfile(id: string): Promise<TogetherServerState>
   createProfile(options: TogetherServerCreateProfileOptions): Promise<TogetherServerState>
   deleteProfile(id: string): Promise<TogetherServerProfileSummary[]>
+  getTurnConfig(): Promise<TogetherTurnConfig | null>
+  saveTurnConfig(config: TogetherTurnConfig | null): Promise<TogetherTurnConfig | null>
   listVersions(software: TogetherServerSoftware): Promise<string[]>
   installSoftware(options: { software: TogetherServerSoftware; mcVersion: string }): Promise<TogetherServerState>
   updateConfig(patch: Partial<Pick<TogetherServerConfig, 'ramGb' | 'port' | 'motd' | 'maxPlayers' | 'onlineMode' | 'name'>>): Promise<TogetherServerState>

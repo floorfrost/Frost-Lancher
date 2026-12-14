@@ -7,6 +7,7 @@ import {
   type TogetherServerInstallAddonOptions,
   type TogetherServerSoftware,
   type TogetherServerState,
+  type TogetherTurnConfig,
 } from '../togetherServer'
 
 const api: TogetherServerBridge = {
@@ -17,6 +18,9 @@ const api: TogetherServerBridge = {
   createProfile: (options: TogetherServerCreateProfileOptions) =>
     ipcRenderer.invoke(togetherServerChannels.createProfile, options),
   deleteProfile: (id: string) => ipcRenderer.invoke(togetherServerChannels.deleteProfile, id),
+  getTurnConfig: () => ipcRenderer.invoke(togetherServerChannels.getTurnConfig),
+  saveTurnConfig: (config: TogetherTurnConfig | null) =>
+    ipcRenderer.invoke(togetherServerChannels.saveTurnConfig, config),
   listVersions: (software: TogetherServerSoftware) =>
     ipcRenderer.invoke(togetherServerChannels.listVersions, software),
   installSoftware: (options: { software: TogetherServerSoftware; mcVersion: string }) =>

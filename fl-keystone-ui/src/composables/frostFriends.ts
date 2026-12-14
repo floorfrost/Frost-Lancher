@@ -51,6 +51,8 @@ export interface FrostHostedServerInfo {
   motd: string
   instanceName?: string
   port?: number
+  directAddress?: string
+  lanAddress?: string
   active: boolean
   updatedAt: number
 }
@@ -117,6 +119,7 @@ export function classifyFriendRelations(
 const rawRelations = ref<FrostFriendRelation[]>([])
 const myGroups = ref<FrostGroupInvite[]>([])
 const groupInvites = ref<FrostGroupInvite[]>([])
+const roomsById = ref<Record<string, FrostGroupInvite>>({})
 const searchResults = ref<FrostUserProfile[]>([])
 const searching = ref(false)
 const friendsBusy = ref(false)
@@ -134,6 +137,7 @@ function stopListeners() {
   rawRelations.value = []
   myGroups.value = []
   groupInvites.value = []
+  roomsById.value = {}
 }
 
 function isUserInvited(invitedUids: unknown, uid: string): boolean {
@@ -156,12 +160,14 @@ export function classifyTogetherRooms(
 ): {
   myGroups: FrostGroupInvite[]
   groupInvites: FrostGroupInvite[]
+  roomsById: Record<string, FrostGroupInvite>
 } {
   if (!raw || !myUid) {
-    return { myGroups: [], groupInvites: [] }
+    return { myGroups: [], groupInvites: [], roomsById: {} }
   }
   const owned: FrostGroupInvite[] = []
   const invites: FrostGroupInvite[] = []
+  const byId: Record<string, FrostGroupInvite> = {}
 
   for (const [roomId, data] of Object.entries(raw)) {
     if (!data) continue
@@ -175,6 +181,7 @@ export function classifyTogetherRooms(
       hostedServer: data.hostedServer ?? null,
       updatedAt: typeof data.updatedAt === 'number' ? data.updatedAt : 0,
     }
+    byId[roomId] = summary
     if (summary.hostUid === myUid) {
       owned.push(summary)
     } else if (summary.status !== 'closed' && isUserInvited(data.invitedUids, myUid)) {
@@ -184,7 +191,7 @@ export function classifyTogetherRooms(
 
   owned.sort((a, b) => b.updatedAt - a.updatedAt)
   invites.sort((a, b) => b.updatedAt - a.updatedAt)
-  return { myGroups: owned, groupInvites: invites }
+  return { myGroups: owned, groupInvites: invites, roomsById: byId }
 }
 
 export function useFrostFriends() {
@@ -237,6 +244,7 @@ export function useFrostFriends() {
               const parsed = classifyTogetherRooms(raw, user.uid)
               myGroups.value = parsed.myGroups
               groupInvites.value = parsed.groupInvites
+              roomsById.value = parsed.roomsById
             },
             (err) => {
               friendsError.value = err.message || 'Could not sync group invites from Firebase.'
@@ -448,6 +456,7 @@ export function useFrostFriends() {
     outgoingRequests,
     myGroups: readonly(myGroups),
     groupInvites: readonly(groupInvites),
+    roomsById: readonly(roomsById),
     searchResults: readonly(searchResults),
     searching: readonly(searching),
     friendsBusy: readonly(friendsBusy),

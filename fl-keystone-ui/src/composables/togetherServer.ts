@@ -6,6 +6,7 @@ import type {
   TogetherServerProfileSummary,
   TogetherServerSoftware,
   TogetherServerState,
+  TogetherTurnConfig,
 } from '../../../fl-electron-app/togetherServer'
 
 export interface ModrinthAddonSearchHit {
@@ -115,6 +116,7 @@ export function useTogetherServer() {
   const serverError = ref('')
   const busy = ref(false)
   const needsRestart = ref(false)
+  const turnConfig = ref<TogetherTurnConfig | null>(null)
 
   let unsubState: (() => void) | undefined
   let unsubLog: (() => void) | undefined
@@ -122,16 +124,18 @@ export function useTogetherServer() {
   async function refresh() {
     if (!supported) return
     try {
-      const [s, l, a, p] = await Promise.all([
+      const [s, l, a, p, t] = await Promise.all([
         togetherServer.getState(),
         togetherServer.getLogs(),
         togetherServer.listAddons(),
         togetherServer.listProfiles(),
+        togetherServer.getTurnConfig(),
       ])
       state.value = s
       logs.value = l
       addons.value = a
       profiles.value = p
+      turnConfig.value = t
     } catch (err) {
       serverError.value = err instanceof Error ? err.message : String(err)
     }
@@ -417,6 +421,11 @@ export function useTogetherServer() {
     if (supported) void togetherServer.openFolder()
   }
 
+  const saveTurnConfig = (config: TogetherTurnConfig | null) =>
+    runAction(async (bridge) => {
+      turnConfig.value = await bridge.saveTurnConfig(config)
+    })
+
   return {
     supported,
     state: readonly(state),
@@ -431,6 +440,7 @@ export function useTogetherServer() {
     serverError,
     busy: readonly(busy),
     needsRestart: readonly(needsRestart),
+    turnConfig: readonly(turnConfig),
     refresh,
     refreshProfiles,
     selectProfile,
@@ -448,5 +458,6 @@ export function useTogetherServer() {
     installModrinthAddon,
     removeAddon,
     openFolder,
+    saveTurnConfig,
   }
 }

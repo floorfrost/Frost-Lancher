@@ -329,12 +329,14 @@ export function createTogetherMultiplayer(options: TogetherMultiplayerOptions): 
           if (connection.iceGatheringState === 'complete') {
             attempt.emit('ice_gathering', 'succeeded')
           }
+          if (current.isMetadataOpen) {
+            for (const port of exposedPorts) current.sendLan(port)
+          }
           if (connection.connectionState === 'connected') {
             if (current.remoteId) {
               clearRoomReconnectTimer(current.remoteId)
               room?.setRtcState(current.remoteId, 'connected')
             }
-            for (const port of exposedPorts) current.sendLan(port)
             const classification = classifyIceConnection(current)
             if (current.isMetadataOpen) {
               if (metadataTimer) clearTimeout(metadataTimer)

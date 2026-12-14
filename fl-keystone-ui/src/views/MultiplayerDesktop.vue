@@ -458,7 +458,28 @@
                 @click="copyAddress(`127.0.0.1:${serverState.port}`)"
               >
                 <v-icon start size="14">link</v-icon>
-                Local Address: 127.0.0.1:{{ serverState.port }}
+                Tunnel: 127.0.0.1:{{ serverState.port }}
+                <v-icon end size="14">{{ copiedAddr ? 'check' : 'content_copy' }}</v-icon>
+              </v-chip>
+              <v-chip
+                v-if="(serverState.status === 'running' || serverState.status === 'starting') && serverState.directAddress"
+                size="small"
+                variant="outlined"
+                color="primary"
+                @click="copyAddress(serverState.directAddress)"
+              >
+                <v-icon start size="14">public</v-icon>
+                UPnP Direct: {{ serverState.directAddress }}
+                <v-icon end size="14">{{ copiedAddr ? 'check' : 'content_copy' }}</v-icon>
+              </v-chip>
+              <v-chip
+                v-if="(serverState.status === 'running' || serverState.status === 'starting') && serverState.lanAddress"
+                size="small"
+                variant="outlined"
+                @click="copyAddress(serverState.lanAddress)"
+              >
+                <v-icon start size="14">lan</v-icon>
+                LAN: {{ serverState.lanAddress }}
                 <v-icon end size="14">{{ copiedAddr ? 'check' : 'content_copy' }}</v-icon>
               </v-chip>
             </div>
@@ -544,6 +565,87 @@
                   Join Server in Minecraft
                 </v-btn>
               </div>
+            </div>
+            <div v-else-if="activeGroupHostedServer?.active" class="flex flex-col gap-3">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <v-icon color="primary">dns</v-icon>
+                    <span class="text-subtitle-1 font-weight-bold">
+                      Host Server Live: {{ activeGroupHostedServer.motd || 'Minecraft Server' }}
+                    </span>
+                    <v-chip v-if="activeGroupHostedServer.instanceName" size="x-small" color="primary" label>
+                      {{ activeGroupHostedServer.instanceName }}
+                    </v-chip>
+                    <v-chip
+                      size="x-small"
+                      label
+                      :color="hostPeerConnectionState === 'failed' ? 'error' : 'warning'"
+                    >
+                      {{
+                        hostPeerConnectionState === 'failed'
+                          ? 'WebRTC P2P Blocked by NAT'
+                          : 'Connecting WebRTC P2P Tunnel...'
+                      }}
+                    </v-chip>
+                  </div>
+                  <div class="text-caption text-medium-emphasis mt-1">
+                    {{
+                      hostPeerConnectionState === 'failed'
+                        ? 'Your router/mobile NAT blocked direct P2P without a TURN relay. Use Direct/LAN Join below, or configure a free TURN server in Settings.'
+                        : 'The host started the server. Establishing encrypted P2P tunnel to proxy it to your PC...'
+                    }}
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <v-select
+                    v-if="instanceItems.length > 0"
+                    v-model="selectedJoinInstancePath"
+                    :items="instanceItems"
+                    item-title="title"
+                    item-value="value"
+                    label="Client Instance"
+                    density="compact"
+                    variant="outlined"
+                    hide-details
+                    class="w-52"
+                  />
+                  <v-btn
+                    v-if="activeGroupHostedServer.directAddress"
+                    color="success"
+                    variant="flat"
+                    prepend-icon="public"
+                    :disabled="!selectedJoinInstancePath"
+                    :loading="launchingHostClient"
+                    @click="joinDirectServerAddress(activeGroupHostedServer.directAddress)"
+                  >
+                    Join Direct ({{ activeGroupHostedServer.directAddress }})
+                  </v-btn>
+                  <v-btn
+                    v-if="activeGroupHostedServer.lanAddress"
+                    color="primary"
+                    variant="tonal"
+                    prepend-icon="lan"
+                    :disabled="!selectedJoinInstancePath"
+                    :loading="launchingHostClient"
+                    @click="joinDirectServerAddress(activeGroupHostedServer.lanAddress)"
+                  >
+                    Join LAN ({{ activeGroupHostedServer.lanAddress }})
+                  </v-btn>
+                  <v-btn
+                    color="warning"
+                    variant="tonal"
+                    prepend-icon="sync"
+                    :loading="joiningGroup"
+                    @click="reconnectGroupTunnel"
+                  >
+                    Retry P2P Tunnel
+                  </v-btn>
+                </div>
+              </div>
+              <v-alert v-if="joinError" density="compact" type="error" closable @click:close="joinError = ''">
+                {{ joinError }}
+              </v-alert>
             </div>
             <div v-else class="flex items-center gap-3 text-body-2 text-medium-emphasis">
               <v-progress-circular indeterminate size="18" width="2" color="primary" />
@@ -1086,6 +1188,38 @@
               hide-details
             />
 
+            <div class="ram-box mt-2">
+              <div class="font-weight-bold mb-1">Custom TURN Relay (Optional — For Strict NAT / Mobile Hotspots)</div>
+              <div class="text-caption text-medium-emphasis mb-3">
+                Direct WebRTC P2P is free. Only needed if your friend gets stuck on "Connecting P2P Tunnel" due to strict Symmetric NAT / CGNAT (supports any free Metered / OpenRelay or self-hosted coturn URL).
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <v-text-field
+                  v-model="draftTurnUrl"
+                  label="TURN Server URL"
+                  placeholder="turn:global.relay.metered.ca:80"
+                  density="compact"
+                  variant="outlined"
+                  hide-details
+                />
+                <v-text-field
+                  v-model="draftTurnUser"
+                  label="TURN Username"
+                  density="compact"
+                  variant="outlined"
+                  hide-details
+                />
+                <v-text-field
+                  v-model="draftTurnCredential"
+                  label="TURN Credential"
+                  type="password"
+                  density="compact"
+                  variant="outlined"
+                  hide-details
+                />
+              </div>
+            </div>
+
             <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
               <div class="flex flex-wrap items-center gap-2">
                 <v-btn variant="tonal" prepend-icon="folder_open" @click="openFolder">
@@ -1430,6 +1564,7 @@ const {
   outgoingRequests,
   myGroups,
   groupInvites,
+  roomsById,
   searchResults,
   searching,
   friendsBusy,
@@ -1458,6 +1593,7 @@ const {
   serverError,
   busy: serverBusy,
   needsRestart: serverNeedsRestart,
+  turnConfig,
   selectProfile,
   createProfile,
   deleteProfile,
@@ -1473,6 +1609,7 @@ const {
   installModrinthAddon,
   removeAddon,
   openFolder,
+  saveTurnConfig,
 } = useTogetherServer()
 
 const multiplayerTransportItems = [
@@ -1507,6 +1644,7 @@ const {
   natType,
   refreshingNatType,
   refreshNatType,
+  refreshIceServers,
   runningClientInstances,
   error: groupError,
 } = injection(kPeerState)
@@ -1540,6 +1678,9 @@ const draftMaxPlayers = ref(10)
 const draftOnlineMode = ref(false)
 const draftSoftware = ref<TogetherServerSoftware>('paper')
 const draftMcVersion = ref('1.21.4')
+const draftTurnUrl = ref('')
+const draftTurnUser = ref('')
+const draftTurnCredential = ref('')
 const addonKind = ref<'plugins' | 'mods'>('plugins')
 const addonQuery = ref('')
 
@@ -1585,6 +1726,16 @@ watch(
     draftSoftware.value = s.software
     draftMcVersion.value = s.mcVersion
     addonKind.value = s.software === 'fabric' ? 'mods' : 'plugins'
+  },
+  { immediate: true },
+)
+
+watch(
+  turnConfig,
+  (cfg) => {
+    draftTurnUrl.value = cfg?.urls || ''
+    draftTurnUser.value = cfg?.username || ''
+    draftTurnCredential.value = cfg?.credential || ''
   },
   { immediate: true },
 )
@@ -1703,9 +1854,31 @@ const activeHostServer = computed(() => {
   return undefined
 })
 
+const activeGroupHostedServer = computed(() => {
+  if (!group.value) return undefined
+  return roomsById.value[group.value]?.hostedServer ?? undefined
+})
+
+const hostPeerConnectionState = computed(() => {
+  const hostItem = peerItems.value.find(
+    (item) => item.member?.peerId === groupMasterPeerId.value || !!item.connection,
+  )
+  return hostItem?.connection?.connectionState || ''
+})
+
 watch(
-  [group, groupRole, () => serverState.value.status, () => serverState.value.motd, () => serverState.value.software, () => serverState.value.mcVersion, () => serverState.value.port],
-  ([roomId, role, status, motd, software, mcVersion, port]) => {
+  [
+    group,
+    groupRole,
+    () => serverState.value.status,
+    () => serverState.value.motd,
+    () => serverState.value.software,
+    () => serverState.value.mcVersion,
+    () => serverState.value.port,
+    () => serverState.value.directAddress,
+    () => serverState.value.lanAddress,
+  ],
+  ([roomId, role, status, motd, software, mcVersion, port, directAddress, lanAddress]) => {
     if (!roomId || role !== 'master') return
     const active = status === 'running' || status === 'starting'
     void updateGroupMetadata(roomId, {
@@ -1715,6 +1888,8 @@ watch(
             motd: motd || 'Frost Together Server',
             instanceName: `${software.toUpperCase()} ${mcVersion}`,
             port,
+            ...(directAddress ? { directAddress } : {}),
+            ...(lanAddress ? { lanAddress } : {}),
             active: true,
             updatedAt: Date.now(),
           }
@@ -1855,6 +2030,52 @@ async function saveServerSettings() {
     maxPlayers: draftMaxPlayers.value,
     onlineMode: draftOnlineMode.value,
   })
+  await saveTurnConfig(
+    draftTurnUrl.value.trim()
+      ? {
+          urls: draftTurnUrl.value.trim(),
+          username: draftTurnUser.value.trim() || undefined,
+          credential: draftTurnCredential.value || undefined,
+        }
+      : null,
+  )
+  await refreshIceServers().catch(() => {})
+}
+
+async function joinDirectServerAddress(address: string) {
+  if (!selectedJoinInstancePath.value || launchingHostClient.value || !address) return
+  const lastColon = address.lastIndexOf(':')
+  const host = lastColon > 0 ? address.slice(0, lastColon) : address
+  const port = lastColon > 0 ? Number.parseInt(address.slice(lastColon + 1), 10) || 25565 : 25565
+  launchingHostClient.value = true
+  joinError.value = ''
+  try {
+    await launch(selectedJoinInstancePath.value, () => commandHost.dispatch('instance.launch', {
+      instance: selectedJoinInstancePath.value,
+      server: { host, port },
+    }))
+  } catch (error) {
+    joinError.value = getErrorMessage(error)
+  } finally {
+    launchingHostClient.value = false
+  }
+}
+
+async function reconnectGroupTunnel() {
+  const roomId = group.value
+  if (!roomId || joiningGroup.value) return
+  joiningGroup.value = true
+  localGroupError.value = ''
+  try {
+    await refreshIceServers().catch(() => {})
+    await refreshNatType()
+    await leaveGroup()
+    await joinGroup(roomId)
+  } catch (error) {
+    localGroupError.value = getErrorMessage(error)
+  } finally {
+    joiningGroup.value = false
+  }
 }
 
 async function submitConsoleCommand() {

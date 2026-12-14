@@ -1,10 +1,12 @@
 import { execFile, spawn, type ChildProcess } from 'child_process'
 import { createWriteStream } from 'fs'
 import { ensureDir, pathExists, readFile, readdir, readJson, remove, stat, writeFile, writeJson } from 'fs-extra'
+import { networkInterfaces } from 'os'
 import { basename, join } from 'path'
 import { pipeline } from 'stream/promises'
 import { Readable } from 'stream'
 import { shell, type IpcMain, type WebContents } from 'electron'
+import { createUpnpClient } from '@xmcl/nat-api'
 import { JavaService } from '@xmcl/runtime/java'
 import { PeerService } from '@xmcl/runtime/peer'
 import type ElectronLauncherApp from './ElectronLauncherApp'
@@ -17,6 +19,7 @@ import {
   type TogetherServerProfileSummary,
   type TogetherServerSoftware,
   type TogetherServerState,
+  type TogetherTurnConfig,
 } from '../togetherServer'
 
 const DEFAULT_CONFIG: TogetherServerConfig = {
@@ -34,7 +37,7 @@ const DEFAULT_CONFIG: TogetherServerConfig = {
 
 const MAX_LOG_LINES = 800
 
-const PAPERMC_USER_AGENT = 'FrostLauncher/0.78.3 (https://github.com/frost-launcher)'
+const PAPERMC_USER_AGENT = 'FrostLauncher/0.78.4 (https://github.com/frost-launcher)'
 
 export interface PaperV3ProjectsResponse {
   versions?: Record<string, string[]>
@@ -131,6 +134,28 @@ function stringifyServerProperties(props: Record<string, string | number | boole
     .join('\n') + '\n'
 }
 
+function getLocalLanAddress(port: number): string | undefined {
+  const nets = networkInterfaces()
+  for (const entries of Object.values(nets)) {
+    for (const entry of entries ?? []) {
+      if (entry.family === 'IPv4' && !entry.internal && !entry.address.startsWith('169.254.')) {
+        return `${entry.address}:${port}`
+      }
+    }
+  }
+  return undefined
+}
+
+function isPublicIpv4(ip: string): boolean {
+  const parts = ip.trim().split('.').map((n) => Number.parseInt(n, 10))
+  if (parts.length !== 4 || parts.some((p) => !Number.isInteger(p) || p < 0 || p > 255)) return false
+  if (parts[0] === 10 || parts[0] === 127 || parts[0] === 0) return false
+  if (parts[0] === 192 && parts[1] === 168) return false
+  if (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) return false
+  if (parts[0] === 100 && parts[1] >= 64 && parts[1] <= 127) return false
+  return true
+}
+
 export class TogetherServerController {
   private activeId = 'default'
   private owner: WebContents | undefined
@@ -140,6 +165,9 @@ export class TogetherServerController {
   private error: string | undefined
   private proc: ChildProcess | undefined
   private exposedPort: number | undefined
+  private upnpMappedPort: number | undefined
+  private directAddress: string | undefined
+  private lanAddress: string | undefined
   private logLines: string[] = []
   private stdoutRemainder = ''
   private stderrRemainder = ''
@@ -154,11 +182,14 @@ export class TogetherServerController {
     ipc.handle(togetherServerChannels.getLogs, () => [...this.logLines])
     ipc.handle(togetherServerChannels.listProfiles, () => this.listProfiles())
     ipc.handle(togetherServerChannels.selectProfile, (_, id: string) => this.selectProfile(id))
-    ipc.handle(
-      togetherServerChannels.createProfile,
-      (_, opts: TogetherServerCreateProfileOptions) => this.createProfile(opts),
+    ipc.handle(togetherServerChannels.createProfile, (_, opts: TogetherServerCreateProfileOptions) =>
+      this.createProfile(opts),
     )
     ipc.handle(togetherServerChannels.deleteProfile, (_, id: string) => this.deleteProfile(id))
+    ipc.handle(togetherServerChannels.getTurnConfig, () => this.getTurnConfig())
+    ipc.handle(togetherServerChannels.saveTurnConfig, (_, cfg: TogetherTurnConfig | null) =>
+      this.saveTurnConfig(cfg),
+    )
     ipc.handle(togetherServerChannels.listVersions, (_, software: TogetherServerSoftware) =>
       this.listVersions(software),
     )
@@ -191,6 +222,32 @@ export class TogetherServerController {
 
   private get rootDir(): string {
     return join(this.app.appDataPath, 'together-servers')
+  }
+
+  private get turnConfigPath(): string {
+    return join(this.app.appDataPath, 'together-turn.json')
+  }
+
+  async getTurnConfig(): Promise<TogetherTurnConfig | null> {
+    const data = await readJson(this.turnConfigPath).catch(() => null)
+    if (data && typeof data === 'object' && typeof (data as TogetherTurnConfig).urls === 'string') {
+      return data as TogetherTurnConfig
+    }
+    return null
+  }
+
+  async saveTurnConfig(config: TogetherTurnConfig | null): Promise<TogetherTurnConfig | null> {
+    if (!config || !config.urls?.trim()) {
+      await remove(this.turnConfigPath).catch(() => {})
+      return null
+    }
+    const clean: TogetherTurnConfig = {
+      urls: config.urls.trim(),
+      ...(config.username?.trim() ? { username: config.username.trim() } : {}),
+      ...(config.credential ? { credential: config.credential } : {}),
+    }
+    await writeJson(this.turnConfigPath, clean, { spaces: 2 })
+    return clean
   }
 
   private get activeMetaPath(): string {
@@ -274,7 +331,53 @@ export class TogetherServerController {
       installed: this.installed,
       pid: this.proc?.pid,
       serverDir: this.serverDir,
+      directAddress: this.directAddress,
+      lanAddress: this.lanAddress,
       error: this.error,
+    }
+  }
+
+  private async mapUpnpDirectPort(port: number) {
+    let client: Awaited<ReturnType<typeof createUpnpClient>> | undefined
+    try {
+      client = await createUpnpClient()
+      await client.map({
+        public: port,
+        private: port,
+        protocol: 'tcp',
+        description: 'Frost Together Server',
+        ttl: 3600,
+      })
+      this.upnpMappedPort = port
+      const extIp = await client.externalIp().catch(() => '')
+      if (isPublicIpv4(extIp) && this.proc) {
+        this.directAddress = `${extIp.trim()}:${port}`
+        this.appendLog(`[Frost Server] UPnP forwarded TCP port ${port} (${this.directAddress}).`)
+        this.emitState()
+      } else if (this.proc) {
+        this.appendLog(`[Frost Server] UPnP mapped port ${port} (router behind carrier-grade NAT; use WebRTC P2P or TURN).`)
+      }
+    } catch {
+      // Router does not support UPnP; WebRTC tunnel remains primary
+    } finally {
+      client?.destroy()
+    }
+  }
+
+  private async unmapUpnpDirectPort() {
+    const port = this.upnpMappedPort
+    this.upnpMappedPort = undefined
+    this.directAddress = undefined
+    this.lanAddress = undefined
+    if (port === undefined) return
+    let client: Awaited<ReturnType<typeof createUpnpClient>> | undefined
+    try {
+      client = await createUpnpClient()
+      await client.unmap({ public: port, protocol: 'tcp' })
+    } catch {
+      // Ignore unmap cleanup failures
+    } finally {
+      client?.destroy()
     }
   }
 
@@ -744,9 +847,12 @@ export class TogetherServerController {
         windowsHide: true,
       })
       this.proc = child
+      this.directAddress = undefined
+      this.lanAddress = getLocalLanAddress(this.config.port)
       this.emitState()
 
       await this.setPortExposed(this.config.port)
+      void this.mapUpnpDirectPort(this.config.port)
 
       child.stdout?.on('data', (chunk) => this.appendChunk('stdout', chunk.toString()))
       child.stderr?.on('data', (chunk) => this.appendChunk('stderr', chunk.toString()))
@@ -768,6 +874,7 @@ export class TogetherServerController {
           this.proc = undefined
           this.status = 'stopped'
           void this.setPortExposed(undefined)
+          void this.unmapUpnpDirectPort()
           if (wasStarting || (code !== null && code !== 0)) {
             const recentError = this.logLines
               .slice(-8)
@@ -785,6 +892,7 @@ export class TogetherServerController {
       this.status = 'stopped'
       this.error = error instanceof Error ? error.message : String(error)
       await this.setPortExposed(undefined)
+      await this.unmapUpnpDirectPort()
       this.emitState()
       throw error
     }
@@ -802,6 +910,7 @@ export class TogetherServerController {
     if (!child) {
       this.status = 'stopped'
       await this.setPortExposed(undefined)
+      await this.unmapUpnpDirectPort()
       this.emitState()
       return this.buildState()
     }
@@ -841,6 +950,7 @@ export class TogetherServerController {
     if (this.proc === child) this.proc = undefined
     this.status = 'stopped'
     await this.setPortExposed(undefined)
+    await this.unmapUpnpDirectPort()
     this.emitState()
     return this.buildState()
   }
