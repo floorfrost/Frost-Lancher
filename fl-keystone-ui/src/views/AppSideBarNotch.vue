@@ -135,6 +135,24 @@
           @click="goMultiplayer"
         />
 
+        <!-- Update Notes -->
+        <AppSideBarNotchItem
+          data-testid="nav-update-notes"
+          :icon-size="iconSize"
+          :tooltip="() => ({ text: t('updateNotes.title'), direction: tooltipDirection })"
+          to="/update-notes"
+        >
+          <v-badge
+            right
+            overlap
+            dot
+            color="primary"
+            :model-value="state?.updateStatus !== 'none'"
+          >
+            <v-icon class="sidebar-notch-item__icon" :size="iconSize">rocket_launch</v-icon>
+          </v-badge>
+        </AppSideBarNotchItem>
+
         <div class="sidebar-notch__divider moveable" />
 
         <!-- Settings -->

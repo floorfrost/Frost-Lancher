@@ -123,6 +123,25 @@
       </AppSideBarItem>
 
       <AppSideBarItem
+        data-testid="nav-update-notes"
+        v-shared-tooltip.right="() => t('updateNotes.title')"
+        to="/update-notes"
+        :aria-label="updateNotesAriaLabel"
+      >
+        <v-badge
+          right
+          overlap
+          dot
+          color="primary"
+          :model-value="state?.updateStatus !== 'none'"
+        >
+          <v-icon class="sidebar-item__icon" :size="22">
+            rocket_launch
+          </v-icon>
+        </v-badge>
+      </AppSideBarItem>
+
+      <AppSideBarItem
         data-testid="nav-settings"
         v-shared-tooltip.right="() => t('setting.name', 2)"
         to="/setting"
@@ -253,6 +272,25 @@
       </v-btn>
 
       <v-btn
+        data-testid="nav-update-notes"
+        v-shared-tooltip.bottom="t('updateNotes.title')"
+        icon
+        to="/update-notes"
+        :aria-label="updateNotesAriaLabel"
+        class="non-moveable mr-1"
+      >
+        <v-badge
+          right
+          overlap
+          dot
+          color="primary"
+          :model-value="state?.updateStatus !== 'none'"
+        >
+          <v-icon :size="22">rocket_launch</v-icon>
+        </v-badge>
+      </v-btn>
+
+      <v-btn
         data-testid="nav-settings"
         v-shared-tooltip.bottom="t('setting.name', 2)"
         icon
@@ -329,6 +367,7 @@ const agentAriaLabel = computed(() => agentConfirmationPending.value ? `${t('age
 const agentTooltip = () => agentAriaLabel.value
 const multiplayerAriaLabel = computed(() => t('multiplayer.togetherName'))
 const isMultiplayerActive = computed(() => route.path === '/multiplayer')
+const updateNotesAriaLabel = computed(() => t('updateNotes.title'))
 const settingsAriaLabel = computed(() => t('setting.name', 2))
 
 function goBack() {

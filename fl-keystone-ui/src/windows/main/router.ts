@@ -121,6 +121,10 @@ export const router = createRouter({
       component: () => import('@/views/MultiplayerDesktop.vue'),
       meta: { workspaceSidePanel: true },
     },
+    {
+      path: '/update-notes',
+      component: () => import('@/views/UpdateNotes.vue'),
+    },
   ],
 })
 

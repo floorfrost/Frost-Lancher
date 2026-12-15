@@ -2917,3 +2917,5 @@ bigPicture:
   qaHelpDesc: Controller controls and guide
   qaFeedbackDesc: Report an issue or give feedback
   qaExitDesc: Return to desktop mode
+updateNotes:
+  title: Update Notes

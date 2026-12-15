@@ -6,7 +6,7 @@ This file is the contract between the launcher UI in `xmcl-keystone-ui/` and the
 
 If the anchor you need is not here, add a `data-testid="…"` attribute to the corresponding Vue component, then re-run `pnpm gen:testids`.
 
-**Total anchors:** 375 (in 337 Vue files)
+**Total anchors:** 381 (in 338 Vue files)
 
 | Test ID | Defined in |
 |---|---|
@@ -271,18 +271,19 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `modrinth-version-publish-confirm` | [`fl-keystone-ui/src/views/AppModrinthVersionPublishDialog.vue#L54`](../fl-keystone-ui/src/views/AppModrinthVersionPublishDialog.vue#L54) |
 | `modrinth-version-publish-dialog` | [`fl-keystone-ui/src/views/AppModrinthVersionPublishDialog.vue#L3`](../fl-keystone-ui/src/views/AppModrinthVersionPublishDialog.vue#L3) |
 | `modrinth-version-submit` | [`fl-keystone-ui/src/views/AppModrinthVersionPublishDialog.vue#L53`](../fl-keystone-ui/src/views/AppModrinthVersionPublishDialog.vue#L53) |
-| `multiplayer-group-id` | [`fl-keystone-ui/src/views/Multiplayer.vue#L87`](../fl-keystone-ui/src/views/Multiplayer.vue#L87)<br>[`fl-keystone-ui/src/views/MultiplayerDesktop.vue#L171`](../fl-keystone-ui/src/views/MultiplayerDesktop.vue#L171) |
-| `multiplayer-join` | [`fl-keystone-ui/src/views/Multiplayer.vue#L98`](../fl-keystone-ui/src/views/Multiplayer.vue#L98)<br>[`fl-keystone-ui/src/views/MultiplayerDesktop.vue#L181`](../fl-keystone-ui/src/views/MultiplayerDesktop.vue#L181) |
+| `multiplayer-group-id` | [`fl-keystone-ui/src/views/Multiplayer.vue#L87`](../fl-keystone-ui/src/views/Multiplayer.vue#L87)<br>[`fl-keystone-ui/src/views/MultiplayerDesktop.vue#L180`](../fl-keystone-ui/src/views/MultiplayerDesktop.vue#L180) |
+| `multiplayer-join` | [`fl-keystone-ui/src/views/Multiplayer.vue#L98`](../fl-keystone-ui/src/views/Multiplayer.vue#L98)<br>[`fl-keystone-ui/src/views/MultiplayerDesktop.vue#L190`](../fl-keystone-ui/src/views/MultiplayerDesktop.vue#L190) |
 | `multiplayer-page` | [`fl-keystone-ui/src/views/Multiplayer.vue#L3`](../fl-keystone-ui/src/views/Multiplayer.vue#L3)<br>[`fl-keystone-ui/src/views/MultiplayerDesktop.vue#L3`](../fl-keystone-ui/src/views/MultiplayerDesktop.vue#L3) |
-| `nav-accounts` | [`fl-keystone-ui/src/views/AppSideBarClassic.vue#L32`](../fl-keystone-ui/src/views/AppSideBarClassic.vue#L32)<br>[`fl-keystone-ui/src/views/AppSideBarClassic.vue#L168`](../fl-keystone-ui/src/views/AppSideBarClassic.vue#L168)<br>[`fl-keystone-ui/src/views/AppSideBarNotch.vue#L35`](../fl-keystone-ui/src/views/AppSideBarNotch.vue#L35) |
+| `nav-accounts` | [`fl-keystone-ui/src/views/AppSideBarClassic.vue#L32`](../fl-keystone-ui/src/views/AppSideBarClassic.vue#L32)<br>[`fl-keystone-ui/src/views/AppSideBarClassic.vue#L187`](../fl-keystone-ui/src/views/AppSideBarClassic.vue#L187)<br>[`fl-keystone-ui/src/views/AppSideBarNotch.vue#L35`](../fl-keystone-ui/src/views/AppSideBarNotch.vue#L35) |
 | `nav-add-instance` | [`fl-keystone-ui/src/views/AppSideBarNotch.vue#L87`](../fl-keystone-ui/src/views/AppSideBarNotch.vue#L87) |
-| `nav-agent` | [`fl-keystone-ui/src/views/AppSideBarClassic.vue#L68`](../fl-keystone-ui/src/views/AppSideBarClassic.vue#L68)<br>[`fl-keystone-ui/src/views/AppSideBarClassic.vue#L216`](../fl-keystone-ui/src/views/AppSideBarClassic.vue#L216)<br>[`fl-keystone-ui/src/views/AppSideBarNotch.vue#L99`](../fl-keystone-ui/src/views/AppSideBarNotch.vue#L99) |
-| `nav-agent-confirmation` | [`fl-keystone-ui/src/views/AppSideBarClassic.vue#L76`](../fl-keystone-ui/src/views/AppSideBarClassic.vue#L76)<br>[`fl-keystone-ui/src/views/AppSideBarClassic.vue#L225`](../fl-keystone-ui/src/views/AppSideBarClassic.vue#L225)<br>[`fl-keystone-ui/src/views/AppSideBarNotch.vue#L108`](../fl-keystone-ui/src/views/AppSideBarNotch.vue#L108) |
-| `nav-agent-running` | [`fl-keystone-ui/src/views/AppSideBarClassic.vue#L85`](../fl-keystone-ui/src/views/AppSideBarClassic.vue#L85)<br>[`fl-keystone-ui/src/views/AppSideBarClassic.vue#L234`](../fl-keystone-ui/src/views/AppSideBarClassic.vue#L234)<br>[`fl-keystone-ui/src/views/AppSideBarNotch.vue#L117`](../fl-keystone-ui/src/views/AppSideBarNotch.vue#L117) |
-| `nav-multiplayer` | [`fl-keystone-ui/src/views/AppSideBarClassic.vue#L113`](../fl-keystone-ui/src/views/AppSideBarClassic.vue#L113)<br>[`fl-keystone-ui/src/views/AppSideBarClassic.vue#L244`](../fl-keystone-ui/src/views/AppSideBarClassic.vue#L244)<br>[`fl-keystone-ui/src/views/AppSideBarNotch.vue#L129`](../fl-keystone-ui/src/views/AppSideBarNotch.vue#L129) |
-| `nav-servers` | [`fl-keystone-ui/src/views/AppSideBarClassic.vue#L57`](../fl-keystone-ui/src/views/AppSideBarClassic.vue#L57)<br>[`fl-keystone-ui/src/views/AppSideBarClassic.vue#L195`](../fl-keystone-ui/src/views/AppSideBarClassic.vue#L195)<br>[`fl-keystone-ui/src/views/AppSideBarNotch.vue#L60`](../fl-keystone-ui/src/views/AppSideBarNotch.vue#L60) |
-| `nav-settings` | [`fl-keystone-ui/src/views/AppSideBarClassic.vue#L126`](../fl-keystone-ui/src/views/AppSideBarClassic.vue#L126)<br>[`fl-keystone-ui/src/views/AppSideBarClassic.vue#L256`](../fl-keystone-ui/src/views/AppSideBarClassic.vue#L256)<br>[`fl-keystone-ui/src/views/AppSideBarNotch.vue#L142`](../fl-keystone-ui/src/views/AppSideBarNotch.vue#L142) |
-| `nav-store` | [`fl-keystone-ui/src/views/AppSideBarClassic.vue#L46`](../fl-keystone-ui/src/views/AppSideBarClassic.vue#L46)<br>[`fl-keystone-ui/src/views/AppSideBarClassic.vue#L184`](../fl-keystone-ui/src/views/AppSideBarClassic.vue#L184)<br>[`fl-keystone-ui/src/views/AppSideBarNotch.vue#L51`](../fl-keystone-ui/src/views/AppSideBarNotch.vue#L51) |
+| `nav-agent` | [`fl-keystone-ui/src/views/AppSideBarClassic.vue#L68`](../fl-keystone-ui/src/views/AppSideBarClassic.vue#L68)<br>[`fl-keystone-ui/src/views/AppSideBarClassic.vue#L235`](../fl-keystone-ui/src/views/AppSideBarClassic.vue#L235)<br>[`fl-keystone-ui/src/views/AppSideBarNotch.vue#L99`](../fl-keystone-ui/src/views/AppSideBarNotch.vue#L99) |
+| `nav-agent-confirmation` | [`fl-keystone-ui/src/views/AppSideBarClassic.vue#L76`](../fl-keystone-ui/src/views/AppSideBarClassic.vue#L76)<br>[`fl-keystone-ui/src/views/AppSideBarClassic.vue#L244`](../fl-keystone-ui/src/views/AppSideBarClassic.vue#L244)<br>[`fl-keystone-ui/src/views/AppSideBarNotch.vue#L108`](../fl-keystone-ui/src/views/AppSideBarNotch.vue#L108) |
+| `nav-agent-running` | [`fl-keystone-ui/src/views/AppSideBarClassic.vue#L85`](../fl-keystone-ui/src/views/AppSideBarClassic.vue#L85)<br>[`fl-keystone-ui/src/views/AppSideBarClassic.vue#L253`](../fl-keystone-ui/src/views/AppSideBarClassic.vue#L253)<br>[`fl-keystone-ui/src/views/AppSideBarNotch.vue#L117`](../fl-keystone-ui/src/views/AppSideBarNotch.vue#L117) |
+| `nav-multiplayer` | [`fl-keystone-ui/src/views/AppSideBarClassic.vue#L113`](../fl-keystone-ui/src/views/AppSideBarClassic.vue#L113)<br>[`fl-keystone-ui/src/views/AppSideBarClassic.vue#L263`](../fl-keystone-ui/src/views/AppSideBarClassic.vue#L263)<br>[`fl-keystone-ui/src/views/AppSideBarNotch.vue#L129`](../fl-keystone-ui/src/views/AppSideBarNotch.vue#L129) |
+| `nav-servers` | [`fl-keystone-ui/src/views/AppSideBarClassic.vue#L57`](../fl-keystone-ui/src/views/AppSideBarClassic.vue#L57)<br>[`fl-keystone-ui/src/views/AppSideBarClassic.vue#L214`](../fl-keystone-ui/src/views/AppSideBarClassic.vue#L214)<br>[`fl-keystone-ui/src/views/AppSideBarNotch.vue#L60`](../fl-keystone-ui/src/views/AppSideBarNotch.vue#L60) |
+| `nav-settings` | [`fl-keystone-ui/src/views/AppSideBarClassic.vue#L145`](../fl-keystone-ui/src/views/AppSideBarClassic.vue#L145)<br>[`fl-keystone-ui/src/views/AppSideBarClassic.vue#L294`](../fl-keystone-ui/src/views/AppSideBarClassic.vue#L294)<br>[`fl-keystone-ui/src/views/AppSideBarNotch.vue#L160`](../fl-keystone-ui/src/views/AppSideBarNotch.vue#L160) |
+| `nav-store` | [`fl-keystone-ui/src/views/AppSideBarClassic.vue#L46`](../fl-keystone-ui/src/views/AppSideBarClassic.vue#L46)<br>[`fl-keystone-ui/src/views/AppSideBarClassic.vue#L203`](../fl-keystone-ui/src/views/AppSideBarClassic.vue#L203)<br>[`fl-keystone-ui/src/views/AppSideBarNotch.vue#L51`](../fl-keystone-ui/src/views/AppSideBarNotch.vue#L51) |
+| `nav-update-notes` | [`fl-keystone-ui/src/views/AppSideBarClassic.vue#L126`](../fl-keystone-ui/src/views/AppSideBarClassic.vue#L126)<br>[`fl-keystone-ui/src/views/AppSideBarClassic.vue#L275`](../fl-keystone-ui/src/views/AppSideBarClassic.vue#L275)<br>[`fl-keystone-ui/src/views/AppSideBarNotch.vue#L140`](../fl-keystone-ui/src/views/AppSideBarNotch.vue#L140) |
 | `open-local-closet-btn` | [`fl-keystone-ui/src/views/MeProfilePanel.vue#L59`](../fl-keystone-ui/src/views/MeProfilePanel.vue#L59) |
 | `p2p-login-close-button` | [`fl-keystone-ui/src/views/AppMultiplayerLoginDialog.vue#L30`](../fl-keystone-ui/src/views/AppMultiplayerLoginDialog.vue#L30) |
 | `p2p-login-dialog` | [`fl-keystone-ui/src/views/AppMultiplayerLoginDialog.vue#L9`](../fl-keystone-ui/src/views/AppMultiplayerLoginDialog.vue#L9) |
@@ -323,7 +324,7 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `server-edit-button` | [`fl-keystone-ui/src/views/Servers.vue#L656`](../fl-keystone-ui/src/views/Servers.vue#L656)<br>[`fl-keystone-ui/src/views/Servers.vue#L902`](../fl-keystone-ui/src/views/Servers.vue#L902) |
 | `server-eula` | [`fl-keystone-ui/src/views/BaseSettingServerRun.vue#L22`](../fl-keystone-ui/src/views/BaseSettingServerRun.vue#L22) |
 | `server-launch-dialog` | [`fl-keystone-ui/src/views/Servers.vue#L1530`](../fl-keystone-ui/src/views/Servers.vue#L1530) |
-| `server-manager-menu` | [`fl-keystone-ui/src/views/MultiplayerDesktop.vue#L320`](../fl-keystone-ui/src/views/MultiplayerDesktop.vue#L320) |
+| `server-manager-menu` | [`fl-keystone-ui/src/views/MultiplayerDesktop.vue#L437`](../fl-keystone-ui/src/views/MultiplayerDesktop.vue#L437) |
 | `server-mods` | [`fl-keystone-ui/src/views/BaseSettingServerRun.vue#L169`](../fl-keystone-ui/src/views/BaseSettingServerRun.vue#L169) |
 | `server-play-button` | [`fl-keystone-ui/src/views/Servers.vue#L696`](../fl-keystone-ui/src/views/Servers.vue#L696)<br>[`fl-keystone-ui/src/views/Servers.vue#L938`](../fl-keystone-ui/src/views/Servers.vue#L938) |
 | `server-properties` | [`fl-keystone-ui/src/views/BaseSetting.vue#L360`](../fl-keystone-ui/src/views/BaseSetting.vue#L360)<br>[`fl-keystone-ui/src/views/BaseSettingServerRun.vue#L52`](../fl-keystone-ui/src/views/BaseSettingServerRun.vue#L52) |
@@ -368,6 +369,11 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `unresolved-files-ignore` | [`fl-keystone-ui/src/views/HomeUnresolvedFilesDialog.vue#L126`](../fl-keystone-ui/src/views/HomeUnresolvedFilesDialog.vue#L126) |
 | `unresolved-files-install` | [`fl-keystone-ui/src/views/HomeUnresolvedFilesDialog.vue#L135`](../fl-keystone-ui/src/views/HomeUnresolvedFilesDialog.vue#L135) |
 | `unresolved-files-search` | [`fl-keystone-ui/src/views/HomeUnresolvedFilesDialog.vue#L113`](../fl-keystone-ui/src/views/HomeUnresolvedFilesDialog.vue#L113) |
+| `update-notes-check` | [`fl-keystone-ui/src/views/UpdateNotes.vue#L45`](../fl-keystone-ui/src/views/UpdateNotes.vue#L45) |
+| `update-notes-install` | [`fl-keystone-ui/src/views/UpdateNotes.vue#L35`](../fl-keystone-ui/src/views/UpdateNotes.vue#L35) |
+| `update-notes-list` | [`fl-keystone-ui/src/views/UpdateNotes.vue#L106`](../fl-keystone-ui/src/views/UpdateNotes.vue#L106) |
+| `update-notes-page` | [`fl-keystone-ui/src/views/UpdateNotes.vue#L3`](../fl-keystone-ui/src/views/UpdateNotes.vue#L3) |
+| `update-notes-search` | [`fl-keystone-ui/src/views/UpdateNotes.vue#L80`](../fl-keystone-ui/src/views/UpdateNotes.vue#L80) |
 | `use-shared-servers-list` | [`fl-keystone-ui/src/views/BaseSettingServer.vue#L8`](../fl-keystone-ui/src/views/BaseSettingServer.vue#L8) |
 | `version-input-fabric` | [`fl-keystone-ui/src/components/ModloaderSelector.vue#L54`](../fl-keystone-ui/src/components/ModloaderSelector.vue#L54) |
 | `version-input-forge` | [`fl-keystone-ui/src/components/ModloaderSelector.vue#L45`](../fl-keystone-ui/src/components/ModloaderSelector.vue#L45) |
