@@ -108,6 +108,19 @@ export function parseGithubReleaseBody(body: string, fallbackTitle?: string): Up
 
 export const BUNDLED_UPDATE_NOTES: UpdateNoteRelease[] = [
   {
+    version: '0.78.7',
+    tag: 'v0.78.7',
+    title: 'Minecraft-Only Profile News Feed',
+    date: '2026-12-15',
+    summary: 'Filtered out upstream XMCL announcements so Profile news shows official Minecraft updates only.',
+    releaseUrl: `${GITHUB_RELEASE_TAG_BASE}/v0.78.7`,
+    source: 'bundled',
+    highlights: [
+      { category: 'Fix', text: 'Removed the upstream XMCL blog/news feed from the Profile (My Stuff) news carousel.' },
+      { category: 'UI', text: 'Profile news now displays official Minecraft: Java Edition articles exclusively, sorted newest-first.' },
+    ],
+  },
+  {
     version: '0.78.6',
     tag: 'v0.78.6',
     title: 'Update Notes Page & Live Release History',
@@ -257,7 +270,7 @@ export const BUNDLED_UPDATE_NOTES: UpdateNoteRelease[] = [
   },
 ]
 
-export const CURRENT_LAUNCHER_VERSION = BUNDLED_UPDATE_NOTES[0]?.version || '0.78.6'
+export const CURRENT_LAUNCHER_VERSION = BUNDLED_UPDATE_NOTES[0]?.version || '0.78.7'
 
 export function resolveInstalledVersion(runtimeVersion?: string): string {
   const clean = normalizeVersion(runtimeVersion || '')

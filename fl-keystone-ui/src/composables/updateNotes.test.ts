@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   BUNDLED_UPDATE_NOTES,
+  CURRENT_LAUNCHER_VERSION,
   compareSemverDesc,
   mergeReleaseNotes,
   normalizeVersion,
@@ -79,7 +80,7 @@ describe('updateNotes helpers', () => {
   it('resolves packaged launcher versions directly while falling back cleanly for Electron dev versions', () => {
     expect(resolveInstalledVersion('0.78.6')).toBe('0.78.6')
     expect(resolveInstalledVersion('v0.78.5')).toBe('0.78.5')
-    expect(resolveInstalledVersion('43.8.1')).toBe('0.78.6')
-    expect(resolveInstalledVersion(undefined)).toBe('0.78.6')
+    expect(resolveInstalledVersion('43.8.1')).toBe(CURRENT_LAUNCHER_VERSION)
+    expect(resolveInstalledVersion(undefined)).toBe(CURRENT_LAUNCHER_VERSION)
   })
 })

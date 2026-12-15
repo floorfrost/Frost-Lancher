@@ -9,8 +9,8 @@ import { useInstanceGroup } from '@/composables/instanceGroup'
 import { AddInstanceDialogKey } from '@/composables/instanceTemplates'
 import { kInstances } from '@/composables/instances'
 import { kLaunchButton } from '@/composables/launchButton'
-import { LauncherNews, useLauncherNews } from '@/composables/launcherNews'
-import { useMojangNews } from '@/composables/mojangNews'
+import { type LauncherNews } from '@/composables/launcherNews'
+import { mapMojangNewsToCarouselItems, useMojangNews } from '@/composables/mojangNews'
 import { useInjectSidebarSettings } from '@/composables/sidebarSettings'
 import { useGamepadInnerNav } from '@/composables/gamepad'
 import { useTextFieldBehavior } from '@/composables/textfieldBehavior'
@@ -30,27 +30,9 @@ const { t } = useI18n()
 const { isDark } = injection(kTheme)
 const arrowColor = computed(() => (isDark.value ? 'white' : 'black'))
 const { news } = useMojangNews()
-const { news: launcherNews } = useLauncherNews()
 const { getDateString } = useDateString()
 
-const allNews = computed((): LauncherNews[] => {
-  const result: LauncherNews[] = [
-    ...launcherNews.value,
-    ...news.value.map((n) => ({
-      title: n.title,
-      category: n.tag,
-      date: n.date,
-      description: n.text,
-      image: {
-        url: n.newsPageImage.url,
-        width: n.newsPageImage.dimensions.width,
-        height: n.newsPageImage.dimensions.height,
-      },
-      link: n.readMoreLink,
-    })),
-  ]
-  return result.sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
-})
+const allNews = computed((): LauncherNews[] => mapMojangNewsToCarouselItems(news.value))
 
 const filterKey = ref('')
 const displayNewsHeader = useLocalStorage('displayNewsHeader', true, { writeDefaults: false })
