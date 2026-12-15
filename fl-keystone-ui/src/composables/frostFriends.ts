@@ -3,6 +3,7 @@ import {
   onValue,
   ref as dbRef,
   remove,
+  runTransaction,
   set,
   update,
   type Unsubscribe,
@@ -19,6 +20,8 @@ export interface FrostUserProfile {
   friendCode: string
   photoURL?: string
   updatedAt: number
+  online?: boolean
+  lastSeen?: number
 }
 
 export type FrostFriendRequestStatus = 'pending' | 'accepted'
@@ -45,15 +48,21 @@ export interface FrostFriendSummary {
   displayName: string
   email: string
   friendCode: string
+  online: boolean
+  lastSeen?: number
 }
 
 export interface FrostHostedServerInfo {
   motd: string
   instanceName?: string
+  software?: string
+  mcVersion?: string
   port?: number
   directAddress?: string
   lanAddress?: string
   active: boolean
+  ready?: boolean
+  status?: string
   updatedAt: number
 }
 
@@ -72,9 +81,31 @@ export function getFriendPairId(uidA: string, uidB: string): string {
   return [uidA, uidB].sort().join('__')
 }
 
+export function isFrostUserOnline(profile?: Pick<FrostUserProfile, 'online'> | null): boolean {
+  return profile?.online === true
+}
+
+export function sortUserProfilesOnlineFirst(
+  profiles: FrostUserProfile[],
+  directoryByUid: Record<string, FrostUserProfile> = {},
+): FrostUserProfile[] {
+  return profiles
+    .map((profile) => {
+      const live = directoryByUid[profile.uid]
+      return live ? { ...profile, ...live } : profile
+    })
+    .sort((a, b) => {
+      const onlineA = isFrostUserOnline(a)
+      const onlineB = isFrostUserOnline(b)
+      if (onlineA !== onlineB) return onlineA ? -1 : 1
+      return a.displayName.localeCompare(b.displayName)
+    })
+}
+
 export function classifyFriendRelations(
   relations: FrostFriendRelation[],
   myUid: string,
+  directoryByUid: Record<string, Pick<FrostUserProfile, 'displayName' | 'online' | 'lastSeen'>> = {},
 ): {
   friends: FrostFriendSummary[]
   incomingRequests: FrostFriendRelation[]
@@ -88,18 +119,22 @@ export function classifyFriendRelations(
     if (relation.status === 'accepted') {
       const isFromMe = relation.fromUid === myUid
       const friendUid = isFromMe ? relation.toUid : relation.fromUid
-      const friendName = isFromMe ? relation.toName : relation.fromName
+      const liveProfile = directoryByUid[friendUid]
+      const friendName = liveProfile?.displayName || (isFromMe ? relation.toName : relation.fromName)
       const friendEmail = isFromMe ? relation.toEmail : relation.fromEmail
       const friendCode = isFromMe
         ? (relation.toCode || deriveFrostFriendCode(friendUid))
         : (relation.fromCode || deriveFrostFriendCode(friendUid))
-      friends.push({
+      const summary: FrostFriendSummary = {
         requestId: relation.id,
         uid: friendUid,
         displayName: friendName || friendEmail || friendCode,
         email: friendEmail,
         friendCode,
-      })
+        online: liveProfile?.online === true,
+        ...(typeof liveProfile?.lastSeen === 'number' ? { lastSeen: liveProfile.lastSeen } : {}),
+      }
+      friends.push(summary)
     } else if (relation.status === 'pending') {
       if (relation.toUid === myUid) {
         incomingRequests.push(relation)
@@ -109,7 +144,10 @@ export function classifyFriendRelations(
     }
   }
 
-  friends.sort((a, b) => a.displayName.localeCompare(b.displayName))
+  friends.sort((a, b) => {
+    if (a.online !== b.online) return a.online ? -1 : 1
+    return a.displayName.localeCompare(b.displayName)
+  })
   incomingRequests.sort((a, b) => b.updatedAt - a.updatedAt)
   outgoingRequests.sort((a, b) => b.updatedAt - a.updatedAt)
 
@@ -117,6 +155,7 @@ export function classifyFriendRelations(
 }
 
 const rawRelations = ref<FrostFriendRelation[]>([])
+const usersById = ref<Record<string, FrostUserProfile>>({})
 const myGroups = ref<FrostGroupInvite[]>([])
 const groupInvites = ref<FrostGroupInvite[]>([])
 const roomsById = ref<Record<string, FrostGroupInvite>>({})
@@ -128,13 +167,17 @@ const friendsError = ref('')
 let watcherStarted = false
 let unsubRelations: Unsubscribe | undefined
 let unsubInvites: Unsubscribe | undefined
+let unsubDirectory: Unsubscribe | undefined
 
 function stopListeners() {
   unsubRelations?.()
   unsubRelations = undefined
   unsubInvites?.()
   unsubInvites = undefined
+  unsubDirectory?.()
+  unsubDirectory = undefined
   rawRelations.value = []
+  usersById.value = {}
   myGroups.value = []
   groupInvites.value = []
   roomsById.value = {}
@@ -250,6 +293,17 @@ export function useFrostFriends() {
               friendsError.value = err.message || 'Could not sync group invites from Firebase.'
             },
           )
+
+          unsubDirectory = onValue(
+            dbRef(rtdb, 'frostUsers'),
+            (snapshot) => {
+              const raw = snapshot.val() as Record<string, FrostUserProfile> | null
+              usersById.value = raw && typeof raw === 'object' ? raw : {}
+            },
+            () => {
+              // Non-fatal if presence directory read fails
+            },
+          )
         } catch (err) {
           friendsError.value = err instanceof Error ? err.message : 'Firebase unavailable.'
         }
@@ -263,13 +317,19 @@ export function useFrostFriends() {
 
   const classified = computed(() =>
     myUid.value
-      ? classifyFriendRelations(rawRelations.value, myUid.value)
+      ? classifyFriendRelations(rawRelations.value, myUid.value, usersById.value)
       : { friends: [], incomingRequests: [], outgoingRequests: [] },
   )
 
   const friends = computed(() => classified.value.friends)
+  const onlineFriendsCount = computed(() => friends.value.filter((f) => f.online).length)
+  const liveSearchResults = computed(() => sortUserProfilesOnlineFirst(searchResults.value, usersById.value))
   const incomingRequests = computed(() => classified.value.incomingRequests)
   const outgoingRequests = computed(() => classified.value.outgoingRequests)
+
+  function isUserOnline(uid: string): boolean {
+    return isFrostUserOnline(usersById.value[uid])
+  }
 
   function getRelationWith(targetUid: string): FrostFriendRelation | undefined {
     const pairId = myUid.value ? getFriendPairId(myUid.value, targetUid) : ''
@@ -308,8 +368,7 @@ export function useFrostFriends() {
           matches.push(profile)
         }
       }
-      matches.sort((a, b) => a.displayName.localeCompare(b.displayName))
-      const results = matches.slice(0, 15)
+      const results = sortUserProfilesOnlineFirst(matches, usersById.value).slice(0, 15)
       searchResults.value = results
       return results
     } catch (err) {
@@ -422,10 +481,27 @@ export function useFrostFriends() {
     if (!roomId) return
     try {
       const rtdb = getFrostRealtimeDb()
-      await update(dbRef(rtdb, `togetherRooms/${roomId}`), {
-        ...patch,
-        updatedAt: Date.now(),
-      })
+      // Use a transaction so stale metadata syncs cannot recreate a room that was already deleted on leave.
+      await runTransaction(
+        dbRef(rtdb, `togetherRooms/${roomId}`),
+        (current) => {
+          if (!current || typeof current !== 'object') return
+          const next: Record<string, unknown> = {
+            ...(current as Record<string, unknown>),
+            updatedAt: Date.now(),
+          }
+          if (patch.name !== undefined) {
+            next.name = patch.name
+          }
+          if (patch.hostedServer === null) {
+            delete next.hostedServer
+          } else if (patch.hostedServer !== undefined) {
+            next.hostedServer = patch.hostedServer
+          }
+          return next
+        },
+        { applyLocally: false },
+      )
     } catch {
       // Non-fatal UI metadata sync
     }
@@ -452,15 +528,17 @@ export function useFrostFriends() {
     myUid,
     myFriendCode,
     friends,
+    onlineFriendsCount,
     incomingRequests,
     outgoingRequests,
     myGroups: readonly(myGroups),
     groupInvites: readonly(groupInvites),
     roomsById: readonly(roomsById),
-    searchResults: readonly(searchResults),
+    searchResults: liveSearchResults,
     searching: readonly(searching),
     friendsBusy: readonly(friendsBusy),
     friendsError,
+    isUserOnline,
     getRelationWith,
     searchUsers,
     sendFriendRequest,

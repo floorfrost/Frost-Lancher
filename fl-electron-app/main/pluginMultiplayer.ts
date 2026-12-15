@@ -137,6 +137,7 @@ export const pluginMultiplayer: LauncherAppPlugin = (rawApp) => {
       sharedFiles,
       peerConnectionProvider,
       waitForIceServersBeforePeer: options.transport === 'node-datachannel',
+      evictRoomPeerOnFailure: false,
       logger: { emit: options.log },
       createTelemetryAttempt: telemetry.beginAttempt,
       setDownloadPort: async (port) => options.setDownloadPort(port),

@@ -145,6 +145,15 @@
                   @click="inviteFriend(friend.uid)"
                 >
                   <template #append>
+                    <v-chip
+                      size="x-small"
+                      label
+                      :color="friend.online ? 'success' : undefined"
+                      :variant="friend.online ? 'tonal' : 'outlined'"
+                      class="mr-2"
+                    >
+                      {{ friend.online ? 'Online' : 'Offline' }}
+                    </v-chip>
                     <v-icon size="18" color="primary">
                       {{ invitedInSession.has(friend.uid) ? 'check' : 'send' }}
                     </v-icon>
@@ -520,29 +529,37 @@
 
           <!-- Member Quick-Join Banner -->
           <div v-if="group && groupRole === 'member'" class="member-join-card mb-4">
-            <div v-if="activeHostServer" class="flex flex-wrap items-center justify-between gap-3">
+            <div v-if="activeJoinEndpoint" class="flex flex-wrap items-center justify-between gap-3">
               <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2">
                   <v-icon color="success">sports_esports</v-icon>
                   <span class="text-subtitle-1 font-weight-bold">Server Ready to Join!</span>
-                  <v-chip size="x-small" color="success" label>Live</v-chip>
+                  <v-chip
+                    size="x-small"
+                    :color="activeJoinEndpoint.via === 'relay' ? 'primary' : 'success'"
+                    label
+                  >
+                    {{ activeJoinEndpoint.via === 'relay' ? 'Firebase Relay' : 'Direct P2P' }}
+                  </v-chip>
                   <v-chip
                     size="x-small"
                     variant="outlined"
                     color="primary"
-                    @click="copyAddress(`127.0.0.1:${activeHostServer.lanServer.port}`)"
+                    @click="copyAddress(`127.0.0.1:${activeJoinEndpoint.port}`)"
                   >
-                    127.0.0.1:{{ activeHostServer.lanServer.port }}
+                    127.0.0.1:{{ activeJoinEndpoint.port }}
                     <v-icon end size="12">{{ copiedAddr ? 'check' : 'content_copy' }}</v-icon>
                   </v-chip>
                 </div>
                 <div class="text-body-2 text-medium-emphasis truncate mt-1">
-                  {{ activeHostServer.lanServer.motd || 'Minecraft Server' }} · Hosted by {{ activeHostServer.displayName }}
+                  {{ activeJoinEndpoint.motd || 'Minecraft Server' }}
+                  <template v-if="activeGroupHostedServer?.instanceName"> · {{ activeGroupHostedServer.instanceName }}</template>
+                  · Hosted by {{ activeJoinEndpoint.displayName }}
                 </div>
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 <v-select
-                  v-if="!activeHostServer.connection.sharing && instanceItems.length > 0"
+                  v-if="!activeJoinEndpoint.sharing && instanceItems.length > 0"
                   v-model="selectedJoinInstancePath"
                   :items="instanceItems"
                   item-title="title"
@@ -554,13 +571,26 @@
                   class="w-52"
                 />
                 <v-btn
+                  v-if="activeJoinEndpoint.via === 'webrtc' && activeJoinEndpoint.connection && activeJoinEndpoint.lanServer"
                   color="success"
                   size="large"
                   variant="flat"
                   prepend-icon="login"
-                  :disabled="(!activeHostServer.connection.sharing && !selectedJoinInstancePath) || isJoinedGameRunning(activeHostServer.connection.id)"
-                  :loading="joiningSession === activeHostServer.connection.id"
-                  @click="joinPeerGame(activeHostServer.connection, activeHostServer.lanServer, activeHostServer.member?.accountId)"
+                  :disabled="(!activeJoinEndpoint.sharing && !selectedJoinInstancePath) || isJoinedGameRunning(activeJoinEndpoint.connection.id)"
+                  :loading="joiningSession === activeJoinEndpoint.connection.id"
+                  @click="joinPeerGame(activeJoinEndpoint.connection, activeJoinEndpoint.lanServer, activeJoinEndpoint.accountId)"
+                >
+                  Join Server in Minecraft
+                </v-btn>
+                <v-btn
+                  v-else
+                  color="success"
+                  size="large"
+                  variant="flat"
+                  prepend-icon="login"
+                  :disabled="!selectedJoinInstancePath"
+                  :loading="launchingHostClient"
+                  @click="launchIntoServer('127.0.0.1', activeJoinEndpoint.port)"
                 >
                   Join Server in Minecraft
                 </v-btn>
@@ -580,20 +610,34 @@
                     <v-chip
                       size="x-small"
                       label
-                      :color="hostPeerConnectionState === 'failed' ? 'error' : 'warning'"
+                      :color="
+                        relayState.status === 'error'
+                          ? 'error'
+                          : activeGroupHostedServer.status === 'starting'
+                            ? 'info'
+                            : 'warning'
+                      "
                     >
                       {{
-                        hostPeerConnectionState === 'failed'
-                          ? 'WebRTC P2P Blocked by NAT'
-                          : 'Connecting WebRTC P2P Tunnel...'
+                        relayState.status === 'error'
+                          ? 'Tunnel Error'
+                          : activeGroupHostedServer.status === 'starting' || activeGroupHostedServer.ready === false
+                            ? 'Host Server Booting...'
+                            : hostPeerConnectionState === 'failed'
+                              ? 'Activating Firebase Relay...'
+                              : 'Connecting P2P / Relay...'
                       }}
                     </v-chip>
                   </div>
                   <div class="text-caption text-medium-emphasis mt-1">
                     {{
-                      hostPeerConnectionState === 'failed'
-                        ? 'Your router/mobile NAT blocked direct P2P without a TURN relay. Use Direct/LAN Join below, or configure a free TURN server in Settings.'
-                        : 'The host started the server. Establishing encrypted P2P tunnel to proxy it to your PC...'
+                      relayState.status === 'error'
+                        ? (relayState.error || 'Relay tunnel hit an error. Click Retry Tunnel or use Direct/LAN Join below.')
+                        : activeGroupHostedServer.status === 'starting' || activeGroupHostedServer.ready === false
+                          ? 'Host started the Minecraft server and it is still loading world files. Join button will appear automatically as soon as it finishes booting.'
+                          : hostPeerConnectionState === 'failed'
+                            ? 'Direct P2P was blocked by NAT — switching automatically to Firebase Relay Tunnel...'
+                            : 'Trying direct P2P first, with automatic Firebase Relay fallback if needed...'
                     }}
                   </div>
                 </div>
@@ -639,7 +683,7 @@
                     :loading="joiningGroup"
                     @click="reconnectGroupTunnel"
                   >
-                    Retry P2P Tunnel
+                    Retry Tunnel
                   </v-btn>
                 </div>
               </div>
@@ -699,7 +743,16 @@
                     {{ peer.member.peerId === groupMasterPeerId ? 'Host' : t('multiplayer.member') }}
                   </v-chip>
                   <v-chip
-                    v-if="peer.connectionState && peer.connectionState !== 'connecting' && peer.connectionState !== 'new'"
+                    v-if="peer.member?.peerId === groupMasterPeerId && groupRole === 'member' && activeJoinEndpoint?.via === 'relay'"
+                    size="x-small"
+                    label
+                    color="success"
+                  >
+                    <v-icon start>swap_horiz</v-icon>
+                    Firebase Relay
+                  </v-chip>
+                  <v-chip
+                    v-else-if="peer.connectionState && peer.connectionState !== 'connecting' && peer.connectionState !== 'new'"
                     size="x-small"
                     label
                     :color="stateToColor[peer.connectionState]"
@@ -728,7 +781,7 @@
                 </div>
               </div>
               <v-progress-circular
-                v-if="!peer.connectionState || peer.connectionState === 'connecting' || peer.connectionState === 'new'"
+                v-if="(!peer.connectionState || peer.connectionState === 'connecting' || peer.connectionState === 'new') && !(peer.member?.peerId === groupMasterPeerId && groupRole === 'member' && activeJoinEndpoint)"
                 indeterminate
                 :size="20"
                 :width="2"
@@ -849,11 +902,22 @@
             <div class="text-overline text-medium-emphasis mb-2">Search Results</div>
             <div v-if="searchResults.length > 0" class="connection-list mt-0">
               <div v-for="user in searchResults" :key="user.uid" class="connection-row">
-                <v-avatar size="38" color="primary" variant="tonal">
+                <v-avatar size="38" :color="user.online ? 'success' : 'primary'" variant="tonal">
                   <span class="font-weight-bold">{{ user.displayName.slice(0, 1).toUpperCase() }}</span>
                 </v-avatar>
                 <div class="min-w-0 flex-1">
-                  <div class="font-weight-medium truncate">{{ user.displayName }}</div>
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="font-weight-medium truncate">{{ user.displayName }}</span>
+                    <v-chip
+                      size="x-small"
+                      label
+                      :color="user.online ? 'success' : undefined"
+                      :variant="user.online ? 'tonal' : 'outlined'"
+                    >
+                      <span class="presence-dot" :class="user.online ? 'presence-dot--online' : 'presence-dot--offline'" />
+                      {{ user.online ? 'Online' : 'Offline' }}
+                    </v-chip>
+                  </div>
                   <div class="text-caption text-medium-emphasis truncate">
                     {{ user.email ? `${user.email} · ` : '' }}Code: {{ user.friendCode }}
                   </div>
@@ -900,11 +964,22 @@
             </div>
             <div class="connection-list mt-0">
               <div v-for="req in incomingRequests" :key="req.id" class="connection-row">
-                <v-avatar size="38" color="warning" variant="tonal">
+                <v-avatar size="38" :color="isUserOnline(req.fromUid) ? 'success' : 'warning'" variant="tonal">
                   <span class="font-weight-bold">{{ req.fromName.slice(0, 1).toUpperCase() }}</span>
                 </v-avatar>
                 <div class="min-w-0 flex-1">
-                  <div class="font-weight-medium truncate">{{ req.fromName }}</div>
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="font-weight-medium truncate">{{ req.fromName }}</span>
+                    <v-chip
+                      size="x-small"
+                      label
+                      :color="isUserOnline(req.fromUid) ? 'success' : undefined"
+                      :variant="isUserOnline(req.fromUid) ? 'tonal' : 'outlined'"
+                    >
+                      <span class="presence-dot" :class="isUserOnline(req.fromUid) ? 'presence-dot--online' : 'presence-dot--offline'" />
+                      {{ isUserOnline(req.fromUid) ? 'Online' : 'Offline' }}
+                    </v-chip>
+                  </div>
                   <div class="text-caption text-medium-emphasis truncate">
                     {{ req.fromEmail ? `${req.fromEmail} · ` : '' }}Code: {{ req.fromCode }}
                   </div>
@@ -934,16 +1009,42 @@
 
           <!-- Accepted Friends -->
           <div class="mt-5">
-            <div class="text-overline text-medium-emphasis mb-2">
-              Friends ({{ friends.length }})
+            <div class="flex items-center gap-2 text-overline text-medium-emphasis mb-2">
+              <span>Friends ({{ friends.length }})</span>
+              <v-chip
+                v-if="friends.length > 0"
+                size="x-small"
+                :color="onlineFriendsCount > 0 ? 'success' : undefined"
+                :variant="onlineFriendsCount > 0 ? 'tonal' : 'outlined'"
+                label
+              >
+                <span class="presence-dot" :class="onlineFriendsCount > 0 ? 'presence-dot--online' : 'presence-dot--offline'" />
+                {{ onlineFriendsCount }} Online
+              </v-chip>
             </div>
             <div v-if="friends.length > 0" class="connection-list mt-0">
-              <div v-for="friend in friends" :key="friend.uid" class="connection-row">
-                <v-avatar size="38" color="success" variant="tonal">
+              <div
+                v-for="friend in friends"
+                :key="friend.uid"
+                class="connection-row"
+                :class="{ 'connection-row--offline': !friend.online }"
+              >
+                <v-avatar size="38" :color="friend.online ? 'success' : 'secondary'" variant="tonal">
                   <span class="font-weight-bold">{{ friend.displayName.slice(0, 1).toUpperCase() }}</span>
                 </v-avatar>
                 <div class="min-w-0 flex-1">
-                  <div class="font-weight-medium truncate">{{ friend.displayName }}</div>
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="font-weight-medium truncate">{{ friend.displayName }}</span>
+                    <v-chip
+                      size="x-small"
+                      label
+                      :color="friend.online ? 'success' : undefined"
+                      :variant="friend.online ? 'tonal' : 'outlined'"
+                    >
+                      <span class="presence-dot" :class="friend.online ? 'presence-dot--online' : 'presence-dot--offline'" />
+                      {{ friend.online ? 'Online' : 'Offline' }}
+                    </v-chip>
+                  </div>
                   <div class="text-caption text-medium-emphasis truncate">
                     {{ friend.email ? `${friend.email} · ` : '' }}Code: {{ friend.friendCode }}
                   </div>
@@ -990,12 +1091,28 @@
               Sent Requests ({{ outgoingRequests.length }})
             </div>
             <div class="connection-list mt-0">
-              <div v-for="req in outgoingRequests" :key="req.id" class="connection-row">
-                <v-avatar size="38" color="secondary" variant="tonal">
+              <div
+                v-for="req in outgoingRequests"
+                :key="req.id"
+                class="connection-row"
+                :class="{ 'connection-row--offline': !isUserOnline(req.toUid) }"
+              >
+                <v-avatar size="38" :color="isUserOnline(req.toUid) ? 'success' : 'secondary'" variant="tonal">
                   <span class="font-weight-bold">{{ req.toName.slice(0, 1).toUpperCase() }}</span>
                 </v-avatar>
                 <div class="min-w-0 flex-1">
-                  <div class="font-weight-medium truncate">{{ req.toName }}</div>
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="font-weight-medium truncate">{{ req.toName }}</span>
+                    <v-chip
+                      size="x-small"
+                      label
+                      :color="isUserOnline(req.toUid) ? 'success' : undefined"
+                      :variant="isUserOnline(req.toUid) ? 'tonal' : 'outlined'"
+                    >
+                      <span class="presence-dot" :class="isUserOnline(req.toUid) ? 'presence-dot--online' : 'presence-dot--offline'" />
+                      {{ isUserOnline(req.toUid) ? 'Online' : 'Offline' }}
+                    </v-chip>
+                  </div>
                   <div class="text-caption text-medium-emphasis truncate">Pending acceptance · Code: {{ req.toCode }}</div>
                 </div>
                 <v-btn
@@ -1025,6 +1142,49 @@
               :description="t('setting.multiplayerTransportDescription')"
               :items="multiplayerTransportItems"
             />
+            <div class="ram-box mt-4">
+              <div class="font-weight-bold mb-1">Custom TURN Relay (Optional)</div>
+              <div class="text-caption text-medium-emphasis mb-3">
+                Built-in Firebase Relay connects friends automatically whenever Direct P2P is blocked by strict NAT or CGNAT. You only need a Custom TURN server if you run your own coturn relay.
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <v-text-field
+                  v-model="draftTurnUrl"
+                  label="TURN Server URL"
+                  placeholder="turn:your-turn-host:3478"
+                  density="compact"
+                  variant="outlined"
+                  hide-details
+                />
+                <v-text-field
+                  v-model="draftTurnUser"
+                  label="TURN Username"
+                  density="compact"
+                  variant="outlined"
+                  hide-details
+                />
+                <v-text-field
+                  v-model="draftTurnCredential"
+                  label="TURN Credential"
+                  type="password"
+                  density="compact"
+                  variant="outlined"
+                  hide-details
+                />
+              </div>
+              <div class="mt-3 flex justify-end">
+                <v-btn
+                  color="primary"
+                  size="small"
+                  variant="flat"
+                  prepend-icon="save"
+                  :loading="serverBusy"
+                  @click="saveTurnOnly"
+                >
+                  Save Relay Settings
+                </v-btn>
+              </div>
+            </div>
           </div>
         </template>
       </section>
@@ -1513,7 +1673,11 @@ import SettingItemSelect from '@/components/SettingItemSelect.vue'
 import SimpleDialog from '@/components/SimpleDialog.vue'
 import { useService } from '@/composables'
 import { useRendererCommandHost } from '@/composables/commandHost'
-import { setNextFirebaseGroupSetup } from '@/composables/firebaseRoomHost'
+import {
+  setNextFirebaseGroupSetup,
+  setNextFirebaseJoinCreateIfMissing,
+} from '@/composables/firebaseRoomHost'
+import { useFirebaseRelayState } from '@/composables/firebaseRelayHost'
 import { useFrostAuth } from '@/composables/frostAuth'
 import {
   useFrostFriends,
@@ -1560,6 +1724,7 @@ const {
   myUid,
   myFriendCode,
   friends,
+  onlineFriendsCount,
   incomingRequests,
   outgoingRequests,
   myGroups,
@@ -1569,6 +1734,7 @@ const {
   searching,
   friendsBusy,
   friendsError,
+  isUserOnline,
   getRelationWith,
   searchUsers,
   sendFriendRequest,
@@ -1626,6 +1792,7 @@ const softwareOptions: Array<{ value: TogetherServerSoftware; label: string; des
 ]
 
 const {
+  exposedPorts,
   otherExposedPorts,
   connections,
   group,
@@ -1659,6 +1826,7 @@ const copiedAddr = ref(false)
 const selectedJoinInstancePath = ref(selectedInstance.value || '')
 const launchingHostClient = ref(false)
 const joiningGroup = ref(false)
+const leavingGroup = ref(false)
 const joiningSession = ref('')
 const joinedInstancePaths = reactive<Record<string, string>>({})
 const invitedInSession = reactive(new Set<string>())
@@ -1837,8 +2005,14 @@ const peerItems = computed(() => {
   })
 })
 
+const relayState = useFirebaseRelayState()
+
 const activeHostServer = computed(() => {
-  for (const item of peerItems.value) {
+  const ordered = [
+    ...peerItems.value.filter((item) => item.member?.peerId === groupMasterPeerId.value),
+    ...peerItems.value.filter((item) => item.member?.peerId !== groupMasterPeerId.value),
+  ]
+  for (const item of ordered) {
     if (item.connection && item.lanServer) {
       return {
         connection: item.connection,
@@ -1859,6 +2033,39 @@ const activeGroupHostedServer = computed(() => {
   return roomsById.value[group.value]?.hostedServer ?? undefined
 })
 
+const activeJoinEndpoint = computed(() => {
+  if (activeHostServer.value) {
+    return {
+      via: 'webrtc' as const,
+      port: activeHostServer.value.lanServer.port,
+      motd: activeHostServer.value.lanServer.motd,
+      displayName: activeHostServer.value.displayName,
+      sharing: activeHostServer.value.connection.sharing,
+      connection: activeHostServer.value.connection,
+      lanServer: activeHostServer.value.lanServer,
+      accountId: activeHostServer.value.member?.accountId,
+    }
+  }
+  if (
+    relayState.value.mode === 'guest' &&
+    (relayState.value.status === 'ready' || relayState.value.status === 'active') &&
+    relayState.value.localPort > 0
+  ) {
+    const masterMember = peerItems.value.find((p) => p.member?.peerId === groupMasterPeerId.value)?.member
+    return {
+      via: 'relay' as const,
+      port: relayState.value.localPort,
+      motd: activeGroupHostedServer.value?.motd || relayState.value.motd || 'Minecraft Server',
+      displayName: masterMember?.displayName || roomsById.value[group.value || '']?.hostName || 'Host',
+      sharing: undefined,
+      connection: undefined,
+      lanServer: undefined,
+      accountId: masterMember?.accountId,
+    }
+  }
+  return undefined
+})
+
 const hostPeerConnectionState = computed(() => {
   const hostItem = peerItems.value.find(
     (item) => item.member?.peerId === groupMasterPeerId.value || !!item.connection,
@@ -1877,25 +2084,32 @@ watch(
     () => serverState.value.port,
     () => serverState.value.directAddress,
     () => serverState.value.lanAddress,
+    exposedPorts,
   ],
-  ([roomId, role, status, motd, software, mcVersion, port, directAddress, lanAddress]) => {
-    if (!roomId || role !== 'master') return
-    const active = status === 'running' || status === 'starting'
+  ([roomId, role, status, motd, software, mcVersion, port, directAddress, lanAddress, exposed]) => {
+    if (!roomId || role !== 'master' || leavingGroup.value || groupState.value === 'closed') return
+    const dedicatedActive = status === 'running' || status === 'starting'
+    const fallbackPort = exposed[0]
+    const anyActive = dedicatedActive || Boolean(fallbackPort)
     void updateGroupMetadata(roomId, {
       ...(activeGroupTitle.value ? { name: activeGroupTitle.value } : {}),
-      hostedServer: active
+      hostedServer: anyActive
         ? {
-            motd: motd || 'Frost Together Server',
-            instanceName: `${software.toUpperCase()} ${mcVersion}`,
-            port,
-            ...(directAddress ? { directAddress } : {}),
-            ...(lanAddress ? { lanAddress } : {}),
+            motd: dedicatedActive ? (motd || 'Frost Together Server') : 'Host Minecraft LAN World',
+            instanceName: dedicatedActive ? `${software.toUpperCase()} ${mcVersion}` : 'LAN World',
+            ...(dedicatedActive ? { software, mcVersion } : {}),
+            port: dedicatedActive ? port : fallbackPort,
+            ...(dedicatedActive && directAddress ? { directAddress } : {}),
+            ...(dedicatedActive && lanAddress ? { lanAddress } : {}),
             active: true,
+            ready: dedicatedActive ? status === 'running' : true,
+            status: dedicatedActive ? status : 'running',
             updatedAt: Date.now(),
           }
         : null,
     })
   },
+  { immediate: true, deep: true },
 )
 
 watch([group, myGroups, groupInvites], ([value, owned, invites]) => {
@@ -2022,14 +2236,7 @@ async function applySoftwareInstall() {
   await installSoftware(draftSoftware.value, draftMcVersion.value)
 }
 
-async function saveServerSettings() {
-  await updateConfig({
-    ramGb: draftRamGb.value,
-    motd: draftMotd.value,
-    port: draftPort.value,
-    maxPlayers: draftMaxPlayers.value,
-    onlineMode: draftOnlineMode.value,
-  })
+async function saveTurnOnly() {
   await saveTurnConfig(
     draftTurnUrl.value.trim()
       ? {
@@ -2042,11 +2249,19 @@ async function saveServerSettings() {
   await refreshIceServers().catch(() => {})
 }
 
-async function joinDirectServerAddress(address: string) {
-  if (!selectedJoinInstancePath.value || launchingHostClient.value || !address) return
-  const lastColon = address.lastIndexOf(':')
-  const host = lastColon > 0 ? address.slice(0, lastColon) : address
-  const port = lastColon > 0 ? Number.parseInt(address.slice(lastColon + 1), 10) || 25565 : 25565
+async function saveServerSettings() {
+  await updateConfig({
+    ramGb: draftRamGb.value,
+    motd: draftMotd.value,
+    port: draftPort.value,
+    maxPlayers: draftMaxPlayers.value,
+    onlineMode: draftOnlineMode.value,
+  })
+  await saveTurnOnly()
+}
+
+async function launchIntoServer(host: string, port: number) {
+  if (!selectedJoinInstancePath.value || launchingHostClient.value || !host) return
   launchingHostClient.value = true
   joinError.value = ''
   try {
@@ -2061,6 +2276,14 @@ async function joinDirectServerAddress(address: string) {
   }
 }
 
+async function joinDirectServerAddress(address: string) {
+  if (!address) return
+  const lastColon = address.lastIndexOf(':')
+  const host = lastColon > 0 ? address.slice(0, lastColon) : address
+  const port = lastColon > 0 ? Number.parseInt(address.slice(lastColon + 1), 10) || 25565 : 25565
+  await launchIntoServer(host, port)
+}
+
 async function reconnectGroupTunnel() {
   const roomId = group.value
   if (!roomId || joiningGroup.value) return
@@ -2070,10 +2293,12 @@ async function reconnectGroupTunnel() {
     await refreshIceServers().catch(() => {})
     await refreshNatType()
     await leaveGroup()
+    setNextFirebaseJoinCreateIfMissing(groupRole.value === 'master')
     await joinGroup(roomId)
   } catch (error) {
     localGroupError.value = getErrorMessage(error)
   } finally {
+    setNextFirebaseJoinCreateIfMissing(undefined)
     joiningGroup.value = false
   }
 }
@@ -2086,16 +2311,7 @@ async function submitConsoleCommand() {
 }
 
 async function joinLocalHostedServer() {
-  if (!selectedJoinInstancePath.value || launchingHostClient.value) return
-  launchingHostClient.value = true
-  try {
-    await launch(selectedJoinInstancePath.value, () => commandHost.dispatch('instance.launch', {
-      instance: selectedJoinInstancePath.value,
-      server: { host: '127.0.0.1', port: serverState.value.port },
-    }))
-  } finally {
-    launchingHostClient.value = false
-  }
+  await launchIntoServer('127.0.0.1', serverState.value.port)
 }
 
 async function joinPeerGame(
@@ -2196,12 +2412,15 @@ async function onJoin() {
   localGroupError.value = ''
   try {
     if (group.value) {
+      leavingGroup.value = true
+      activeGroupTitle.value = ''
       await leaveGroup()
       groupId.value = ''
     } else {
       const roomId = groupId.value.trim()
       if (roomId) {
         activeGroupTitle.value = ''
+        setNextFirebaseJoinCreateIfMissing(false)
         await joinGroup(roomId)
       } else {
         const title = newGroupName.value.trim()
@@ -2214,6 +2433,9 @@ async function onJoin() {
   } catch (error) {
     localGroupError.value = getErrorMessage(error)
   } finally {
+    setNextFirebaseGroupSetup(undefined)
+    setNextFirebaseJoinCreateIfMissing(undefined)
+    leavingGroup.value = false
     joiningGroup.value = false
   }
 }
@@ -2225,11 +2447,13 @@ async function joinInvitedGroup(invite: FrostGroupInvite) {
   try {
     activeGroupTitle.value = invite.name
     groupId.value = invite.roomId
+    setNextFirebaseJoinCreateIfMissing(invite.hostUid === myUid.value)
     await joinGroup(invite.roomId)
     section.value = 'connections'
   } catch (error) {
     localGroupError.value = getErrorMessage(error)
   } finally {
+    setNextFirebaseJoinCreateIfMissing(undefined)
     joiningGroup.value = false
   }
 }
@@ -2257,6 +2481,7 @@ async function createGroupForFriend(friend: FrostFriendSummary) {
   } catch (error) {
     localGroupError.value = getErrorMessage(error)
   } finally {
+    setNextFirebaseGroupSetup(undefined)
     joiningGroup.value = false
   }
 }
@@ -2543,6 +2768,27 @@ useTutorial(
   padding: 11px 12px;
   border: 1px solid rgba(var(--v-border-color), calc(var(--v-border-opacity) * 0.75));
   border-radius: 6px;
+}
+
+.connection-row--offline {
+  opacity: 0.76;
+}
+
+.presence-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  margin-right: 5px;
+  flex-shrink: 0;
+}
+
+.presence-dot--online {
+  background-color: rgb(var(--v-theme-success));
+}
+
+.presence-dot--offline {
+  background-color: rgba(var(--v-theme-on-surface), 0.4);
 }
 
 .connection-empty {

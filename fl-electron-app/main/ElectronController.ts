@@ -24,6 +24,7 @@ import { createWindowTracker } from './utils/windowSizeTracker'
 import { MultiplayerNetworkDiagnosticsController } from './MultiplayerNetworkDiagnosticsController'
 import { BrowserRtcController } from './BrowserRtcController'
 import { FirebaseRoomController } from './FirebaseRoomController'
+import { FirebaseRelayController } from './FirebaseRelayController'
 import { TogetherServerController } from './TogetherServerController'
 
 export class ElectronController implements LauncherAppController {
@@ -61,6 +62,8 @@ export class ElectronController implements LauncherAppController {
   readonly browserRtc = new BrowserRtcController()
 
   readonly firebaseRoom: FirebaseRoomController
+
+  readonly firebaseRelay: FirebaseRelayController
 
   readonly togetherServer: TogetherServerController
 
@@ -124,7 +127,9 @@ export class ElectronController implements LauncherAppController {
   constructor(protected app: ElectronLauncherApp) {
     this.multiplayerNetworkDiagnostics = new MultiplayerNetworkDiagnosticsController(ipcMain)
     this.firebaseRoom = new FirebaseRoomController(ipcMain)
+    this.firebaseRelay = new FirebaseRelayController(ipcMain)
     this.togetherServer = new TogetherServerController(ipcMain, app)
+    app.registryDisposer(() => this.firebaseRelay.dispose())
     app.registryDisposer(() => this.togetherServer.dispose())
     plugins.forEach(p => p.call(this))
 
@@ -372,6 +377,7 @@ export class ElectronController implements LauncherAppController {
     this.multiplayerNetworkDiagnostics.attach(browser.webContents)
     this.browserRtc.attach(browser.webContents)
     this.firebaseRoom.attach(browser.webContents)
+    this.firebaseRelay.attach(browser.webContents)
     this.togetherServer.attach(browser.webContents)
 
     if (man.ratio) {
@@ -398,6 +404,7 @@ export class ElectronController implements LauncherAppController {
       this.multiplayerNetworkDiagnostics.detach(webContentsId)
       this.browserRtc.detach(webContentsId)
       this.firebaseRoom.detach(webContentsId)
+      this.firebaseRelay.detach(webContentsId)
       this.togetherServer.detach(webContentsId)
       this.mainWin = undefined
     })

@@ -694,6 +694,68 @@ describe('Together multiplayer LAN discovery', () => {
     await multiplayer.dispose()
   })
 
+  it('keeps room member when evictRoomPeerOnFailure is false', async () => {
+    vi.stubGlobal('RTCPeerConnection', FakePeerConnection)
+    vi.stubGlobal('WebSocket', FakeWebSocket)
+    const admission: MultiplayerRoomAdmission = {
+      roomId: 'room',
+      socketUrl: 'wss://example.test/room',
+      ticket: 'ticket',
+      peerId: 'master',
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      role: 'master',
+      maxPeers: 8,
+    }
+    const multiplayer = createTogetherMultiplayer({
+      localNetwork: {
+        connect: vi.fn(),
+        listen: vi.fn(),
+        discoverLan: vi.fn(async () => {}),
+        broadcastLan: vi.fn(),
+      },
+      evictRoomPeerOnFailure: false,
+      roomApi: {
+        createRoom: vi.fn(async () => admission),
+        joinRoom: vi.fn(),
+        closeRoom: vi.fn(async () => {}),
+        getIceServerCredential: vi.fn(async () => ({ stuns: [] })),
+      },
+    })
+
+    await multiplayer.start('local')
+    const joining = multiplayer.createGroup()
+    await vi.waitFor(() => expect(FakeWebSocket.instances).toHaveLength(1))
+    const socket = FakeWebSocket.instances[0]
+    socket.open()
+    await joining
+    socket.receive({
+      type: 'room-state',
+      selfPeerId: 'master',
+      masterPeerId: 'master',
+      members: [
+        { peerId: 'master', accountId: 'master-account', displayName: 'Master', status: 'connected', joinedAt: 1 },
+        { peerId: 'member', accountId: 'member-account', displayName: 'Member', status: 'negotiating', joinedAt: 2 },
+      ],
+      status: 'open',
+      maxPeers: 8,
+      revision: 1,
+    })
+    await vi.waitFor(() => expect(FakePeerConnection.instances).toHaveLength(1))
+    const sendSpy = vi.spyOn(socket, 'send')
+
+    for (let i = 0; i < 7; i++) {
+      const conn = FakePeerConnection.instances[i]
+      conn.connectionState = 'failed'
+      conn.emit('connectionstatechange')
+      if (i < 6) {
+        await vi.waitFor(() => expect(FakePeerConnection.instances).toHaveLength(i + 2))
+      }
+    }
+
+    expect(sendSpy.mock.calls.some(([msg]) => String(msg).includes('remove-member'))).toBe(false)
+    await multiplayer.dispose()
+  })
+
   it('releases renderer-owned resources when the transport is disposed', async () => {
     vi.stubGlobal('RTCPeerConnection', FakePeerConnection)
     const downloadServer: LocalServer = {

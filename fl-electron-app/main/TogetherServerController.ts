@@ -1,5 +1,6 @@
 import { execFile, spawn, type ChildProcess } from 'child_process'
 import { createWriteStream } from 'fs'
+import { connect } from 'net'
 import { ensureDir, pathExists, readFile, readdir, readJson, remove, stat, writeFile, writeJson } from 'fs-extra'
 import { networkInterfaces } from 'os'
 import { basename, join } from 'path'
@@ -173,6 +174,7 @@ export class TogetherServerController {
   private stderrRemainder = ''
   private loaded = false
   private operation: Promise<void> = Promise.resolve()
+  private readinessTimer: ReturnType<typeof setInterval> | undefined
 
   constructor(
     ipc: IpcMain,
@@ -412,8 +414,7 @@ export class TogetherServerController {
           this.status === 'starting' &&
           (line.includes('Done (') || line.includes('For help, type "help"'))
         ) {
-          this.status = 'running'
-          this.emitState()
+          this.markServerRunning()
         }
       }
     }
@@ -431,6 +432,7 @@ export class TogetherServerController {
     const existing = await readFile(propsPath, 'utf-8').then(parseServerProperties).catch(() => ({}))
     const merged: Record<string, string | number | boolean> = {
       ...existing,
+      'server-ip': '',
       'server-port': this.config.port,
       port: this.config.port,
       motd: this.config.motd || 'Frost Together Server',
@@ -784,6 +786,42 @@ export class TogetherServerController {
     return this.buildState()
   }
 
+  private markServerRunning() {
+    if (this.status !== 'starting' || !this.proc) return
+    this.stopReadinessProbe()
+    this.status = 'running'
+    this.emitState()
+    void this.setPortExposed(this.config.port)
+  }
+
+  private startReadinessProbe(child: ChildProcess, port: number) {
+    this.stopReadinessProbe()
+    this.readinessTimer = setInterval(() => {
+      if (this.proc !== child || this.status !== 'starting') {
+        this.stopReadinessProbe()
+        return
+      }
+      const probe = connect({ host: '127.0.0.1', port })
+      probe.setTimeout(350)
+      probe.once('connect', () => {
+        probe.destroy()
+        this.markServerRunning()
+      })
+      const cleanup = () => {
+        probe.destroy()
+      }
+      probe.once('timeout', cleanup)
+      probe.once('error', cleanup)
+    }, 500)
+  }
+
+  private stopReadinessProbe() {
+    if (this.readinessTimer) {
+      clearInterval(this.readinessTimer)
+      this.readinessTimer = undefined
+    }
+  }
+
   private async setPortExposed(port: number | undefined) {
     try {
       const peer = await this.app.registry.get(PeerService)
@@ -851,7 +889,7 @@ export class TogetherServerController {
       this.lanAddress = getLocalLanAddress(this.config.port)
       this.emitState()
 
-      await this.setPortExposed(this.config.port)
+      this.startReadinessProbe(child, this.config.port)
       void this.mapUpnpDirectPort(this.config.port)
 
       child.stdout?.on('data', (chunk) => this.appendChunk('stdout', chunk.toString()))
@@ -871,6 +909,7 @@ export class TogetherServerController {
             this.stderrRemainder = ''
           }
           const wasStarting = this.status === 'starting'
+          this.stopReadinessProbe()
           this.proc = undefined
           this.status = 'stopped'
           void this.setPortExposed(undefined)
@@ -888,6 +927,7 @@ export class TogetherServerController {
         }
       })
     } catch (error) {
+      this.stopReadinessProbe()
       this.proc = undefined
       this.status = 'stopped'
       this.error = error instanceof Error ? error.message : String(error)
@@ -915,6 +955,7 @@ export class TogetherServerController {
       return this.buildState()
     }
 
+    this.stopReadinessProbe()
     this.status = 'stopping'
     this.emitState()
     this.appendLog('[Frost Server] Stopping server...')

@@ -13,9 +13,13 @@ import {
 } from 'firebase/auth'
 import {
   getDatabase,
+  onDisconnect,
+  onValue,
   ref as dbRef,
-  set as dbSet,
+  serverTimestamp,
+  update as dbUpdate,
   type Database,
+  type Unsubscribe,
 } from 'firebase/database'
 import {
   getFirestore,
@@ -89,7 +93,7 @@ export async function syncFrostUserDirectory(user: User | null): Promise<void> {
     const fallbackName = user.email?.split('@')[0]?.trim() || 'Player'
     const displayName = user.displayName?.trim() || fallbackName
     const email = user.email?.trim() || ''
-    await dbSet(dbRef(rtdb, `frostUsers/${user.uid}`), {
+    await dbUpdate(dbRef(rtdb, `frostUsers/${user.uid}`), {
       uid: user.uid,
       displayName,
       displayNameLower: displayName.toLowerCase(),
@@ -107,6 +111,93 @@ export async function syncFrostUserDirectory(user: User | null): Promise<void> {
 const frostUser = ref<User | null>(null)
 const frostAuthReady = ref(false)
 let authListenerInitialized = false
+let activePresenceUid = ''
+let unsubPresenceConnected: Unsubscribe | undefined
+let removePresenceUnload: (() => void) | undefined
+let cancelPendingDisconnect: (() => Promise<void>) | undefined
+
+async function markFrostPresenceOffline(uid: string, cancelDisconnect = false): Promise<void> {
+  if (!uid) return
+  try {
+    const rtdb = getFrostRealtimeDb()
+    const userRef = dbRef(rtdb, `frostUsers/${uid}`)
+    if (cancelDisconnect && cancelPendingDisconnect) {
+      const cancel = cancelPendingDisconnect
+      cancelPendingDisconnect = undefined
+      await cancel()
+    }
+    await dbUpdate(userRef, {
+      online: false,
+      lastSeen: serverTimestamp(),
+    })
+  } catch {
+    // Non-fatal if offline or database rules disallow presence updates
+  }
+}
+
+function stopFrostPresence(markOffline = false): void {
+  const prevUid = activePresenceUid
+  activePresenceUid = ''
+  unsubPresenceConnected?.()
+  unsubPresenceConnected = undefined
+  removePresenceUnload?.()
+  removePresenceUnload = undefined
+  if (markOffline && prevUid) {
+    void markFrostPresenceOffline(prevUid, true)
+  } else {
+    cancelPendingDisconnect = undefined
+  }
+}
+
+function startFrostPresence(user: User): void {
+  if (!user?.uid) return
+  if (activePresenceUid === user.uid && unsubPresenceConnected) return
+  const switchingUser = Boolean(activePresenceUid && activePresenceUid !== user.uid)
+  stopFrostPresence(switchingUser)
+
+  const uid = user.uid
+  activePresenceUid = uid
+  try {
+    const rtdb = getFrostRealtimeDb()
+    const userRef = dbRef(rtdb, `frostUsers/${uid}`)
+    const connectedRef = dbRef(rtdb, '.info/connected')
+
+    unsubPresenceConnected = onValue(connectedRef, async (snapshot) => {
+      if (snapshot.val() !== true || activePresenceUid !== uid) return
+      try {
+        const od = onDisconnect(userRef)
+        cancelPendingDisconnect = () => od.cancel().catch(() => {})
+        await od.update({
+          online: false,
+          lastSeen: serverTimestamp(),
+        })
+        if (activePresenceUid !== uid) return
+        await dbUpdate(userRef, {
+          online: true,
+          lastSeen: serverTimestamp(),
+        })
+      } catch {
+        // Non-fatal if offline or database rules disallow presence updates
+      }
+    })
+
+    if (typeof window !== 'undefined') {
+      const handleUnload = () => {
+        if (activePresenceUid !== uid) return
+        void dbUpdate(userRef, {
+          online: false,
+          lastSeen: serverTimestamp(),
+        }).catch(() => {})
+      }
+      window.addEventListener('beforeunload', handleUnload)
+      removePresenceUnload = () => {
+        window.removeEventListener('beforeunload', handleUnload)
+      }
+    }
+  } catch {
+    // Non-fatal if Realtime Database is unavailable
+  }
+}
 
 function ensureAuthListener() {
   if (authListenerInitialized) return
@@ -115,6 +206,7 @@ function ensureAuthListener() {
   onAuthStateChanged(auth, (user) => {
     if (user && typeof window !== 'undefined' && window.localStorage.getItem(FROST_AUTH_RELOGIN_V2_KEY) !== '1') {
       window.localStorage.setItem(FROST_AUTH_RELOGIN_V2_KEY, '1')
+      stopFrostPresence(false)
       void signOut(auth)
       frostUser.value = null
       frostAuthReady.value = true
@@ -127,6 +219,9 @@ function ensureAuthListener() {
     frostAuthReady.value = true
     if (user) {
       void syncFrostUserDirectory(user)
+      startFrostPresence(user)
+    } else {
+      stopFrostPresence(false)
     }
   })
 }
@@ -251,6 +346,9 @@ export function useFrostAuth() {
   }
 
   async function signOutFrost(): Promise<void> {
+    const uid = frostUser.value?.uid || activePresenceUid
+    stopFrostPresence(false)
+    await markFrostPresenceOffline(uid, true)
     await signOut(getFrostFirebaseAuth())
   }
 

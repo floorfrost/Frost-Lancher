@@ -30,22 +30,27 @@ export async function cleanupNodeDataChannel() {
 
 export async function createNodeDataChannelPeerConnectionProvider(
   appDataPath: string,
-  privatePort = 35_565,
+  privatePort?: number,
 ): Promise<PeerConnectionProvider> {
   NodeDataChannelModule.init(appDataPath)
   const [{ PeerConnection }, { RTCPeerConnection }] = await Promise.all([
     NodeDataChannelModule.getInstance(),
     import('node-datachannel/polyfill'),
   ])
+  const fixedPort = typeof privatePort === 'number' && Number.isInteger(privatePort) && privatePort > 0
+    ? {
+        portRangeBegin: privatePort,
+        portRangeEnd: privatePort,
+        enableIceUdpMux: true,
+      }
+    : {}
   return {
     createPeerConnection(configuration) {
       return new (RTCPeerConnection as any)(
         {
           ...configuration,
           iceTransportPolicy: 'all',
-          portRangeBegin: privatePort,
-          portRangeEnd: privatePort,
-          enableIceUdpMux: true,
+          ...fixedPort,
         },
         PeerConnection,
       ) as RTCPeerConnection

@@ -4,7 +4,9 @@ import {
   classifyFriendRelations,
   classifyTogetherRooms,
   getFriendPairId,
+  sortUserProfilesOnlineFirst,
   type FrostFriendRelation,
+  type FrostUserProfile,
 } from './frostFriends'
 import {
   createUuid,
@@ -12,6 +14,7 @@ import {
   normalizeFirebaseRoomId,
   shouldReclaimRoomMaster,
 } from './firebaseRoomHost'
+import { computeRelayFallbackDelayMs } from './firebaseRelayHost'
 
 describe('frostFriends helpers', () => {
   it('generates deterministic pair ids regardless of argument order', () => {
@@ -80,6 +83,7 @@ describe('frostFriends helpers', () => {
         displayName: 'Alice',
         email: 'alice@test.com',
         friendCode: 'ALICE001',
+        online: false,
       },
     ])
     expect(result.incomingRequests.map((r) => r.fromUid)).toEqual(['bob'])
@@ -158,5 +162,124 @@ describe('frostFriends helpers', () => {
       accountUid: 'bob-uid',
       activeOtherPeerIds: ['live-alice-peer'],
     })).toBe(false)
+  })
+
+  it('computes Firebase Relay fallback delay correctly from WebRTC & server states', () => {
+    expect(computeRelayFallbackDelayMs({
+      hasDirectWebRtcLan: true,
+      hostedServerActive: true,
+      hostedServerReady: true,
+      hostConnectionState: 'connected',
+    })).toBeUndefined()
+
+    expect(computeRelayFallbackDelayMs({
+      hasDirectWebRtcLan: false,
+      hostedServerActive: true,
+      hostedServerReady: false,
+      hostConnectionState: 'connecting',
+    })).toBeUndefined()
+
+    expect(computeRelayFallbackDelayMs({
+      hasDirectWebRtcLan: false,
+      hostedServerActive: true,
+      hostedServerReady: true,
+      hostConnectionState: 'failed',
+    })).toBe(0)
+
+    expect(computeRelayFallbackDelayMs({
+      hasDirectWebRtcLan: false,
+      hostedServerActive: true,
+      hostedServerReady: true,
+      hostConnectionState: 'connecting',
+    })).toBe(5_000)
+  })
+
+  it('sorts online friends before offline friends while preserving alphabetical order within each state', () => {
+    const relations: FrostFriendRelation[] = [
+      {
+        id: 'alice__me',
+        participants: ['alice', 'me'],
+        fromUid: 'me',
+        fromName: 'Me',
+        fromEmail: 'me@test.com',
+        fromCode: 'ME000001',
+        toUid: 'alice',
+        toName: 'Alice',
+        toEmail: 'alice@test.com',
+        toCode: 'ALICE001',
+        status: 'accepted',
+        createdAt: 1,
+        updatedAt: 1,
+      },
+      {
+        id: 'bob__me',
+        participants: ['bob', 'me'],
+        fromUid: 'bob',
+        fromName: 'Bob',
+        fromEmail: 'bob@test.com',
+        fromCode: 'BOB00001',
+        toUid: 'me',
+        toName: 'Me',
+        toEmail: 'me@test.com',
+        toCode: 'ME000001',
+        status: 'accepted',
+        createdAt: 2,
+        updatedAt: 2,
+      },
+      {
+        id: 'me__zara',
+        participants: ['me', 'zara'],
+        fromUid: 'me',
+        fromName: 'Me',
+        fromEmail: 'me@test.com',
+        fromCode: 'ME000001',
+        toUid: 'zara',
+        toName: 'Zara',
+        toEmail: 'zara@test.com',
+        toCode: 'ZARA0001',
+        status: 'accepted',
+        createdAt: 3,
+        updatedAt: 3,
+      },
+    ]
+
+    const result = classifyFriendRelations(relations, 'me', {
+      alice: { displayName: 'Alice', online: false, lastSeen: 100 },
+      bob: { displayName: 'Bob', online: true, lastSeen: 300 },
+      zara: { displayName: 'Zara', online: true, lastSeen: 200 },
+    })
+
+    expect(result.friends.map((f) => `${f.displayName}:${f.online ? 'on' : 'off'}`)).toEqual([
+      'Bob:on',
+      'Zara:on',
+      'Alice:off',
+    ])
+  })
+
+  it('merges live presence onto search results and places online users at the top', () => {
+    const makeProfile = (uid: string, displayName: string, online?: boolean): FrostUserProfile => ({
+      uid,
+      displayName,
+      displayNameLower: displayName.toLowerCase(),
+      email: `${uid}@test.com`,
+      emailLower: `${uid}@test.com`,
+      friendCode: uid.toUpperCase(),
+      updatedAt: 1,
+      online,
+    })
+
+    const initial = [
+      makeProfile('alice', 'Alice', false),
+      makeProfile('zara', 'Zara', false),
+    ]
+    const liveDirectory: Record<string, FrostUserProfile> = {
+      zara: makeProfile('zara', 'Zara', true),
+    }
+
+    const sorted = sortUserProfilesOnlineFirst(initial, liveDirectory)
+    expect(sorted.map((p) => `${p.uid}:${p.online === true}`)).toEqual([
+      'zara:true',
+      'alice:false',
+    ])
   })
 })

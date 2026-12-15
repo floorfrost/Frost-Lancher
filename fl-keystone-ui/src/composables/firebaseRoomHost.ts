@@ -24,9 +24,14 @@ interface PendingGroupSetup {
 }
 
 let nextGroupSetup: PendingGroupSetup | undefined
+let nextJoinCreateIfMissing: boolean | undefined
 
 export function setNextFirebaseGroupSetup(setup?: PendingGroupSetup) {
   nextGroupSetup = setup
+}
+
+export function setNextFirebaseJoinCreateIfMissing(allow?: boolean) {
+  nextJoinCreateIfMissing = allow
 }
 
 export function createUuid(): string {
@@ -202,6 +207,8 @@ export function useFirebaseRoomHost() {
     const rtdb = getFrostRealtimeDb()
     const account = getCurrentAccount()
     const roomId = normalizeFirebaseRoomId(rawRoomId)
+    const allowCreate = nextJoinCreateIfMissing !== undefined ? nextJoinCreateIfMissing : createIfMissing
+    nextJoinCreateIfMissing = undefined
     if (!roomId) throw new Error('multiplayer_room_id_required')
 
     const roomRef = dbRef(rtdb, `togetherRooms/${roomId}`)
@@ -226,7 +233,13 @@ export function useFirebaseRoomHost() {
     } | null
 
     if (!existingRoom || existingRoom.status === 'closed') {
-      if (!createIfMissing) {
+      if (existingRoom?.status === 'closed' && existingRoom.hostUid && existingRoom.hostUid !== account.uid) {
+        throw new Error('This group has been closed by the host.')
+      }
+      if (!allowCreate && !existingRoom) {
+        throw new Error(`Group "${roomId}" was not found. Check the Group Code or leave the code blank to create a new group.`)
+      }
+      if (!allowCreate) {
         throw new Error('multiplayer_room_not_found')
       }
       const peerId = createUuid()
@@ -300,7 +313,10 @@ export function useFirebaseRoomHost() {
       await Promise.all(
         memberEntries
           .filter(([, m]) => m?.accountId === account.uid)
-          .map(([oldPeerId]) => remove(dbRef(rtdb, `togetherRoomMembers/${roomId}/${oldPeerId}`)).catch(() => {})),
+          .flatMap(([oldPeerId]) => [
+            remove(dbRef(rtdb, `togetherRoomMembers/${roomId}/${oldPeerId}`)).catch(() => {}),
+            remove(dbRef(rtdb, `togetherRoomSignals/${roomId}/${oldPeerId}`)).catch(() => {}),
+          ]),
       )
 
       const peerId = createUuid()
@@ -361,6 +377,7 @@ export function useFirebaseRoomHost() {
     await remove(dbRef(rtdb, `togetherRooms/${roomId}`)).catch(() => {})
     await remove(dbRef(rtdb, `togetherRoomMembers/${roomId}`)).catch(() => {})
     await remove(dbRef(rtdb, `togetherRoomSignals/${roomId}`)).catch(() => {})
+    await remove(dbRef(rtdb, `togetherRoomTunnels/${roomId}`)).catch(() => {})
   }
 
   function emitRoomState(session: ActiveVirtualSocket) {
@@ -622,6 +639,7 @@ export function useFirebaseRoomHost() {
         void remove(dbRef(rtdb, `togetherRooms/${roomId}`)).catch(() => {})
         void remove(dbRef(rtdb, `togetherRoomMembers/${roomId}`)).catch(() => {})
         void remove(dbRef(rtdb, `togetherRoomSignals/${roomId}`)).catch(() => {})
+        void remove(dbRef(rtdb, `togetherRoomTunnels/${roomId}`)).catch(() => {})
       }
     } catch {}
   }

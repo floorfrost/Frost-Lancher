@@ -34,6 +34,8 @@ export interface TogetherMultiplayerOptions {
   sharedFiles?: SharedFiles
   setDownloadPort?(port: number): Promise<void>
   logger?: MultiplayerLogger
+  /** Whether host evicts a room peer after repeated ICE failures (default true). */
+  evictRoomPeerOnFailure?: boolean
   createTelemetryAttempt?(): ((event: MultiplayerTelemetryEvent) => void) | undefined
 }
 
@@ -148,7 +150,9 @@ export function createTogetherMultiplayer(options: TogetherMultiplayerOptions): 
     peer.close()
     if (attempt > 6) {
       roomReconnectAttempts.delete(remoteId)
-      if (activeRoom.canRemove(remoteId)) activeRoom.remove(remoteId)
+      if (options.evictRoomPeerOnFailure !== false && activeRoom.canRemove(remoteId)) {
+        activeRoom.remove(remoteId)
+      }
       return true
     }
     roomReconnectAttempts.set(remoteId, attempt)

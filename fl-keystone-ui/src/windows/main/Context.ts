@@ -79,6 +79,7 @@ import { kSupportedAuthorityMetadata, useSupportedAuthority } from '@/composable
 import { vuetify } from '@/vuetify'
 import { provide, watchEffect } from 'vue'
 import { useFirebaseRoomHost } from '@/composables/firebaseRoomHost'
+import { useFirebaseRelayCoordinator, useFirebaseRelayHost } from '@/composables/firebaseRelayHost'
 import { useTogetherMultiplayer } from './multiplayerTogether'
 
 export default defineComponent({
@@ -104,18 +105,21 @@ export default defineComponent({
     const instance = useInstance(instances.selectedInstance, instances.instances)
     const settings = useSettingsState()
     useFirebaseRoomHost()
+    useFirebaseRelayHost()
     const multiplayerTransport = computed(() => settings.state.value?.multiplayerTransport ?? 'webrtc')
     const togetherMultiplayer = typeof multiplayerNetworkDiagnostics !== 'undefined'
       ? useTogetherMultiplayer(multiplayerTransport)
       : undefined
     if (togetherMultiplayer) {
-      provide(kPeerState, usePeerState(
+      const peerState = usePeerState(
         user.gameProfile,
         togetherMultiplayer.multiplayer,
         togetherMultiplayer.state,
         togetherMultiplayer.refreshNat,
         instances.selectedInstance,
-      ))
+      )
+      provide(kPeerState, peerState)
+      useFirebaseRelayCoordinator(peerState)
     }
     const instanceVersion = useInstanceVersion(
       instance.instance,
