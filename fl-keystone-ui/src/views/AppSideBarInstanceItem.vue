@@ -52,23 +52,25 @@
       </span>
     </div>
     <!-- Active Instance Frost Floating Bubble -->
-    <div
-      v-if="isActive && !dragging"
-      class="frost-active-pill absolute left-[62px] top-1/2 -translate-y-1/2 z-30 pointer-events-none flex flex-col justify-center whitespace-nowrap"
-    >
-      <div class="text-[13px] font-bold text-slate-900 dark:text-white leading-tight">
-        {{ name }}
+    <Transition name="frost-pill-slide">
+      <div
+        v-if="isActive && !dragging"
+        class="frost-active-pill absolute left-[62px] top-1/2 -translate-y-1/2 z-30 pointer-events-none flex flex-col justify-center whitespace-nowrap"
+      >
+        <div class="text-[13px] font-bold text-slate-900 dark:text-white leading-tight">
+          {{ name }}
+        </div>
+        <div v-if="runtimes.length" class="flex items-center gap-1.5 mt-1">
+          <span
+            v-for="rt in runtimes.slice(0, 2)"
+            :key="rt.text"
+            class="frost-runtime-chip text-[11px] font-semibold text-slate-700 dark:text-white/90 px-1.5 py-0.5 rounded"
+          >
+            {{ rt.text }}
+          </span>
+        </div>
       </div>
-      <div v-if="runtimes.length" class="flex items-center gap-1.5 mt-1">
-        <span
-          v-for="rt in runtimes.slice(0, 2)"
-          :key="rt.text"
-          class="frost-runtime-chip text-[11px] font-semibold text-slate-700 dark:text-white/90 px-1.5 py-0.5 rounded"
-        >
-          {{ rt.text }}
-        </span>
-      </div>
-    </div>
+    </Transition>
     <!-- Pin indicator -->
     <div
       v-if="pinned"
@@ -217,11 +219,21 @@ const { dragging, overState, onDragEnd, onDragEnter, onDragLeave, onDragOver, on
   overflow: hidden;
   background-color: transparent;
   transition:
-    border-radius 0.2s cubic-bezier(0.4, 0, 0.2, 1),
-    box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    border-radius 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s ease;
   /* The avatar is purely decorative during drag operations - the wrapping
      div is the only drop target. */
   pointer-events: none;
+}
+
+.sidebar-instance:hover .sidebar-instance__content {
+  transform: scale(1.06);
+}
+
+.sidebar-instance:active .sidebar-instance__content {
+  transform: scale(0.94);
+  transition-duration: 0.1s;
 }
 
 /* But still allow click + context menu when not dragging */
@@ -276,6 +288,13 @@ const { dragging, overState, onDragEnd, onDragEnter, onDragLeave, onDragOver, on
   border: 2px solid rgb(var(--v-theme-surface));
   border-radius: 50%;
   background: rgb(var(--v-theme-success));
+  box-shadow: 0 0 10px rgba(34, 197, 94, 0.75);
+  animation: frostRunningBeacon 2s ease-in-out infinite;
+}
+
+@keyframes frostRunningBeacon {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
 }
 
 .sidebar-instance__indicator {

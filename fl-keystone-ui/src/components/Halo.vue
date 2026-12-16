@@ -1,12 +1,13 @@
 <template>
   <div
     ref="halo"
-    style="filter: blur(10px);"
+    :style="{ filter: blurFilter }"
   />
 </template>
 
 <script lang="ts">
-import { defineComponent, onMounted, ref, watch } from 'vue'
+import { computed, defineComponent, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useMotionSettings } from '@/composables/motion'
 import {
   Camera, Color, LinearFilter, Mesh,
   PlaneGeometry, RGBAFormat, Scene,
@@ -45,17 +46,37 @@ export default defineComponent({
   setup() {
     const halo = ref(null as any)
     const { isDark } = injection(kTheme)
+    const { shouldPauseRender, effectiveTier, prefersReduced } = useMotionSettings()
+    const blurFilter = computed(() => {
+      if (effectiveTier.value === 'lite') return 'none'
+      if (effectiveTier.value === 'balanced') return 'blur(5px)'
+      return 'blur(10px)'
+    })
+    let effect: any
     onMounted(() => {
-      const effect = initHalo({
+      effect = initHalo({
         el: halo.value,
         THREE: window.THREE,
         lightTheme: isDark.value ? 0 : 1,
       })
+      const syncSpeed = () => {
+        const paused = shouldPauseRender.value || prefersReduced.value
+        effect?.setOptions?.({
+          speed: paused ? 0 : effectiveTier.value === 'lite' ? 0.5 : 1.0,
+          mouseEase: effectiveTier.value !== 'lite',
+        })
+      }
+      syncSpeed()
       watch(isDark, (dark) => {
         effect?.setOptions?.({ lightTheme: dark ? 0 : 1 })
       })
+      watch([shouldPauseRender, effectiveTier, prefersReduced], syncSpeed)
     })
-    return { halo }
+    onUnmounted(() => {
+      effect?.destroy?.()
+      effect = undefined
+    })
+    return { halo, blurFilter }
   },
 })
 

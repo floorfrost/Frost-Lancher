@@ -112,6 +112,10 @@ export const router = createRouter({
       component: () => import('@/views/Servers.vue'),
     },
     {
+      path: '/servers/partners',
+      redirect: { path: '/servers', query: { tab: 'partners' } },
+    },
+    {
       path: '/me',
       component: () => import('@/views/Me.vue'),
       meta: { workspaceSidePanel: true },

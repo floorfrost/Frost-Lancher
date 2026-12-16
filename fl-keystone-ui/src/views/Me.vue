@@ -16,6 +16,7 @@ import { useGamepadInnerNav } from '@/composables/gamepad'
 import { useTextFieldBehavior } from '@/composables/textfieldBehavior'
 import { kTheme } from '@/composables/theme'
 import { vContextMenu } from '@/directives/contextMenu'
+import { vReveal } from '@/directives/reveal'
 import { vRovingTabindex } from '@/directives/rovingTabindex'
 import { vSharedTooltip } from '@/directives/sharedTooltip'
 import { getInstanceIcon } from '@/util/favicon'
@@ -428,8 +429,9 @@ useTutorial(
 
         <!-- Unified Instance Sections -->
         <div
-          v-for="section in instanceSections"
+          v-for="(section, sIdx) in instanceSections"
           :key="section.id"
+          v-reveal="sIdx"
           class="mb-6"
           role="region"
           :aria-label="section.title || t('instance.name', 2)"
@@ -741,9 +743,25 @@ useTutorial(
   background: rgba(var(--v-theme-primary), 0.1) !important;
 }
 
+.instance-avatar {
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.instance-item:hover .instance-avatar {
+  transform: scale(1.08);
+}
+
 .instance-play-button {
   flex-shrink: 0;
   margin-left: auto;
+  opacity: 0.7;
+  transform: translate3d(-2px, 0, 0);
+  transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.instance-item:hover .instance-play-button {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1.08);
 }
 
 .instance-avatar-wrapper {

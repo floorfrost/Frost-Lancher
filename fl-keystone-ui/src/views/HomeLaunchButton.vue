@@ -66,14 +66,9 @@
 
             <!-- Under-snow soft icy shadow -->
             <linearGradient id="snowUnderShadow" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.5" />
+              <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.55" />
               <stop offset="100%" stop-color="#0284c7" stop-opacity="0" />
             </linearGradient>
-
-            <filter id="snowSoftGlow" x="-5%" y="-10%" width="110%" height="130%">
-              <feDropShadow dx="0" dy="2.5" stdDeviation="2" flood-color="#0284c7" flood-opacity="0.4" />
-              <feDropShadow dx="0" dy="1" stdDeviation="1" flood-color="#bae6fd" flood-opacity="0.7" />
-            </filter>
           </defs>
 
           <!-- Under-snow soft shadow / ambient depth -->
@@ -107,7 +102,6 @@
                C 66,12 56,18 46,15
                C 36,12 26,16 12,10 Z"
             fill="url(#snowCrestGrad)"
-            filter="url(#snowSoftGlow)"
           />
 
           <!-- Crystalline Specular Reflection Arc -->
@@ -209,10 +203,6 @@
               <stop offset="80%" stop-color="#e0f2fe" stop-opacity="0.95" />
               <stop offset="100%" stop-color="#bae6fd" stop-opacity="0.85" />
             </linearGradient>
-            <filter id="snowCircleSoftGlow" x="-10%" y="-10%" width="120%" height="130%">
-              <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#0284c7" flood-opacity="0.4" />
-              <feDropShadow dx="0" dy="1" stdDeviation="1" flood-color="#bae6fd" flood-opacity="0.7" />
-            </filter>
           </defs>
 
           <path
@@ -224,7 +214,6 @@
                C 28,15 24,9 20,11
                C 16,13 10,17 6,13 Z"
             fill="url(#snowCircleCrestGrad)"
-            filter="url(#snowCircleSoftGlow)"
           />
 
           <!-- Specular Reflection Arc -->
@@ -359,32 +348,33 @@ onUnmounted(() => {
   transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1), background 0.25s ease;
 }
 
-/* Liquid light sweep animation */
+/* Liquid light sweep animation (GPU-composited) */
 .frost-btn-shimmer {
   position: absolute;
   top: 0;
-  left: -130%;
+  left: 0;
   width: 75%;
   height: 100%;
   background: linear-gradient(75deg, transparent 0%, rgba(255, 255, 255, 0.05) 20%, rgba(255, 255, 255, 0.48) 50%, rgba(255, 255, 255, 0.05) 80%, transparent 100%);
-  transform: skewX(-20deg);
+  transform: translate3d(-150%, 0, 0) skewX(-20deg);
   pointer-events: none;
   z-index: 2;
   opacity: 0;
+  will-change: transform, opacity;
   transition: opacity 0.2s ease;
 }
 
 .frost-btn:hover .frost-btn-shimmer {
   opacity: 1;
-  animation: frost-btn-liquid-sweep 1.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  animation: frost-btn-liquid-sweep 1.5s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
 
 @keyframes frost-btn-liquid-sweep {
   0% {
-    left: -130%;
+    transform: translate3d(-150%, 0, 0) skewX(-20deg);
   }
   65%, 100% {
-    left: 170%;
+    transform: translate3d(240%, 0, 0) skewX(-20deg);
   }
 }
 
@@ -427,24 +417,28 @@ onUnmounted(() => {
   min-width: 224px;
   padding: 0 40px;
   border-radius: 9999px;
-  animation: launchBtnBreathingGlow 3.5s ease-in-out infinite;
 }
 
-@keyframes launchBtnBreathingGlow {
+.frost-btn--launch::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 50% 50%, rgba(186, 230, 253, 0.38) 0%, transparent 72%);
+  opacity: 0.25;
+  pointer-events: none;
+  z-index: 1;
+  animation: launchBtnAuraPulse 3.2s ease-in-out infinite;
+}
+
+@keyframes launchBtnAuraPulse {
   0%, 100% {
-    box-shadow:
-      0 0 24px rgba(56, 189, 248, 0.60),
-      0 8px 24px rgba(0, 0, 0, 0.40),
-      inset 0 2px 4px rgba(255, 255, 255, 0.85),
-      inset 0 -2px 6px rgba(3, 105, 161, 0.85);
+    opacity: 0.22;
+    transform: scale(0.96);
   }
   50% {
-    box-shadow:
-      0 0 44px rgba(56, 189, 248, 0.95),
-      0 0 22px rgba(168, 85, 247, 0.40),
-      0 10px 28px rgba(0, 0, 0, 0.45),
-      inset 0 2px 5px rgba(255, 255, 255, 1),
-      inset 0 -3px 8px rgba(3, 105, 161, 0.95);
+    opacity: 0.72;
+    transform: scale(1.03);
   }
 }
 
@@ -468,43 +462,19 @@ onUnmounted(() => {
 }
 
 /* Elegant Launch Loading State */
-.frost-btn--launch.is-loading {
-  animation: frost-launch-pulse 2s ease-in-out infinite alternate;
-}
-
 .frost-btn--launch.is-loading::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 9999px;
-  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.22) 50%, transparent 100%);
-  background-size: 200% 100%;
-  animation: frost-launch-shimmer 2.2s linear infinite;
-  pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.26) 50%, transparent 100%);
+  opacity: 1;
+  animation: frost-launch-shimmer 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
   z-index: 2;
-}
-
-@keyframes frost-launch-pulse {
-  0% {
-    box-shadow:
-      0 0 28px rgba(56, 189, 248, 0.7),
-      0 8px 20px rgba(0, 0, 0, 0.4),
-      inset 0 2px 4px rgba(255, 255, 255, 0.9);
-  }
-  100% {
-    box-shadow:
-      0 0 44px rgba(56, 189, 248, 0.95),
-      0 10px 28px rgba(0, 0, 0, 0.5),
-      inset 0 2px 5px rgba(255, 255, 255, 1);
-  }
 }
 
 @keyframes frost-launch-shimmer {
   0% {
-    background-position: -200% 0;
+    transform: translate3d(-100%, 0, 0);
   }
   100% {
-    background-position: 200% 0;
+    transform: translate3d(100%, 0, 0);
   }
 }
 
@@ -780,6 +750,20 @@ onUnmounted(() => {
     transform: scale(1.06, 1.12);
     opacity: 0.9;
   }
+}
+
+:global(html[data-motion-tier='lite']) .snow-particles-emitter,
+:global(html[data-motion-tier='lite']) .frost-btn--launch::after,
+:global(html[data-motion-tier='lite']) .frost-launch-charging-ring {
+  display: none !important;
+}
+
+:global(html[data-render-paused='true']) .frost-btn--launch::after,
+:global(html[data-render-paused='true']) .snow-flake,
+:global(html[data-render-paused='true']) .snow-glint,
+:global(html[data-render-paused='true']) .snow-reflection-beam,
+:global(html[data-render-paused='true']) .frost-launch-charging-ring {
+  animation-play-state: paused !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

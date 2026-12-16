@@ -3,7 +3,8 @@
 </template>
 
 <script lang="ts" setup>
-import { getCappedDevicePixelRatio, useRenderPause } from '@/composables/renderPause'
+import { getCappedDevicePixelRatio } from '@/composables/renderPause'
+import { useMotionSettings } from '@/composables/motion'
 import { kTheme } from '@/composables/theme'
 import { injection } from '@/util/inject'
 import {
@@ -19,7 +20,7 @@ import { onMounted, onUnmounted, ref, watch } from 'vue'
 
 const containerRef = ref<HTMLElement | null>(null)
 const { isDark } = injection(kTheme)
-const { shouldPauseRender } = useRenderPause()
+const { shouldPauseRender, particleBudget, prefersReduced } = useMotionSettings()
 
 const VERTEX_SHADER = `
   varying vec2 vUv;
@@ -127,13 +128,14 @@ let geometry: PlaneGeometry | undefined
 let resizeObserver: ResizeObserver | undefined
 let rafId: number | null = null
 let startTime = 0
+let lastAuroraRenderTime = 0
 let targetMouseX = 0.5
 let targetMouseY = 0.5
 let currentMouseX = 0.5
 let currentMouseY = 0.5
 
 const prefersReducedMotion = () =>
-  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  prefersReduced.value || (typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches))
 
 function renderFrame(elapsedSeconds: number) {
   if (!renderer || !scene || !camera || !material) return
@@ -146,7 +148,11 @@ function renderFrame(elapsedSeconds: number) {
 
 function tick(now: number) {
   if (!startTime) startTime = now
-  renderFrame((now - startTime) * 0.001)
+  const minInterval = particleBudget.value.fps >= 45 ? 0 : (1000 / Math.max(15, particleBudget.value.fps))
+  if (minInterval === 0 || now - lastAuroraRenderTime >= minInterval) {
+    lastAuroraRenderTime = now
+    renderFrame((now - startTime) * 0.001)
+  }
   if (!prefersReducedMotion() && !shouldPauseRender.value) {
     rafId = requestAnimationFrame(tick)
   } else {
@@ -186,7 +192,7 @@ onMounted(() => {
   if (!container) return
   try {
     renderer = new WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'low-power' })
-    renderer.setPixelRatio(getCappedDevicePixelRatio())
+    renderer.setPixelRatio(getCappedDevicePixelRatio(particleBudget.value.maxDpr))
     renderer.domElement.style.width = '100%'
     renderer.domElement.style.height = '100%'
     renderer.domElement.style.display = 'block'
@@ -224,6 +230,13 @@ onMounted(() => {
     }
   } catch (err) {
     console.warn('Aurora shader background unavailable:', err)
+  }
+})
+
+watch(particleBudget, (budget) => {
+  if (renderer) {
+    renderer.setPixelRatio(getCappedDevicePixelRatio(budget.maxDpr))
+    updateSize()
   }
 })
 

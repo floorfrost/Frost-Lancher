@@ -13,8 +13,16 @@ interface GlassGlowState {
 
 const stateMap = new WeakMap<HTMLElement, GlassGlowState>()
 
-function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+function getMotionTier(): string {
+  if (typeof document === 'undefined') return 'balanced'
+  return document.documentElement.dataset.motionTier || 'balanced'
+}
+
+function isInteractionPaused(): boolean {
+  if (typeof document === 'undefined') return false
+  if (document.documentElement.dataset.renderPaused === 'true') return true
+  if (getMotionTier() === 'lite') return true
+  return typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
 }
 
 export const vGlassGlow: Directive<HTMLElement, GlassGlowOptions | undefined> = {
@@ -24,11 +32,12 @@ export const vGlassGlow: Directive<HTMLElement, GlassGlowOptions | undefined> = 
     const state: GlassGlowState = {
       rafId: null,
       onMove(e: PointerEvent) {
+        if (isInteractionPaused()) return
         latestEvent = e
         if (state.rafId !== null) return
         state.rafId = requestAnimationFrame(() => {
           state.rafId = null
-          if (!latestEvent) return
+          if (!latestEvent || isInteractionPaused()) return
           const rect = el.getBoundingClientRect()
           if (rect.width <= 0 || rect.height <= 0) return
 
@@ -39,13 +48,16 @@ export const vGlassGlow: Directive<HTMLElement, GlassGlowOptions | undefined> = 
           el.style.setProperty('--glass-glow-opacity', '1')
 
           const maxTilt = binding.value?.tilt ?? 0
-          if (maxTilt > 0 && !prefersReducedMotion()) {
+          if (maxTilt > 0 && getMotionTier() === 'ultra') {
             const nx = (x / rect.width) - 0.5
             const ny = (y / rect.height) - 0.5
             const tiltX = (-ny * maxTilt * 2).toFixed(2)
             const tiltY = (nx * maxTilt * 2).toFixed(2)
             el.style.setProperty('--glass-tilt-x', `${tiltX}deg`)
             el.style.setProperty('--glass-tilt-y', `${tiltY}deg`)
+          } else {
+            el.style.setProperty('--glass-tilt-x', '0deg')
+            el.style.setProperty('--glass-tilt-y', '0deg')
           }
         })
       },

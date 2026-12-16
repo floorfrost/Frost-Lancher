@@ -220,6 +220,10 @@ const hasLabel = computed(() => !props.dense && props.item.installed && (props.i
   min-height: 28px;
 }
 .mod-settings-btn {
-  transition: opacity 0.15s ease;
+  transition: opacity 0.16s ease, transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.mod-settings-btn:hover {
+  transform: rotate(45deg) scale(1.1);
 }
 </style>

@@ -1546,6 +1546,15 @@ servers:
   premiumWarningTitle: प्रीमियम सर्वर चेतावनी
   premiumWarningBody: यह सर्वर सिर्फ ओरिजिनल प्रीमियम अकाउंट्स की अनुमति देता है। आपका वर्तमान अकाउंट ऑफलाइन/क्रैक्ड है, जिससे 'Invalid session' एरर आ सकता है।
   crackedCompatibleNote: यह सर्वर ऑफलाइन / क्रैक्ड अकाउंट्स को सपोर्ट करता है। आप सीधे खेल सकते हैं!
+  partnerServers: पार्टनर सर्वर्स
+  partnerServersDesc: Frost Launcher के साथ आधिकारिक रूप से जुड़े पार्टनर सर्वर्स — सत्यापित कम्युनिटीज़ और प्रमुख मल्टीप्लेयर सर्वर्स।
+  partnerBadge: पार्टनर्स
+  partnerTooltip: आधिकारिक Frost Launcher पार्टनर सर्वर
+  partnerBenefitsTitle: पार्टनर बेनिफिट्स
+  partnerBenefitsDesc: Frost Launcher से इस सर्वर में जॉइन करने पर आपको FREE Frost Title और एक खास इफेक्ट मिलेगा जो सभी खिलाड़ियों को दिखेगा और आपको बाकी खिलाड़ियों से अलग दिखाएगा!
+  partnerPerksTag: फ्री Frost टाइटल + विज़िबल इफेक्ट
+  viewAllServers: सभी सर्वर्स
+  noPartnerServersFound: आपके फ़िल्टर से मेल खाने वाला कोई पार्टनर सर्वर नहीं मिला
 server:
   launch: सर्वर लॉन्च करें
   stop: सर्वर रोकें
@@ -1887,6 +1896,17 @@ setting:
   sidebarShowOnlyPinnedHint: साइडबार में केवल पिन किए गए इंस्टेंस प्रदर्शित करें
   sidebarStyle: साइडबार स्टाइल
   sidebarStyleHint: क्लासिक और मॉडर्न नॉच डिज़ाइन के बीच चुनें
+  motionQuality: एनीमेशन और परफ़ॉर्मेंस
+  motionQualityDescription: एनीमेशन की गुणवत्ता और GPU लोड चुनें। माइनक्राफ्ट चलते समय बैकग्राउंड प्रभाव अपने-आप रुक जाते हैं।
+  motionAuto: ऑटो (स्मार्ट)
+  motionAutoHint: आपके PC के हार्डवेयर के अनुसार स्वतः सेट होता है
+  motionUltra: अल्ट्रा फ्रॉस्ट
+  motionUltraHint: 3D कार्ड टिल्ट, स्पॉटलाइट ग्लो और फुल स्प्रिंग मोशन
+  motionBalanced: बैलेंस्ड
+  motionBalancedHint: स्मूथ स्प्रिंग्स और हल्का ग्लास ब्लर
+  motionLite: लाइट (हल्का PC)
+  motionLiteHint: बिना भारी ब्लर के तेज़ और हल्का मोशन
+  motionActiveTier: 'सक्रिय स्तर: {tier}'
   streamerMode: स्ट्रीमिंग मोड
   streamerModeDescription: यह लॉन्चर में आपकी निजी जानकारी जैसे ईमेल को छुपा देगा।
   theme:

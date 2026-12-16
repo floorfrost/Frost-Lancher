@@ -12,7 +12,9 @@ export interface PublicServer {
   category: 'minigames' | 'survival' | 'anarchy' | 'rpg' | 'other'
   tags: string[]
   description: string
+  partnerBenefits?: string
   featured?: boolean
+  partner?: boolean
   custom?: boolean
   region?: string
   website?: string
@@ -37,6 +39,23 @@ export interface PublicServerStatus {
 }
 
 export const DEFAULT_SERVERS: PublicServer[] = [
+  // --- Official Partner Servers ---
+  {
+    id: 'darksmp',
+    name: 'Dark SMP',
+    host: 'dark.mcwrite.net',
+    port: 20024,
+    version: '1.20.x - 1.21.x',
+    category: 'survival',
+    tags: ['Partner', 'Free Frost Title', 'SMP', 'Survival', 'Cracked & Premium'],
+    description: 'Official Frost Launcher Partner SMP server featuring survival multiplayer adventures, active community events, and custom progression. Partner Benefits: Join via Frost Launcher to get a FREE Frost Title and an exclusive visual effect visible to everyone — making you stand out from other players!',
+    partnerBenefits: 'Join via Frost Launcher to get a FREE Frost Title and an exclusive visual effect visible to everyone — making you stand out from other players!',
+    featured: true,
+    partner: true,
+    region: 'Global',
+    accountType: 'cracked',
+  },
+
   // --- Popular Indian Servers (India 🇮🇳) ---
   {
     id: 'firemc',
@@ -437,7 +456,9 @@ export function usePublicServers() {
   }>>('frost_public_servers_cache', {})
 
   const allServers = computed<PublicServer[]>(() => {
-    return [...customServers.value, ...DEFAULT_SERVERS]
+    const partnerServers = DEFAULT_SERVERS.filter(s => s.partner)
+    const regularDefaultServers = DEFAULT_SERVERS.filter(s => !s.partner)
+    return [...partnerServers, ...customServers.value, ...regularDefaultServers]
   })
 
   // Live statuses map

@@ -261,6 +261,31 @@ const surfaceColor = computed(() => 'surface')
   border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
   /* Keep title + actions on one row; the inner content already truncates. */
   flex-wrap: nowrap;
+  animation: frostToastSpring 280ms cubic-bezier(0.34, 1.42, 0.64, 1) both;
+}
+
+@keyframes frostToastSpring {
+  0% {
+    opacity: 0;
+    transform: translate3d(16px, -6px, 0) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.level-badge {
+  animation: frostBadgePop 340ms cubic-bezier(0.34, 1.56, 0.64, 1) 80ms both;
+}
+
+@keyframes frostBadgePop {
+  0% {
+    transform: scale(0.6);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 .app-notifier :deep(.v-snackbar__content) {

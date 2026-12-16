@@ -185,6 +185,7 @@
         <!-- Latest Minecraft Section -->
         <section
           v-if="!keyword && selectedCount === 0"
+          v-reveal
           class="mb-12"
           role="region"
           :aria-labelledby="latestMinecraftHeadingId"
@@ -233,7 +234,7 @@
             </div>
             <!-- Active Filters -->
             <div v-if="hasFilters" class="flex justify-end items-center gap-2">
-              <div class="flex gap-2 flex-wrap items-center">
+              <TransitionGroup name="frost-chip" tag="div" class="flex gap-2 flex-wrap items-center">
                 <v-chip
                   v-for="tag in activeTags"
                   :key="`${tag.type}-${tag.id}`"
@@ -244,7 +245,7 @@
                 >
                   {{ tag.text }}
                 </v-chip>
-              </div>
+              </TransitionGroup>
               <v-btn
                 v-if="hasFilters"
                 color="red"
@@ -345,6 +346,7 @@ import { useRecentMinecraftItems } from '@/composables/useRecentMinecraftItems'
 import { useSearchedItems } from '@/composables/useSearchedItems'
 import { useGamepadInnerNav } from '@/composables/gamepad'
 import { vRovingTabindex } from '@/directives/rovingTabindex'
+import { vReveal } from '@/directives/reveal'
 import { injection } from '@/util/inject'
 import { useTutorial } from '@/composables/tutorial'
 import { useFocus } from '@vueuse/core'

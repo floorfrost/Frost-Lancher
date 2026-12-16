@@ -107,8 +107,9 @@
         class="flex flex-col gap-3"
       >
         <v-card
-          v-for="release in filteredReleases"
+          v-for="(release, rIdx) in filteredReleases"
           :key="release.tag"
+          v-reveal="Math.min(rIdx, 6)"
           variant="outlined"
           class="release-card surface-card-subsection"
         >
@@ -207,6 +208,7 @@
 <script setup lang="ts">
 import { computed, onMounted, provide, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { vReveal } from '@/directives/reveal'
 import { useDialog } from '@/composables/dialog'
 import { kUpdateSettings, useUpdateSettings } from '@/composables/setting'
 import {

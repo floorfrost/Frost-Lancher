@@ -30,8 +30,8 @@
     </span>
     <slot />
 
-    <div class="flex items-center gap-2 select-none px-3 pointer-events-none shrink-0">
-      <img src="@/assets/logo.png" class="w-4.5 h-4.5 rounded-full object-cover shadow border border-cyan-500/40 dark:border-cyan-400/40" />
+    <div class="frost-brand-badge flex items-center gap-2 select-none px-3 pointer-events-none shrink-0">
+      <img src="@/assets/logo.png" class="frost-brand-logo w-4.5 h-4.5 rounded-full object-cover shadow border border-cyan-500/40 dark:border-cyan-400/40" />
       <span class="font-black tracking-widest text-xs text-sky-600 dark:text-cyan-400 drop-shadow-sm whitespace-nowrap">FROST LAUNCHER</span>
     </div>
 
@@ -72,6 +72,7 @@
       icon="assignment"
       :can-hide-text="!taskInlineText"
       :text="taskInlineText"
+      :class="{ 'frost-task-badge--running frost-ambient-anim': count > 0 }"
       @click="showTaskDialog()"
     />
     <AppSystemBarBadge
@@ -259,13 +260,28 @@ const windowControlsAriaLabel = 'Window controls'
   border-radius: 9999px;
   height: 24px;
   box-shadow: var(--frost-glass-shadow);
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .frost-search-pill:hover {
   background: var(--frost-pill-hover-bg);
-  border-color: rgba(56, 189, 248, 0.5);
+  border-color: rgba(56, 189, 248, 0.55);
+  transform: translate3d(0, -1px, 0) scale(1.02);
   box-shadow: 0 6px 20px -2px rgba(14, 165, 233, 0.22), 0 0 14px rgba(56, 189, 248, 0.25);
+}
+
+.frost-search-pill:active {
+  transform: scale(0.96);
+}
+
+.frost-task-badge--running {
+  color: rgb(var(--v-theme-primary)) !important;
+  animation: frostTaskPulse 2s ease-in-out infinite;
+}
+
+@keyframes frostTaskPulse {
+  0%, 100% { opacity: 0.85; }
+  50% { opacity: 1; text-shadow: 0 0 10px rgba(56, 189, 248, 0.65); }
 }
 
 .palette-hotkey {

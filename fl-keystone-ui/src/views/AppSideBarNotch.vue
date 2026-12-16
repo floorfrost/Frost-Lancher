@@ -643,9 +643,9 @@ onUnmounted(() => {
   z-index: 0;
   will-change: transform;
   transition:
-    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-    width 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-    height 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.28s cubic-bezier(0.34, 1.38, 0.64, 1),
+    width 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.24s cubic-bezier(0.22, 1, 0.36, 1),
     opacity 0.16s ease;
 }
 

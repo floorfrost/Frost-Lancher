@@ -3,6 +3,7 @@ import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLocalStorage } from '@vueuse/core'
 import { kEnvironment } from './environment'
+import { MotionPreset, useMotionSettings } from './motion'
 import { kSettingsState, useGlobalSettings } from './setting'
 
 /**
@@ -66,6 +67,7 @@ export function useSettingsSearchItems() {
   const { t } = useI18n()
   const { state } = injection(kSettingsState)
   const env = injection(kEnvironment)
+  const { preset: motionPreset } = useMotionSettings()
 
   // streamerMode is provided at the App root via `provide('streamerMode', …)`.
   // Fall back to a fresh local-storage ref so the composable still works in
@@ -135,6 +137,28 @@ export function useSettingsSearchItems() {
     const list: SettingsSearchItem[] = []
     const s = state.value
     if (!s) return list
+
+    list.push({
+      kind: 'select',
+      id: 'setting.motionQuality',
+      title: t('setting.motionQuality'),
+      description: t('setting.motionQualityDescription'),
+      icon: 'animation',
+      group: t('setting.appearance'),
+      keywords: 'animation motion performance fps blur gpu lite ultra balanced',
+      get value() {
+        return motionPreset.value
+      },
+      set value(v: string) {
+        motionPreset.value = v as MotionPreset
+      },
+      items: [
+        { text: t('setting.motionAuto'), value: 'auto' },
+        { text: t('setting.motionUltra'), value: 'ultra' },
+        { text: t('setting.motionBalanced'), value: 'balanced' },
+        { text: t('setting.motionLite'), value: 'lite' },
+      ],
+    })
 
     list.push({
       kind: 'select',

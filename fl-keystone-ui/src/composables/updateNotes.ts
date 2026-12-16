@@ -108,16 +108,29 @@ export function parseGithubReleaseBody(body: string, fallbackTitle?: string): Up
 
 export const BUNDLED_UPDATE_NOTES: UpdateNoteRelease[] = [
   {
+    version: '0.78.8',
+    tag: 'v0.78.8',
+    title: 'Dark SMP Partner Spotlight & Adaptive Motion Quality',
+    date: '2026-12-16',
+    summary: 'Updated Partner Server Dark SMP to dark.mcwrite.net:20024 in 1st place with exclusive Partner Benefits & card effects, plus hardware-aware animation tiers.',
+    releaseUrl: `${GITHUB_RELEASE_TAG_BASE}/v0.78.8`,
+    source: 'bundled',
+    highlights: [
+      { category: 'Multiplayer', text: 'Updated Official Partner Server Dark SMP to dark.mcwrite.net:20024 and promoted Partner Servers to 1st place across the Servers hub.' },
+      { category: 'UI', text: 'Added animated Frost-Gold aura, shimmer border, and sparkle effects on Partner Server cards along with the Partner Benefits callout (Free Frost Title & visible effect when joining via Frost Launcher).' },
+      { category: 'Feature', text: 'Added dedicated Partner Servers filter tab and hardware-aware Animation & Performance motion quality tiers (Auto, Ultra Frost, Balanced, Lite).' },
+    ],
+  },
+  {
     version: '0.78.7',
     tag: 'v0.78.7',
-    title: 'Minecraft-Only Profile News Feed',
+    title: 'General Optimizations',
     date: '2026-12-15',
-    summary: 'Filtered out upstream XMCL announcements so Profile news shows official Minecraft updates only.',
+    summary: 'Applied general optimizations across the launcher.',
     releaseUrl: `${GITHUB_RELEASE_TAG_BASE}/v0.78.7`,
     source: 'bundled',
     highlights: [
-      { category: 'Fix', text: 'Removed the upstream XMCL blog/news feed from the Profile (My Stuff) news carousel.' },
-      { category: 'UI', text: 'Profile news now displays official Minecraft: Java Edition articles exclusively, sorted newest-first.' },
+      { category: 'Feature', text: 'Applied general performance and responsiveness optimizations across the launcher.' },
     ],
   },
   {
@@ -270,7 +283,7 @@ export const BUNDLED_UPDATE_NOTES: UpdateNoteRelease[] = [
   },
 ]
 
-export const CURRENT_LAUNCHER_VERSION = BUNDLED_UPDATE_NOTES[0]?.version || '0.78.7'
+export const CURRENT_LAUNCHER_VERSION = BUNDLED_UPDATE_NOTES[0]?.version || '0.78.8'
 
 export function resolveInstalledVersion(runtimeVersion?: string): string {
   const clean = normalizeVersion(runtimeVersion || '')

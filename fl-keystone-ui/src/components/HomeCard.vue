@@ -1,6 +1,6 @@
 <template>
   <v-card
-    v-glass-glow
+    v-glass-glow="{ tilt: 2 }"
     class="flex h-full flex-col home-card"
     :class="{ highlighted: highlighted }"
     :style="{
@@ -43,13 +43,14 @@
           <v-icon color="red" size="small"> warning </v-icon>
           {{ error.message || error }}
         </span>
-        <div v-if="!globalDragover && icons.length > 0" class="mt-4">
+        <div v-if="!globalDragover && icons.length > 0" class="mt-4 flex flex-wrap gap-1.5">
           <v-avatar
             v-for="a of icons"
             :key="a.name"
             v-shared-tooltip="a.name"
             :color="a.color ? a.color : !a.icon ? getColor(a.name) : undefined"
             size="30px"
+            class="home-card-avatar"
           >
             <img
               v-if="a.icon"
@@ -196,9 +197,21 @@ const highlighted = computed(() => globalDragover.value && dragover.value > 0)
 }
 
 .home-card:hover {
-  transform: translateY(-4px) scale(1.008) !important;
+  transform: translate3d(0, -4px, 0) scale(1.008) !important;
   border-color: rgba(56, 189, 248, 0.90) !important;
   box-shadow: 0 20px 48px -4px rgba(0, 0, 0, 0.60), 0 0 36px rgba(56, 189, 248, 0.55), 0 0 64px rgba(56, 189, 248, 0.25), inset 0 1px 2px 0 rgba(255, 255, 255, 0.4), inset 0 0 20px rgba(56, 189, 248, 0.16) !important;
+}
+
+:global(html[data-motion-tier='ultra']) .home-card:hover {
+  transform: perspective(900px) rotateX(var(--glass-tilt-x, 0deg)) rotateY(var(--glass-tilt-y, 0deg)) translate3d(0, -4px, 0) !important;
+}
+
+.home-card-avatar {
+  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.home-card-avatar:hover {
+  transform: translate3d(0, -3px, 0) scale(1.16);
 }
 
 @keyframes homeCardEntrance {

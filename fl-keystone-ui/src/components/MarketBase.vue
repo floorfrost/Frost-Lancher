@@ -261,19 +261,24 @@ onUnmounted(() => {
   border-color: rgba(33, 150, 243, 0.5) !important;
 }
 
-.market-pane-fade-enter-active,
+.market-pane-fade-enter-active {
+  transition: opacity 210ms cubic-bezier(0.16, 1, 0.3, 1), transform 230ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
 .market-pane-fade-leave-active {
-  transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1), transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 150ms ease, transform 160ms ease-in;
+  will-change: opacity, transform;
 }
 
 .market-pane-fade-enter-from {
   opacity: 0;
-  transform: translateY(8px);
+  transform: translate3d(14px, 0, 0) scale(0.99);
 }
 
 .market-pane-fade-leave-to {
   opacity: 0;
-  transform: translateY(-8px);
+  transform: translate3d(-10px, 0, 0) scale(0.99);
 }
 
 .market-filter-cache {

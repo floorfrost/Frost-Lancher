@@ -6,24 +6,27 @@
     <!-- Navigation Sidebar (Only in Wide/Scroll Mode) -->
     <nav v-if="!isNarrowView" id="settings-nav" class="setting-sidebar pt-6 pl-4 pr-2" :aria-label="t('setting.name', 2)">
       <v-card class="surface-card-subsection" :elevation="tokens.cardSubsectionElevation.value">
-        <v-list nav density="compact" color="transparent" :selected="[activeSectionIndex]" @update:selected="v => activeSectionIndex = (v[0] as number) ?? 0">
-          <v-list-subheader class="text-uppercase font-weight-bold grey--text text--darken-1 text-caption pl-4 mb-1">
-            {{ t('setting.name') }}
-          </v-list-subheader>
-          <v-list-item
-            v-for="(item, idx) in sections"
-            :key="item.id"
-            :value="idx"
-            class="mb-1 rounded-lg"
-            color="primary"
-            :title="t(item.title)"
-            @click="scrollTo(item.id)"
-          >
-            <template #prepend>
-              <v-icon size="small">{{ item.icon }}</v-icon>
-            </template>
-          </v-list-item>
-        </v-list>
+        <div ref="navCardRef" class="relative">
+          <div class="setting-nav-indicator" :style="navIndicatorStyle" aria-hidden="true" />
+          <v-list nav density="compact" color="transparent" class="relative z-1" :selected="[activeSectionIndex]" @update:selected="v => activeSectionIndex = (v[0] as number) ?? 0">
+            <v-list-subheader class="text-uppercase font-weight-bold grey--text text--darken-1 text-caption pl-4 mb-1">
+              {{ t('setting.name') }}
+            </v-list-subheader>
+            <v-list-item
+              v-for="(item, idx) in sections"
+              :key="item.id"
+              :value="idx"
+              class="mb-1 rounded-lg"
+              color="primary"
+              :title="t(item.title)"
+              @click="scrollTo(item.id)"
+            >
+              <template #prepend>
+                <v-icon size="small">{{ item.icon }}</v-icon>
+              </template>
+            </v-list-item>
+          </v-list>
+        </div>
       </v-card>
     </nav>
 
@@ -55,7 +58,7 @@
 
       <div class="content-wrapper mx-auto pa-4 pa-md-6" :class="{ 'tabs-mode': isNarrowView }">
         <!-- All sections rendered vertically in both modes -->
-        <section id="general" class="mb-8 scroll-target" role="region" :aria-label="t('setting.general')">
+        <section id="general" v-reveal="0" class="mb-8 scroll-target" role="region" :aria-label="t('setting.general')">
           <SettingHeader
             :title="t('setting.general')"
             icon="settings"
@@ -63,7 +66,7 @@
           <SettingGeneral class="mb-4" />
           <SettingAdvanced />
         </section>
-        <section id="appearance" class="mb-8 scroll-target" role="region" :aria-label="t('setting.appearance')">
+        <section id="appearance" v-reveal="1" class="mb-8 scroll-target" role="region" :aria-label="t('setting.appearance')">
           <SettingHeader
             icon="brush"
             :title="t('setting.appearance')"
@@ -71,21 +74,21 @@
           />
           <SettingGlobalUI />
         </section>
-        <section id="global" class="mb-8 scroll-target" role="region" :aria-label="t('setting.globalSetting')">
+        <section id="global" v-reveal="2" class="mb-8 scroll-target" role="region" :aria-label="t('setting.globalSetting')">
           <SettingHeader
             :title="'🌍 ' + t('setting.globalSetting')"
             :subtitle="t('setting.globalSettingHint')"
           />
           <SettingGlobal />
         </section>
-        <section id="network" class="mb-8 scroll-target" role="region" :aria-label="t('setting.network')">
+        <section id="network" v-reveal="3" class="mb-8 scroll-target" role="region" :aria-label="t('setting.network')">
           <SettingHeader
             :title="t('setting.network')"
             icon="public"
           />
           <SettingNetwork />
         </section>
-        <section id="backup" class="mb-8 scroll-target" role="region" :aria-label="t('backup.title')">
+        <section id="backup" v-reveal="4" class="mb-8 scroll-target" role="region" :aria-label="t('backup.title')">
           <SettingHeader
             :title="t('backup.title')"
             :subtitle="t('backup.description')"
@@ -93,7 +96,7 @@
           />
           <SettingBackup />
         </section>
-        <section id="about" class="mb-12 scroll-target" role="region" :aria-label="t('setting.about')">
+        <section id="about" v-reveal="5" class="mb-12 scroll-target" role="region" :aria-label="t('setting.about')">
           <SettingHeader
             :title="t('setting.about')"
             icon="info"
@@ -132,6 +135,8 @@ import { injection } from '@/util/inject'
 import { kTheme } from '@/composables/theme'
 import SettingGlobalUI from './SettingGlobalUI.vue'
 import { useMediaQuery } from '@vueuse/core'
+import { useSlidingIndicator } from '@/composables/slidingIndicator'
+import { vReveal } from '@/directives/reveal'
 import SettingAdvanced from './SettingAdvanced.vue'
 import SettingHeader from '@/components/SettingHeader.vue'
 
@@ -158,6 +163,12 @@ const isNarrowView = useMediaQuery(`(max-width: ${NARROW_BREAKPOINT - 1}px)`)
 // Navigation Logic
 const activeSectionIndex = ref(0)
 const scrollContainer = ref<HTMLElement | null>(null)
+const navCardRef = ref<HTMLElement | null>(null)
+const { indicatorStyle: navIndicatorStyle } = useSlidingIndicator(navCardRef, {
+  selector: '.v-list-item--active',
+  padding: 0,
+  deps: [activeSectionIndex, isNarrowView],
+})
 const isUserScrolling = ref(false)
 let scrollTimeout: ReturnType<typeof setTimeout> | null = null
 
@@ -312,5 +323,22 @@ useTutorial(
 
 .scroll-target {
   scroll-margin-top: 80px;
+}
+
+.setting-nav-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 10px;
+  background: rgba(var(--v-theme-primary), 0.14);
+  border-left: 3px solid rgb(var(--v-theme-primary));
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform;
+  transition:
+    transform 0.26s cubic-bezier(0.34, 1.38, 0.64, 1),
+    width 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.16s ease;
 }
 </style>

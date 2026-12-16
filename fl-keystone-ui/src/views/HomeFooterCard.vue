@@ -38,7 +38,7 @@
     />
     <div
       v-roving-tabindex
-      class="flex h-full flex-col transition-all duration-500 home-card"
+      class="flex h-full flex-col home-card"
       style="box-sizing: border-box"
     >
       <v-card-text class="flex flex-col gap-2 p-3 pt-2">
@@ -742,9 +742,10 @@ transition: all 0.2s ease-in-out;
   height: 3px;
   background: var(--highlight-color);
   border-radius: 2px;
-  left: var(--underline-left);
+  left: 0;
+  transform: translate3d(var(--underline-left, 0px), 0, 0);
   width: var(--underline-width);
-  transition: left 0.3s ease, width 0.3s ease;
+  transition: transform 0.28s cubic-bezier(0.34, 1.38, 0.64, 1), width 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .tabs-card {

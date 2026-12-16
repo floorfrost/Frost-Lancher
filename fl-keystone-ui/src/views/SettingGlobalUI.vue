@@ -1,5 +1,43 @@
 <template>
   <div>
+    <SettingCard class="mb-4" :title="t('setting.motionQuality')" icon="animation">
+      <template #header-action>
+        <v-chip
+          size="small"
+          color="primary"
+          variant="tonal"
+          class="font-semibold uppercase tracking-wide"
+          data-testid="motion-active-tier-chip"
+        >
+          {{ t('setting.motionActiveTier', { tier: motionEffectiveLabel }) }}
+        </v-chip>
+      </template>
+      <p class="text-xs text-medium-emphasis mb-3">
+        {{ t('setting.motionQualityDescription') }}
+      </p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <button
+          v-for="opt in motionOptions"
+          :key="opt.value"
+          type="button"
+          :data-testid="`motion-preset-${opt.value}`"
+          class="motion-preset-card surface-card-row text-left p-3.5 rounded-xl flex flex-col gap-1.5"
+          :class="{ 'is-selected': motionPreset === opt.value }"
+          :aria-pressed="motionPreset === opt.value"
+          @click="motionPreset = opt.value"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <v-icon size="18" :color="motionPreset === opt.value ? 'primary' : undefined">{{ opt.icon }}</v-icon>
+              <span class="font-bold text-sm truncate">{{ opt.title }}</span>
+            </div>
+            <v-icon v-if="motionPreset === opt.value" size="16" color="primary">check_circle</v-icon>
+          </div>
+          <span class="text-xs opacity-75 leading-snug">{{ opt.hint }}</span>
+        </button>
+      </div>
+    </SettingCard>
+
     <SettingCard class="mb-4" :title="t('setting.sidebarStyle')" icon="dashboard">
       <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
         <div class="md:col-span-5 flex justify-center items-center">
@@ -273,6 +311,7 @@ import { kEnvironment } from '@/composables/environment'
 import { kSettingsState } from '@/composables/setting'
 import { useInjectSidebarSettings } from '@/composables/sidebarSettings'
 import { kTheme } from '@/composables/theme'
+import { MotionPreset, useMotionSettings } from '@/composables/motion'
 import { injection } from '@/util/inject'
 import { Ref, computed, watch, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -329,6 +368,25 @@ async function confirmLoadTheme() {
 async function onDeleteTheme(name: string) {
   await deleteFromStore(name)
 }
+
+const { preset: motionPreset, effectiveTier } = useMotionSettings()
+const motionOptions = computed<Array<{ value: MotionPreset; icon: string; title: string; hint: string }>>(() => [
+  { value: 'auto', icon: 'auto_awesome', title: t('setting.motionAuto'), hint: t('setting.motionAutoHint') },
+  { value: 'ultra', icon: 'diamond', title: t('setting.motionUltra'), hint: t('setting.motionUltraHint') },
+  { value: 'balanced', icon: 'tune', title: t('setting.motionBalanced'), hint: t('setting.motionBalancedHint') },
+  { value: 'lite', icon: 'bolt', title: t('setting.motionLite'), hint: t('setting.motionLiteHint') },
+])
+const motionEffectiveLabel = computed(() => {
+  switch (effectiveTier.value) {
+    case 'ultra':
+      return t('setting.motionUltra')
+    case 'balanced':
+      return t('setting.motionBalanced')
+    case 'lite':
+    default:
+      return t('setting.motionLite')
+  }
+})
 
 // --- UI Customization State ---
 const sidebarSettings = useInjectSidebarSettings()
@@ -403,6 +461,21 @@ watch(sidebarStyle, (newStyle) => {
 
 .transparent-bg {
   background-color: transparent !important;
+}
+
+.motion-preset-card {
+  cursor: pointer;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.2s ease;
+}
+
+.motion-preset-card:hover {
+  transform: translate3d(0, -2px, 0);
+}
+
+.motion-preset-card.is-selected {
+  border-color: rgb(var(--v-theme-primary)) !important;
+  background: rgba(var(--v-theme-primary), 0.12) !important;
+  box-shadow: 0 0 0 1px rgba(var(--v-theme-primary), 0.35), 0 8px 20px -6px rgba(56, 189, 248, 0.28) !important;
 }
 
 .style-option-card {

@@ -41,14 +41,23 @@
       <AppBigPictureView v-if="isBigPicture" />
     </transition>
     <AppFrostAuthGate />
+    <!-- Top Crystalline Route Transition Shimmer -->
+    <div
+      class="frost-route-progress"
+      :class="{ 'is-navigating': routeTransitionState === 'navigating', 'is-finishing': routeTransitionState === 'finishing' }"
+      aria-hidden="true"
+    />
     <!-- Seamless In-App Boot Loading Pill -->
-    <transition name="fade-transition">
+    <transition name="frost-boot-exit">
       <div
         v-if="isInitialBoot"
         class="frost-boot-overlay pointer-events-none fixed inset-0 z-[9999] flex items-center justify-center select-none"
       >
-        <div class="frost-glass-boot-pill flex items-center gap-3.5 px-6 py-3.5 rounded-2xl">
-          <v-progress-circular indeterminate size="22" width="2.5" color="#0284c7" />
+        <div class="frost-glass-boot-pill frost-boot-pill-enter flex items-center gap-3.5 px-6 py-3.5 rounded-2xl">
+          <div class="relative flex items-center justify-center">
+            <span class="frost-boot-pulse-ring frost-ambient-anim" aria-hidden="true" />
+            <v-progress-circular indeterminate size="22" width="2.5" color="#0284c7" />
+          </div>
           <div class="flex flex-col">
             <span class="text-sm font-bold text-slate-900 dark:text-white tracking-wide">Loading Frost Launcher...</span>
             <span class="text-xs text-sky-700/80 dark:text-cyan-200/70 font-medium">Preparing resources and profiles</span>
@@ -71,6 +80,8 @@
 
 <script lang=ts setup>
 import '@/assets/common.css'
+import '@/assets/frost-motion.css'
+import { useSyncMotionRootAttributes } from '@/composables/motion'
 import AppFrostParticles from '@/components/AppFrostParticles.vue'
 import AppFrostAuthGate from '@/components/AppFrostAuthGate.vue'
 import AppImageDialog from '@/components/AppImageDialog.vue'
@@ -269,6 +280,29 @@ useDefaultErrorHandler(notify)
 useAuthProfileImportNotification(notify)
 
 const router = useRouter()
+useSyncMotionRootAttributes()
+
+const routeTransitionState = ref<'idle' | 'navigating' | 'finishing'>('idle')
+let routeFinishTimer: ReturnType<typeof setTimeout> | undefined
+const removeBeforeEach = router.beforeEach((to, from) => {
+  if (to.fullPath === from.fullPath) return
+  if (routeFinishTimer) clearTimeout(routeFinishTimer)
+  routeTransitionState.value = 'navigating'
+})
+const removeAfterEach = router.afterEach(() => {
+  if (routeTransitionState.value !== 'navigating') return
+  routeTransitionState.value = 'finishing'
+  if (routeFinishTimer) clearTimeout(routeFinishTimer)
+  routeFinishTimer = setTimeout(() => {
+    routeTransitionState.value = 'idle'
+  }, 260)
+})
+onUnmounted(() => {
+  removeBeforeEach()
+  removeAfterEach()
+  if (routeFinishTimer) clearTimeout(routeFinishTimer)
+})
+
 const { state: settingsState } = injection(kSettingsState)
 let lastNotifiedUpdateVersion = ''
 
@@ -417,6 +451,29 @@ img {
   -webkit-backdrop-filter: blur(28px) saturate(190%);
   border: 1px solid var(--frost-glass-border);
   box-shadow: var(--frost-glass-shadow);
+}
+
+.frost-boot-pill-enter {
+  animation: dialogGlassBloom 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.frost-boot-pulse-ring {
+  position: absolute;
+  inset: -5px;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(56, 189, 248, 0.55);
+  animation: frostBootPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes frostBootPulse {
+  0%, 100% {
+    transform: scale(0.95);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
 }
 
 </style>

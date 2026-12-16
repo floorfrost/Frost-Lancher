@@ -19,7 +19,11 @@
   />
 </template>
 <script lang=ts setup>
+import { useMotionSettings } from '@/composables/motion'
+import { computed, nextTick, onMounted, onUnmounted, watch } from 'vue'
 import './particle'
+
+const { shouldPauseRender, effectiveTier, prefersReduced } = useMotionSettings()
 
 const props = withDefaults(defineProps<{
   color?: string
@@ -63,21 +67,26 @@ const props = withDefaults(defineProps<{
   moveRandom: false,
 })
 
-const current = () => (window as any).pJSDom[0]
+const current = () => (window as any).pJSDom?.[0]
 
-watch(computed(() => props.moveEnabled), (e) => {
+function syncParticleLoop() {
   const cur = current()
-  if (!cur) {
-    return
-  }
+  if (!cur?.pJS) return
   const pJS = cur.pJS
-  pJS.particles.move.enable = e
-  console.log(`enabled: ${e}`)
-  if (e) {
-    console.log(current())
-    pJS.fn.vendors.start()
+  const paused = shouldPauseRender.value || prefersReduced.value || !props.moveEnabled
+  pJS.particles.move.enable = !paused
+  if (paused) {
+    if (pJS.fn.drawAnimFrame) {
+      cancelAnimationFrame(pJS.fn.drawAnimFrame)
+      pJS.fn.drawAnimFrame = null
+    }
+  } else {
+    pJS.fn.vendors.draw()
   }
-})
+}
+
+watch(computed(() => props.moveEnabled), syncParticleLoop)
+watch([shouldPauseRender, prefersReduced], syncParticleLoop)
 
 watch(() => props.moveDirection, () => {
   const cur = current()
@@ -132,12 +141,18 @@ watch(() => props.moveDirection, () => {
 })
 
 function initParticleJS() {
+  const scaledCount = effectiveTier.value === 'lite'
+    ? Math.min(props.particlesNumber, 24)
+    : effectiveTier.value === 'balanced'
+      ? Math.min(props.particlesNumber, 48)
+      : props.particlesNumber
+  const initialMoveEnabled = props.moveEnabled && !shouldPauseRender.value && !prefersReduced.value
   // eslint-disable-next-line no-undef
   // @ts-ignore
   window.particlesJS('particles-js', {
     particles: {
       number: {
-        value: props.particlesNumber,
+        value: scaledCount,
         density: {
           enable: true,
           value_area: 800,
@@ -185,7 +200,7 @@ function initParticleJS() {
         width: props.linesWidth,
       },
       move: {
-        enable: props.moveEnabled,
+        enable: initialMoveEnabled,
         speed: props.moveSpeed,
         direction: props.moveDirection,
         random: props.moveRandom,
@@ -249,6 +264,14 @@ function initParticleJS() {
 onMounted(() => {
   nextTick().then(() => {
     initParticleJS()
+    syncParticleLoop()
   })
+})
+
+onUnmounted(() => {
+  const cur = current()
+  if (cur?.pJS?.fn?.vendors?.destroypJS) {
+    cur.pJS.fn.vendors.destroypJS()
+  }
 })
 </script>

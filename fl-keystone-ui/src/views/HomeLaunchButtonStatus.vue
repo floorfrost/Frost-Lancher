@@ -35,11 +35,14 @@
         @mouseenter="onMouseEnter"
         @mouseleave="onMouseLeave"
       >
-        <HomeLaunchButtonStatusItem
-          class="flex-shrink-1 flex-grow-0"
-          :active="active || showMenu"
-          :item="menuItems[0]"
-        />
+        <Transition name="frost-status-swap" mode="out-in">
+          <HomeLaunchButtonStatusItem
+            :key="menuItems[0]?.title || 'status'"
+            class="flex-shrink-1 flex-grow-0"
+            :active="active || showMenu"
+            :item="menuItems[0]"
+          />
+        </Transition>
       </div>
     </template>
     <div
@@ -118,9 +121,20 @@ function onMouseLeave() {
 }
 
 .frost-glass-status-pill:hover {
+  transform: translate3d(0, -1px, 0);
   background: var(--frost-pill-hover-bg);
-  border-color: rgba(56, 189, 248, 0.45);
+  border-color: rgba(56, 189, 248, 0.65);
   box-shadow: 0 8px 24px -4px rgba(14, 165, 233, 0.22), 0 0 16px rgba(56, 189, 248, 0.18);
+}
+
+.frost-glass-status-pill:active {
+  transform: scale(0.97);
+}
+
+:global(html[data-motion-tier='lite']) .frost-glass-status-pill,
+:global(html[data-motion-tier='lite']) .frost-glass-task-pill {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 .frost-glass-task-pill {

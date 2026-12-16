@@ -1,9 +1,21 @@
 <template>
-  <div v-if="currentUrl" class="non-moveable flex flex-grow-0 items-center">
+  <div v-if="currentUrl" class="non-moveable flex flex-grow-0 items-center gap-0.5">
+    <div
+      class="frost-audio-eq mr-1.5"
+      :class="{ 'is-playing': playing }"
+      aria-hidden="true"
+    >
+      <span class="frost-audio-eq__bar b1" />
+      <span class="frost-audio-eq__bar b2" />
+      <span class="frost-audio-eq__bar b3" />
+      <span class="frost-audio-eq__bar b4" />
+    </div>
     <span class="max-w-40 overflow-hidden overflow-ellipsis whitespace-nowrap">
-      <span class="bar_content" :class="{ 'bar_content--paused': !playing }">
-        {{ displayTitle }}
-      </span>
+      <Transition name="frost-status-swap" mode="out-in">
+        <span :key="displayTitle" class="bar_content frost-ambient-anim" :class="{ 'bar_content--paused': !playing }">
+          {{ displayTitle }}
+        </span>
+      </Transition>
     </span>
     <v-btn icon variant="text" size="x-small" @click="prev">
       <v-icon class="mr-0"> skip_previous </v-icon>
@@ -223,5 +235,42 @@ const onWheel = (e: WheelEvent) => {
   to {
     transform: translateX(-100%);
   }
+}
+
+/* Lightweight GPU-composited 4-bar equalizer */
+.frost-audio-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+  padding: 0 2px;
+}
+
+.frost-audio-eq__bar {
+  width: 2px;
+  height: 12px;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0.45;
+  transform-origin: bottom center;
+  transform: scaleY(0.28);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.frost-audio-eq.is-playing .frost-audio-eq__bar {
+  opacity: 0.92;
+  background: var(--color-primary, #38bdf8);
+  animation: frostAudioEq 0.78s ease-in-out infinite alternate;
+}
+
+.frost-audio-eq.is-playing .frost-audio-eq__bar.b1 { animation-delay: 0s; animation-duration: 0.64s; }
+.frost-audio-eq.is-playing .frost-audio-eq__bar.b2 { animation-delay: 0.16s; animation-duration: 0.82s; }
+.frost-audio-eq.is-playing .frost-audio-eq__bar.b3 { animation-delay: 0.08s; animation-duration: 0.72s; }
+.frost-audio-eq.is-playing .frost-audio-eq__bar.b4 { animation-delay: 0.24s; animation-duration: 0.88s; }
+
+@keyframes frostAudioEq {
+  0% { transform: scaleY(0.26); }
+  50% { transform: scaleY(0.95); }
+  100% { transform: scaleY(0.45); }
 }
 </style>

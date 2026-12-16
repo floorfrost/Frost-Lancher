@@ -45,10 +45,23 @@ defineProps<{
   color: inherit;
   font: inherit;
   appearance: none;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease;
 }
 
 .system-bar-badge:hover {
   background: rgba(255, 255, 255, 0.2);
+}
+
+.system-bar-badge:active {
+  transform: scale(0.95);
+}
+
+.system-bar-badge :deep(.badge-icon) {
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.system-bar-badge:hover :deep(.badge-icon) {
+  transform: scale(1.1);
 }
 
 .system-bar-badge:focus-visible {

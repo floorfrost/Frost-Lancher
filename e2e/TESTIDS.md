@@ -6,7 +6,7 @@ This file is the contract between the launcher UI in `xmcl-keystone-ui/` and the
 
 If the anchor you need is not here, add a `data-testid="…"` attribute to the corresponding Vue component, then re-run `pnpm gen:testids`.
 
-**Total anchors:** 381 (in 338 Vue files)
+**Total anchors:** 390 (in 338 Vue files)
 
 | Test ID | Defined in |
 |---|---|
@@ -198,9 +198,9 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `instance-theme-card` | [`fl-keystone-ui/src/views/BaseSetting.vue#L403`](../fl-keystone-ui/src/views/BaseSetting.vue#L403)<br>[`fl-keystone-ui/src/views/BaseSettingAppearance.vue#L3`](../fl-keystone-ui/src/views/BaseSettingAppearance.vue#L3) |
 | `java-import` | [`fl-keystone-ui/src/components/JavaActions.vue#L18`](../fl-keystone-ui/src/components/JavaActions.vue#L18) |
 | `java-refresh` | [`fl-keystone-ui/src/components/JavaActions.vue#L5`](../fl-keystone-ui/src/components/JavaActions.vue#L5) |
-| `launch-button` | [`fl-keystone-ui/src/views/HomeLaunchButton.vue#L134`](../fl-keystone-ui/src/views/HomeLaunchButton.vue#L134) |
-| `launch-button-menu` | [`fl-keystone-ui/src/views/HomeLaunchButton.vue#L259`](../fl-keystone-ui/src/views/HomeLaunchButton.vue#L259) |
-| `launch-button-play` | [`fl-keystone-ui/src/views/HomeLaunchButton.vue#L154`](../fl-keystone-ui/src/views/HomeLaunchButton.vue#L154) |
+| `launch-button` | [`fl-keystone-ui/src/views/HomeLaunchButton.vue#L128`](../fl-keystone-ui/src/views/HomeLaunchButton.vue#L128) |
+| `launch-button-menu` | [`fl-keystone-ui/src/views/HomeLaunchButton.vue#L248`](../fl-keystone-ui/src/views/HomeLaunchButton.vue#L248) |
+| `launch-button-play` | [`fl-keystone-ui/src/views/HomeLaunchButton.vue#L148`](../fl-keystone-ui/src/views/HomeLaunchButton.vue#L148) |
 | `launch-profile-microsoft` | [`fl-keystone-ui/src/views/AppUnauthenticatedWarningDialog.vue#L40`](../fl-keystone-ui/src/views/AppUnauthenticatedWarningDialog.vue#L40) |
 | `launch-profile-offline-input` | [`fl-keystone-ui/src/views/AppUnauthenticatedWarningDialog.vue#L63`](../fl-keystone-ui/src/views/AppUnauthenticatedWarningDialog.vue#L63) |
 | `launch-profile-offline-submit` | [`fl-keystone-ui/src/views/AppUnauthenticatedWarningDialog.vue#L75`](../fl-keystone-ui/src/views/AppUnauthenticatedWarningDialog.vue#L75) |
@@ -271,6 +271,7 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `modrinth-version-publish-confirm` | [`fl-keystone-ui/src/views/AppModrinthVersionPublishDialog.vue#L54`](../fl-keystone-ui/src/views/AppModrinthVersionPublishDialog.vue#L54) |
 | `modrinth-version-publish-dialog` | [`fl-keystone-ui/src/views/AppModrinthVersionPublishDialog.vue#L3`](../fl-keystone-ui/src/views/AppModrinthVersionPublishDialog.vue#L3) |
 | `modrinth-version-submit` | [`fl-keystone-ui/src/views/AppModrinthVersionPublishDialog.vue#L53`](../fl-keystone-ui/src/views/AppModrinthVersionPublishDialog.vue#L53) |
+| `motion-active-tier-chip` | [`fl-keystone-ui/src/views/SettingGlobalUI.vue#L10`](../fl-keystone-ui/src/views/SettingGlobalUI.vue#L10) |
 | `multiplayer-group-id` | [`fl-keystone-ui/src/views/Multiplayer.vue#L87`](../fl-keystone-ui/src/views/Multiplayer.vue#L87)<br>[`fl-keystone-ui/src/views/MultiplayerDesktop.vue#L180`](../fl-keystone-ui/src/views/MultiplayerDesktop.vue#L180) |
 | `multiplayer-join` | [`fl-keystone-ui/src/views/Multiplayer.vue#L98`](../fl-keystone-ui/src/views/Multiplayer.vue#L98)<br>[`fl-keystone-ui/src/views/MultiplayerDesktop.vue#L190`](../fl-keystone-ui/src/views/MultiplayerDesktop.vue#L190) |
 | `multiplayer-page` | [`fl-keystone-ui/src/views/Multiplayer.vue#L3`](../fl-keystone-ui/src/views/Multiplayer.vue#L3)<br>[`fl-keystone-ui/src/views/MultiplayerDesktop.vue#L3`](../fl-keystone-ui/src/views/MultiplayerDesktop.vue#L3) |
@@ -291,6 +292,7 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `p2p-login-provider-google` | [`fl-keystone-ui/src/views/AppMultiplayerLoginDialog.vue#L108`](../fl-keystone-ui/src/views/AppMultiplayerLoginDialog.vue#L108) |
 | `p2p-login-provider-microsoft` | [`fl-keystone-ui/src/views/AppMultiplayerLoginDialog.vue#L62`](../fl-keystone-ui/src/views/AppMultiplayerLoginDialog.vue#L62) |
 | `p2p-login-provider-modrinth` | [`fl-keystone-ui/src/views/AppMultiplayerLoginDialog.vue#L85`](../fl-keystone-ui/src/views/AppMultiplayerLoginDialog.vue#L85) |
+| `partner-servers-banner` | [`fl-keystone-ui/src/views/Servers.vue#L421`](../fl-keystone-ui/src/views/Servers.vue#L421) |
 | `refresh-all-servers` | [`fl-keystone-ui/src/views/BaseSettingServer.vue#L54`](../fl-keystone-ui/src/views/BaseSettingServer.vue#L54) |
 | `remote-server-connection-advanced` | [`fl-keystone-ui/src/views/BaseSettingServerRemote.vue#L35`](../fl-keystone-ui/src/views/BaseSettingServerRemote.vue#L35) |
 | `remote-server-deploy` | [`fl-keystone-ui/src/views/BaseSettingServerRemote.vue#L195`](../fl-keystone-ui/src/views/BaseSettingServerRemote.vue#L195) |
@@ -310,38 +312,45 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `save-world-map-legend` | [`fl-keystone-ui/src/components/SaveWorldMap.vue#L70`](../fl-keystone-ui/src/components/SaveWorldMap.vue#L70) |
 | `save-world-map-paste` | [`fl-keystone-ui/src/components/SaveWorldMap.vue#L116`](../fl-keystone-ui/src/components/SaveWorldMap.vue#L116) |
 | `save-world-map-place-bar` | [`fl-keystone-ui/src/components/SaveWorldMap.vue#L155`](../fl-keystone-ui/src/components/SaveWorldMap.vue#L155) |
-| `server-add-custom-card` | [`fl-keystone-ui/src/views/Servers.vue#L362`](../fl-keystone-ui/src/views/Servers.vue#L362) |
-| `server-add-custom-row` | [`fl-keystone-ui/src/views/Servers.vue#L720`](../fl-keystone-ui/src/views/Servers.vue#L720) |
-| `server-add-dialog` | [`fl-keystone-ui/src/views/Servers.vue#L1268`](../fl-keystone-ui/src/views/Servers.vue#L1268) |
-| `server-add-dialog-confirm` | [`fl-keystone-ui/src/views/Servers.vue#L1500`](../fl-keystone-ui/src/views/Servers.vue#L1500) |
-| `server-add-dialog-host` | [`fl-keystone-ui/src/views/Servers.vue#L1295`](../fl-keystone-ui/src/views/Servers.vue#L1295) |
-| `server-add-dialog-name` | [`fl-keystone-ui/src/views/Servers.vue#L1358`](../fl-keystone-ui/src/views/Servers.vue#L1358) |
-| `server-add-to-instance` | [`fl-keystone-ui/src/views/Servers.vue#L683`](../fl-keystone-ui/src/views/Servers.vue#L683)<br>[`fl-keystone-ui/src/views/Servers.vue#L926`](../fl-keystone-ui/src/views/Servers.vue#L926) |
-| `server-card` | [`fl-keystone-ui/src/views/Servers.vue#L405`](../fl-keystone-ui/src/views/Servers.vue#L405)<br>[`fl-keystone-ui/src/views/Servers.vue#L754`](../fl-keystone-ui/src/views/Servers.vue#L754) |
-| `server-copy-ip` | [`fl-keystone-ui/src/views/Servers.vue#L505`](../fl-keystone-ui/src/views/Servers.vue#L505)<br>[`fl-keystone-ui/src/views/Servers.vue#L834`](../fl-keystone-ui/src/views/Servers.vue#L834) |
-| `server-delete-button` | [`fl-keystone-ui/src/views/Servers.vue#L667`](../fl-keystone-ui/src/views/Servers.vue#L667)<br>[`fl-keystone-ui/src/views/Servers.vue#L913`](../fl-keystone-ui/src/views/Servers.vue#L913) |
-| `server-detail-dialog` | [`fl-keystone-ui/src/views/Servers.vue#L996`](../fl-keystone-ui/src/views/Servers.vue#L996) |
-| `server-edit-button` | [`fl-keystone-ui/src/views/Servers.vue#L656`](../fl-keystone-ui/src/views/Servers.vue#L656)<br>[`fl-keystone-ui/src/views/Servers.vue#L902`](../fl-keystone-ui/src/views/Servers.vue#L902) |
+| `server-add-custom-card` | [`fl-keystone-ui/src/views/Servers.vue#L470`](../fl-keystone-ui/src/views/Servers.vue#L470) |
+| `server-add-custom-row` | [`fl-keystone-ui/src/views/Servers.vue#L881`](../fl-keystone-ui/src/views/Servers.vue#L881) |
+| `server-add-dialog` | [`fl-keystone-ui/src/views/Servers.vue#L1516`](../fl-keystone-ui/src/views/Servers.vue#L1516) |
+| `server-add-dialog-confirm` | [`fl-keystone-ui/src/views/Servers.vue#L1748`](../fl-keystone-ui/src/views/Servers.vue#L1748) |
+| `server-add-dialog-host` | [`fl-keystone-ui/src/views/Servers.vue#L1543`](../fl-keystone-ui/src/views/Servers.vue#L1543) |
+| `server-add-dialog-name` | [`fl-keystone-ui/src/views/Servers.vue#L1606`](../fl-keystone-ui/src/views/Servers.vue#L1606) |
+| `server-add-to-instance` | [`fl-keystone-ui/src/views/Servers.vue#L842`](../fl-keystone-ui/src/views/Servers.vue#L842)<br>[`fl-keystone-ui/src/views/Servers.vue#L1114`](../fl-keystone-ui/src/views/Servers.vue#L1114) |
+| `server-card` | [`fl-keystone-ui/src/views/Servers.vue#L513`](../fl-keystone-ui/src/views/Servers.vue#L513)<br>[`fl-keystone-ui/src/views/Servers.vue#L914`](../fl-keystone-ui/src/views/Servers.vue#L914) |
+| `server-copy-ip` | [`fl-keystone-ui/src/views/Servers.vue#L641`](../fl-keystone-ui/src/views/Servers.vue#L641)<br>[`fl-keystone-ui/src/views/Servers.vue#L1014`](../fl-keystone-ui/src/views/Servers.vue#L1014) |
+| `server-delete-button` | [`fl-keystone-ui/src/views/Servers.vue#L826`](../fl-keystone-ui/src/views/Servers.vue#L826)<br>[`fl-keystone-ui/src/views/Servers.vue#L1101`](../fl-keystone-ui/src/views/Servers.vue#L1101) |
+| `server-detail-dialog` | [`fl-keystone-ui/src/views/Servers.vue#L1187`](../fl-keystone-ui/src/views/Servers.vue#L1187) |
+| `server-detail-partner-benefits` | [`fl-keystone-ui/src/views/Servers.vue#L1350`](../fl-keystone-ui/src/views/Servers.vue#L1350) |
+| `server-edit-button` | [`fl-keystone-ui/src/views/Servers.vue#L815`](../fl-keystone-ui/src/views/Servers.vue#L815)<br>[`fl-keystone-ui/src/views/Servers.vue#L1090`](../fl-keystone-ui/src/views/Servers.vue#L1090) |
 | `server-eula` | [`fl-keystone-ui/src/views/BaseSettingServerRun.vue#L22`](../fl-keystone-ui/src/views/BaseSettingServerRun.vue#L22) |
-| `server-launch-dialog` | [`fl-keystone-ui/src/views/Servers.vue#L1530`](../fl-keystone-ui/src/views/Servers.vue#L1530) |
+| `server-launch-dialog` | [`fl-keystone-ui/src/views/Servers.vue#L1778`](../fl-keystone-ui/src/views/Servers.vue#L1778) |
 | `server-manager-menu` | [`fl-keystone-ui/src/views/MultiplayerDesktop.vue#L437`](../fl-keystone-ui/src/views/MultiplayerDesktop.vue#L437) |
 | `server-mods` | [`fl-keystone-ui/src/views/BaseSettingServerRun.vue#L169`](../fl-keystone-ui/src/views/BaseSettingServerRun.vue#L169) |
-| `server-play-button` | [`fl-keystone-ui/src/views/Servers.vue#L696`](../fl-keystone-ui/src/views/Servers.vue#L696)<br>[`fl-keystone-ui/src/views/Servers.vue#L938`](../fl-keystone-ui/src/views/Servers.vue#L938) |
+| `server-partner-badge` | [`fl-keystone-ui/src/views/Servers.vue#L582`](../fl-keystone-ui/src/views/Servers.vue#L582)<br>[`fl-keystone-ui/src/views/Servers.vue#L976`](../fl-keystone-ui/src/views/Servers.vue#L976) |
+| `server-partner-benefits` | [`fl-keystone-ui/src/views/Servers.vue#L751`](../fl-keystone-ui/src/views/Servers.vue#L751) |
+| `server-play-button` | [`fl-keystone-ui/src/views/Servers.vue#L855`](../fl-keystone-ui/src/views/Servers.vue#L855)<br>[`fl-keystone-ui/src/views/Servers.vue#L1126`](../fl-keystone-ui/src/views/Servers.vue#L1126) |
 | `server-properties` | [`fl-keystone-ui/src/views/BaseSetting.vue#L360`](../fl-keystone-ui/src/views/BaseSetting.vue#L360)<br>[`fl-keystone-ui/src/views/BaseSettingServerRun.vue#L52`](../fl-keystone-ui/src/views/BaseSettingServerRun.vue#L52) |
-| `server-save-and-play-button` | [`fl-keystone-ui/src/views/Servers.vue#L1511`](../fl-keystone-ui/src/views/Servers.vue#L1511) |
+| `server-save-and-play-button` | [`fl-keystone-ui/src/views/Servers.vue#L1759`](../fl-keystone-ui/src/views/Servers.vue#L1759) |
 | `server-service-manager` | [`fl-keystone-ui/src/views/BaseSetting.vue#L353`](../fl-keystone-ui/src/views/BaseSetting.vue#L353)<br>[`fl-keystone-ui/src/views/BaseSettingServerService.vue#L5`](../fl-keystone-ui/src/views/BaseSettingServerService.vue#L5) |
 | `server-shared-settings` | [`fl-keystone-ui/src/views/BaseSettingServerRun.vue#L3`](../fl-keystone-ui/src/views/BaseSettingServerRun.vue#L3) |
 | `server-tab-launch` | [`fl-keystone-ui/src/views/BaseSetting.vue#L339`](../fl-keystone-ui/src/views/BaseSetting.vue#L339)<br>[`fl-keystone-ui/src/views/BaseSettingExtension.vue#L67`](../fl-keystone-ui/src/views/BaseSettingExtension.vue#L67) |
 | `server-target-local` | [`fl-keystone-ui/src/views/BaseSettingServerManage.vue#L15`](../fl-keystone-ui/src/views/BaseSettingServerManage.vue#L15) |
 | `server-target-remote` | [`fl-keystone-ui/src/views/BaseSettingServerManage.vue#L18`](../fl-keystone-ui/src/views/BaseSettingServerManage.vue#L18) |
 | `server-target-selector` | [`fl-keystone-ui/src/views/BaseSetting.vue#L346`](../fl-keystone-ui/src/views/BaseSetting.vue#L346)<br>[`fl-keystone-ui/src/views/BaseSettingServerManage.vue#L5`](../fl-keystone-ui/src/views/BaseSettingServerManage.vue#L5) |
-| `server-test-ping-button` | [`fl-keystone-ui/src/views/Servers.vue#L1306`](../fl-keystone-ui/src/views/Servers.vue#L1306) |
+| `server-test-ping-button` | [`fl-keystone-ui/src/views/Servers.vue#L1554`](../fl-keystone-ui/src/views/Servers.vue#L1554) |
 | `server-upstream-update-row` | [`fl-keystone-ui/src/views/HomeFooterCard.vue#L92`](../fl-keystone-ui/src/views/HomeFooterCard.vue#L92) |
 | `server-worlds` | [`fl-keystone-ui/src/views/BaseSettingServerRun.vue#L107`](../fl-keystone-ui/src/views/BaseSettingServerRun.vue#L107) |
-| `servers-add-button` | [`fl-keystone-ui/src/views/Servers.vue#L101`](../fl-keystone-ui/src/views/Servers.vue#L101) |
+| `servers-add-button` | [`fl-keystone-ui/src/views/Servers.vue#L138`](../fl-keystone-ui/src/views/Servers.vue#L138) |
+| `servers-all-tab` | [`fl-keystone-ui/src/views/Servers.vue#L61`](../fl-keystone-ui/src/views/Servers.vue#L61) |
 | `servers-page` | [`fl-keystone-ui/src/views/Servers.vue#L3`](../fl-keystone-ui/src/views/Servers.vue#L3) |
-| `servers-refresh-all-button` | [`fl-keystone-ui/src/views/Servers.vue#L87`](../fl-keystone-ui/src/views/Servers.vue#L87) |
-| `servers-search-input` | [`fl-keystone-ui/src/views/Servers.vue#L208`](../fl-keystone-ui/src/views/Servers.vue#L208) |
+| `servers-page-tabs` | [`fl-keystone-ui/src/views/Servers.vue#L57`](../fl-keystone-ui/src/views/Servers.vue#L57) |
+| `servers-partner-metric` | [`fl-keystone-ui/src/views/Servers.vue#L170`](../fl-keystone-ui/src/views/Servers.vue#L170) |
+| `servers-partner-tab` | [`fl-keystone-ui/src/views/Servers.vue#L73`](../fl-keystone-ui/src/views/Servers.vue#L73) |
+| `servers-refresh-all-button` | [`fl-keystone-ui/src/views/Servers.vue#L124`](../fl-keystone-ui/src/views/Servers.vue#L124) |
+| `servers-search-input` | [`fl-keystone-ui/src/views/Servers.vue#L265`](../fl-keystone-ui/src/views/Servers.vue#L265) |
 | `setting-frost-account` | [`fl-keystone-ui/src/views/SettingGeneral.vue#L5`](../fl-keystone-ui/src/views/SettingGeneral.vue#L5) |
 | `setting-frost-signout` | [`fl-keystone-ui/src/views/SettingGeneral.vue#L15`](../fl-keystone-ui/src/views/SettingGeneral.vue#L15) |
 | `settings-check-update` | [`fl-keystone-ui/src/views/SettingUpdate.vue#L28`](../fl-keystone-ui/src/views/SettingUpdate.vue#L28) |
@@ -357,7 +366,7 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `setup-prev` | [`fl-keystone-ui/src/views/SetupFooter.vue#L7`](../fl-keystone-ui/src/views/SetupFooter.vue#L7) |
 | `setup-root` | [`fl-keystone-ui/src/views/Setup.vue#L5`](../fl-keystone-ui/src/views/Setup.vue#L5) |
 | `sidebar-account-menu` | [`fl-keystone-ui/src/views/AppSideBarAccountMenu.vue#L12`](../fl-keystone-ui/src/views/AppSideBarAccountMenu.vue#L12) |
-| `sidebar-style-preview` | [`fl-keystone-ui/src/views/SettingGlobalUI.vue#L8`](../fl-keystone-ui/src/views/SettingGlobalUI.vue#L8) |
+| `sidebar-style-preview` | [`fl-keystone-ui/src/views/SettingGlobalUI.vue#L46`](../fl-keystone-ui/src/views/SettingGlobalUI.vue#L46) |
 | `skin-library-dialog` | [`fl-keystone-ui/src/components/UserSkinLibraryDialog.vue#L9`](../fl-keystone-ui/src/components/UserSkinLibraryDialog.vue#L9) |
 | `store-install` | [`fl-keystone-ui/src/components/StoreProjectHeader.vue#L47`](../fl-keystone-ui/src/components/StoreProjectHeader.vue#L47) |
 | `store-page` | [`fl-keystone-ui/src/views/Store.vue#L3`](../fl-keystone-ui/src/views/Store.vue#L3) |

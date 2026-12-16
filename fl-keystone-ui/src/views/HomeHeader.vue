@@ -22,17 +22,20 @@
       <div
         class="header-primary-row align-center flex max-h-20 flex-1 flex-grow-0 items-baseline pl-6 pr-2 gap-1"
       >
-        <span
-          :style="{
-            fontSize: headerFontSize
-          }"
-          class="home-title overflow-hidden overflow-ellipsis whitespace-nowrap transition-all font-bold tracking-tight text-slate-900 dark:text-white drop-shadow-sm dark:drop-shadow-lg"
-        >{{ name || `Minecraft ${version.minecraft}` }}</span>
+        <Transition name="frost-title-swap" mode="out-in">
+          <span
+            :key="name || version.minecraft"
+            :style="{
+              fontSize: headerFontSize
+            }"
+            class="home-title overflow-hidden overflow-ellipsis whitespace-nowrap transition-all font-bold tracking-tight text-slate-900 dark:text-white drop-shadow-sm dark:drop-shadow-lg"
+          >{{ name || `Minecraft ${version.minecraft}` }}</span>
+        </Transition>
         <router-view name="route" />
         <div class="flex-grow" />
         <router-view name="actions" v-slot="{ Component }">
           <transition
-            name="slide-x-transition"
+            name="frost-status-swap"
             mode="out-in"
           >
             <component :is="Component" class="flex-shrink-0" />

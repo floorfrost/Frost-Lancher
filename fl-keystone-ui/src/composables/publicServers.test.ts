@@ -47,6 +47,18 @@ describe('publicServers', () => {
     const anarchy = DEFAULT_SERVERS.find(s => s.host === '2b2t.org')
     expect(anarchy).toBeDefined()
     expect(anarchy?.accountType).toBe('premium')
+
+    // Official Partner server (1st place)
+    const darksmp = DEFAULT_SERVERS.find(s => s.host === 'dark.mcwrite.net')
+    expect(darksmp).toBeDefined()
+    expect(DEFAULT_SERVERS[0]?.id).toBe('darksmp')
+    expect(darksmp?.name).toBe('Dark SMP')
+    expect(darksmp?.port).toBe(20024)
+    expect(darksmp?.partner).toBe(true)
+    expect(darksmp?.accountType).toBe('cracked')
+    expect(darksmp?.description).toContain('FREE Frost Title')
+    expect(darksmp?.partnerBenefits).toContain('FREE Frost Title')
+    expect(darksmp?.partnerBenefits).toContain('visible to everyone')
   })
 
   it('allows adding and removing custom servers', () => {
@@ -65,6 +77,7 @@ describe('publicServers', () => {
     expect(newServer.custom).toBe(true)
     expect(customServers.value.some(s => s.id === newServer.id)).toBe(true)
     expect(allServers.value.some(s => s.id === newServer.id)).toBe(true)
+    expect(allServers.value[0]?.partner).toBe(true)
 
     // Remove custom server
     removeCustomServer(newServer.id)

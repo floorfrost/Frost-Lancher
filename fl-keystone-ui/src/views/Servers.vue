@@ -51,6 +51,43 @@
           <p class="text-sm text-slate-600 dark:text-cyan-100/75 max-w-2xl leading-relaxed font-medium">
             {{ t('servers.subtitle') }}
           </p>
+
+          <!-- Servers Sub-Page Switcher -->
+          <div
+            data-testid="servers-page-tabs"
+            class="inline-flex items-center gap-1.5 mt-3 p-1 rounded-xl bg-slate-200/75 dark:bg-black/35 border border-slate-300/70 dark:border-white/10"
+          >
+            <v-btn
+              data-testid="servers-all-tab"
+              size="small"
+              rounded="lg"
+              :variant="activeCategory !== 'partners' ? 'flat' : 'text'"
+              :color="activeCategory !== 'partners' ? 'primary' : 'default'"
+              prepend-icon="dns"
+              class="font-bold text-xs px-3"
+              @click="selectServerPage('all')"
+            >
+              {{ t('servers.allServers', 'All Servers') }}
+            </v-btn>
+            <v-btn
+              data-testid="servers-partner-tab"
+              size="small"
+              rounded="lg"
+              :variant="activeCategory === 'partners' ? 'flat' : 'text'"
+              :color="activeCategory === 'partners' ? 'amber' : 'default'"
+              prepend-icon="workspace_premium"
+              class="font-bold text-xs px-3"
+              @click="selectServerPage('partners')"
+            >
+              <span>{{ t('servers.partnerServers', 'Partner Servers') }}</span>
+              <span
+                class="ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] font-extrabold"
+                :class="activeCategory === 'partners' ? 'bg-black/20 text-slate-950' : 'bg-amber-500/20 text-amber-700 dark:text-amber-300'"
+              >
+                {{ partnerServersCount }}
+              </span>
+            </v-btn>
+          </div>
         </div>
 
         <!-- Header Action Controls -->
@@ -112,15 +149,35 @@
       </div>
 
       <!-- Quick Metrics Ribbon -->
-      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mt-6 pt-5 border-t border-slate-200/80 dark:border-white/10">
+      <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 mt-6 pt-5 border-t border-slate-200/80 dark:border-white/10">
         <!-- Total Servers -->
-        <div class="frost-metric-tile flex items-center gap-2.5 p-2.5">
+        <div
+          class="frost-metric-tile flex items-center gap-2.5 p-2.5 cursor-pointer"
+          :class="{ 'border-cyan-500/60 bg-cyan-500/10 dark:bg-cyan-950/30 shadow-md shadow-cyan-500/20': activeCategory === 'all' }"
+          @click="selectServerPage('all')"
+        >
           <div class="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/25 dark:border-cyan-400/20 flex items-center justify-center text-sky-600 dark:text-cyan-300 shadow-sm">
             <v-icon size="20">dns</v-icon>
           </div>
           <div class="flex flex-col min-w-0">
             <span class="text-[11px] text-slate-500 dark:text-gray-300/80 font-medium truncate">Total Servers</span>
             <span class="text-base font-extrabold text-slate-900 dark:text-white tracking-wide">{{ allServers.length }}</span>
+          </div>
+        </div>
+
+        <!-- Partner Servers Metric -->
+        <div
+          data-testid="servers-partner-metric"
+          class="frost-metric-tile flex items-center gap-2.5 p-2.5 cursor-pointer"
+          :class="{ 'border-amber-500/60 bg-amber-500/10 dark:bg-amber-950/30 shadow-md shadow-amber-500/20': activeCategory === 'partners' }"
+          @click="selectServerPage(activeCategory === 'partners' ? 'all' : 'partners')"
+        >
+          <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 dark:border-amber-400/30 flex items-center justify-center text-amber-600 dark:text-amber-300 shadow-sm">
+            <v-icon size="20">workspace_premium</v-icon>
+          </div>
+          <div class="flex flex-col min-w-0">
+            <span class="text-[11px] text-amber-700/90 dark:text-amber-200/85 font-medium truncate">{{ t('servers.partnerServers', 'Partner Servers') }}</span>
+            <span class="text-base font-extrabold text-amber-600 dark:text-amber-400 tracking-wide">{{ partnerServersCount }}</span>
           </div>
         </div>
 
@@ -315,19 +372,26 @@
         <v-chip
           v-for="cat in categories"
           :key="cat.id"
-          :color="activeCategory === cat.id ? (cat.id === 'india' ? 'orange' : 'primary') : undefined"
+          :color="activeCategory === cat.id ? (cat.id === 'india' ? 'orange' : cat.id === 'partners' ? 'amber' : 'primary') : undefined"
           :variant="activeCategory === cat.id ? 'flat' : 'tonal'"
           rounded="lg"
           size="small"
           class="frost-category-chip cursor-pointer font-bold px-3 py-1 flex-shrink-0"
-          :class="{ 'active-chip': activeCategory === cat.id }"
-          @click="activeCategory = cat.id"
+          :class="{ 'active-chip': activeCategory === cat.id && cat.id !== 'partners', 'active-partner-chip': activeCategory === cat.id && cat.id === 'partners' }"
+          @click="selectServerPage(cat.id)"
         >
           <span v-if="cat.flag" class="mr-1.5 text-xs">{{ cat.flag }}</span>
           <v-icon v-else-if="cat.icon" start size="14">{{ cat.icon }}</v-icon>
           {{ cat.label }}
           <span
-            v-if="cat.id === 'india' && indianServersCount > 0"
+            v-if="cat.id === 'partners' && partnerServersCount > 0"
+            class="ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] font-bold"
+            :class="activeCategory === cat.id ? 'bg-white/25' : 'bg-slate-900/10 dark:bg-white/20'"
+          >
+            {{ partnerServersCount }}
+          </span>
+          <span
+            v-else-if="cat.id === 'india' && indianServersCount > 0"
             class="ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] font-bold"
             :class="activeCategory === cat.id ? 'bg-white/25' : 'bg-slate-900/10 dark:bg-white/20'"
           >
@@ -351,307 +415,677 @@
       </div>
     </div>
 
+    <!-- Dedicated Partner Servers Page Spotlight Banner -->
+    <div
+      v-if="activeCategory === 'partners'"
+      data-testid="partner-servers-banner"
+      class="partner-spotlight-banner shrink-0 rounded-2xl p-4 mb-5 border border-amber-500/35 bg-amber-500/10 dark:bg-amber-950/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 backdrop-blur-md"
+    >
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-11 h-11 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-600 dark:text-amber-300 flex-shrink-0 shadow-sm">
+          <v-icon size="24">workspace_premium</v-icon>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="text-base font-extrabold text-slate-900 dark:text-white tracking-wide">
+              {{ t('servers.partnerServers', 'Partner Servers') }}
+            </h2>
+            <v-chip
+              size="x-small"
+              color="amber"
+              variant="flat"
+              class="partner-badge-chip text-[10px] font-extrabold px-2"
+            >
+              {{ t('servers.partnerBadge', 'Partners') }}
+            </v-chip>
+          </div>
+          <p class="text-xs text-slate-600 dark:text-amber-100/80 mt-0.5 leading-relaxed">
+            {{ t('servers.partnerServersDesc', 'Official servers partnered with Frost Launcher — verified communities and featured multiplayer realms.') }}
+          </p>
+        </div>
+      </div>
+
+      <v-btn
+        variant="tonal"
+        color="amber"
+        size="small"
+        rounded="xl"
+        prepend-icon="arrow_back"
+        class="font-bold flex-shrink-0"
+        @click="selectServerPage('all')"
+      >
+        {{ t('servers.viewAllServers', 'All Servers') }}
+      </v-btn>
+    </div>
+
     <!-- Servers Grid View -->
     <div
       v-if="filteredServers.length > 0 && viewMode === 'grid'"
       class="shrink-0 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 pb-12"
     >
-      <!-- Dedicated Add Custom Server Card (Always shown prominently in All Servers and My Servers categories!) -->
-      <div
-        v-if="activeCategory === 'all' || activeCategory === 'custom'"
-        data-testid="server-add-custom-card"
-        class="server-card add-custom-card-animated animated-card flex flex-col items-center justify-center p-6 text-center group min-h-[240px] cursor-pointer"
-        @click="openAddDialog"
-      >
-        <div class="float-icon w-16 h-16 rounded-2xl bg-sky-500/15 dark:bg-cyan-500/20 group-hover:bg-cyan-500/30 group-hover:scale-110 flex items-center justify-center text-sky-600 dark:text-cyan-300 transition-all mb-3 border border-sky-500/35 dark:border-cyan-400/40 shadow-lg shadow-cyan-500/20">
-          <v-icon size="36">add</v-icon>
+      <template v-for="item in displayServers" :key="item.key">
+        <!-- Dedicated Add Custom Server Card (Always shown prominently in All Servers after Partner servers, and first in My Servers!) -->
+        <div
+          v-if="item.kind === 'add-custom'"
+          data-testid="server-add-custom-card"
+          class="server-card add-custom-card-animated animated-card flex flex-col items-center justify-center p-6 text-center group min-h-[240px] cursor-pointer"
+          @click="openAddDialog"
+        >
+          <div class="float-icon w-16 h-16 rounded-2xl bg-sky-500/15 dark:bg-cyan-500/20 group-hover:bg-cyan-500/30 group-hover:scale-110 flex items-center justify-center text-sky-600 dark:text-cyan-300 transition-all mb-3 border border-sky-500/35 dark:border-cyan-400/40 shadow-lg shadow-cyan-500/20">
+            <v-icon size="36">add</v-icon>
+          </div>
+          <h3 class="font-extrabold text-lg text-slate-900 dark:text-white group-hover:text-sky-600 dark:group-hover:text-cyan-300 transition-colors tracking-wide">
+            {{ t('servers.addCustomServer', 'Add Your Own Server') }}
+          </h3>
+          <p class="text-xs text-slate-600 dark:text-cyan-100/75 max-w-xs mt-1.5 leading-relaxed font-medium">
+            {{ t('servers.addCustomServerDesc', 'Add your private SMP, Aternos, local LAN, or friend\'s server and play directly!') }}
+          </p>
+          <div class="flex items-center gap-2.5 mt-5">
+            <v-btn
+              color="primary"
+              variant="flat"
+              size="small"
+              rounded="lg"
+              class="font-bold shadow-md shadow-cyan-500/30 btn-play-frost"
+              prepend-icon="add"
+              @click.stop="openAddDialog"
+            >
+              {{ t('servers.addServer', 'Add Server') }}
+            </v-btn>
+            <v-btn
+              v-if="instanceServers.length > 0"
+              variant="tonal"
+              size="small"
+              rounded="lg"
+              class="font-semibold text-xs border border-slate-300/70 dark:border-white/10"
+              prepend-icon="file_download"
+              @click.stop="importServersFromProfile"
+            >
+              Import ({{ instanceServers.length }})
+            </v-btn>
+          </div>
         </div>
-        <h3 class="font-extrabold text-lg text-slate-900 dark:text-white group-hover:text-sky-600 dark:group-hover:text-cyan-300 transition-colors tracking-wide">
-          {{ t('servers.addCustomServer', 'Add Your Own Server') }}
-        </h3>
-        <p class="text-xs text-slate-600 dark:text-cyan-100/75 max-w-xs mt-1.5 leading-relaxed font-medium">
-          {{ t('servers.addCustomServerDesc', 'Add your private SMP, Aternos, local LAN, or friend\'s server and play directly!') }}
-        </p>
-        <div class="flex items-center gap-2.5 mt-5">
+
+        <!-- Server Cards -->
+        <div
+          v-else
+          v-glass-glow="{ tilt: 1.8 }"
+          data-testid="server-card"
+          class="server-card server-card-interactive animated-card group relative flex flex-col justify-between p-4.5"
+          :class="{ 'custom-card': item.server.custom, 'partner-card': item.server.partner }"
+          :style="{ animationDelay: `${Math.min(item.animationIndex * 35, 350)}ms` }"
+        >
+          <span class="glass-spotlight-fx" aria-hidden="true" />
+          <!-- Special Frost-Gold Aura & Sparkle Effects for Partner Servers -->
+          <div v-if="item.server.partner" class="partner-fx-layer" aria-hidden="true">
+            <span class="partner-fx-ring" />
+            <span class="partner-fx-aurora" />
+            <span class="partner-fx-sweep" />
+            <span class="partner-fx-sparkle partner-fx-sparkle--1" />
+            <span class="partner-fx-sparkle partner-fx-sparkle--2" />
+            <span class="partner-fx-sparkle partner-fx-sparkle--3" />
+            <span class="partner-fx-sparkle partner-fx-sparkle--4" />
+            <span class="partner-fx-sparkle partner-fx-sparkle--5" />
+            <span class="partner-fx-sparkle partner-fx-sparkle--6" />
+          </div>
+
+          <!-- Card Top: Favicon, Name, Tags, Ping -->
+          <div>
+            <div class="flex items-start gap-3">
+              <!-- Server Favicon with Pulsing Status Indicator -->
+              <div
+                class="relative server-favicon-box flex-shrink-0 flex items-center justify-center cursor-pointer overflow-hidden"
+                :class="{ 'partner-favicon-frame': item.server.partner }"
+                @click="openServerDetails(item.server)"
+              >
+                <img
+                  v-if="getServerStatus(item.server).favicon"
+                  :src="getServerStatus(item.server).favicon"
+                  :alt="item.server.name"
+                  class="w-full h-full object-cover rounded-[13px]"
+                  style="image-rendering: pixelated;"
+                />
+                <v-icon v-else size="28" :color="item.server.partner ? '#fbbf24' : (item.server.custom ? '#c084fc' : '#38bdf8')">dns</v-icon>
+
+                <!-- Ping state dot with ripple animation -->
+                <div class="absolute bottom-1 right-1 w-2.5 h-2.5 flex items-center justify-center pointer-events-none">
+                  <div
+                    v-if="getServerStatus(item.server).online"
+                    class="ping-ripple bg-emerald-400/40"
+                  />
+                  <div
+                    v-else-if="getServerStatus(item.server).pinging"
+                    class="ping-ripple bg-cyan-400/40"
+                  />
+                  <div
+                    class="w-2.5 h-2.5 rounded-full ring-2 ring-slate-900"
+                    :class="[
+                      getServerStatus(item.server).pinging ? 'bg-cyan-400 animate-pulse' :
+                      getServerStatus(item.server).online ? 'bg-emerald-400' : 'bg-gray-500'
+                    ]"
+                  />
+                </div>
+              </div>
+
+              <!-- Server Info & Title -->
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span
+                    class="font-bold text-base text-slate-900 dark:text-white truncate group-hover:text-sky-600 dark:group-hover:text-cyan-300 transition-colors cursor-pointer"
+                    @click="openServerDetails(item.server)"
+                  >
+                    {{ item.server.name }}
+                  </span>
+                  <v-icon v-if="item.server.featured" size="16" color="#f59e0b" v-shared-tooltip="'Featured Server'">star</v-icon>
+                  <v-chip
+                    v-if="item.server.partner"
+                    data-testid="server-partner-badge"
+                    size="x-small"
+                    color="amber"
+                    variant="flat"
+                    class="partner-badge-chip text-[10px] font-extrabold px-2 flex items-center gap-1 shadow-sm"
+                    v-shared-tooltip="t('servers.partnerTooltip', 'Official Frost Launcher Partner Server')"
+                  >
+                    <v-icon start size="11">workspace_premium</v-icon>
+                    <span v-if="item.animationIndex === 0" class="partner-rank-pill mr-0.5">#1</span>
+                    <span>{{ t('servers.partnerBadge', 'Partners') }}</span>
+                  </v-chip>
+                  <v-chip v-if="item.server.custom" size="x-small" color="purple" variant="flat" class="text-[10px] font-bold">
+                    My Server
+                  </v-chip>
+                  <v-chip
+                    v-if="item.server.isIndian || item.server.region === 'India'"
+                    size="x-small"
+                    color="orange"
+                    variant="flat"
+                    class="text-[10px] font-bold px-1.5 flex items-center gap-1 shadow-sm"
+                    v-shared-tooltip="'Hosted in India (Ultra-low ping)'"
+                  >
+                    <span>🇮🇳</span>
+                    <span>India</span>
+                  </v-chip>
+                  <v-chip
+                    v-else-if="item.server.region"
+                    size="x-small"
+                    color="blue"
+                    variant="tonal"
+                    class="text-[10px] px-1.5"
+                  >
+                    {{ item.server.region }}
+                  </v-chip>
+
+                  <!-- Cracked vs Premium Badge -->
+                  <v-chip
+                    size="x-small"
+                    :color="item.server.accountType === 'cracked' ? 'emerald' : 'amber'"
+                    variant="tonal"
+                    class="text-[10px] font-bold px-1.5 flex items-center gap-1 border"
+                    :class="item.server.accountType === 'cracked' ? 'border-emerald-500/40 text-emerald-700 dark:text-emerald-300' : 'border-amber-500/40 text-amber-700 dark:text-amber-300'"
+                    v-shared-tooltip="item.server.accountType === 'cracked'
+                      ? t('servers.crackedTooltip', 'Cracked & Premium: Free / Offline accounts and Official accounts can both play!')
+                      : t('servers.premiumTooltip', 'Premium Only: Requires official paid Minecraft account')
+                    "
+                  >
+                    <v-icon start size="11">{{ item.server.accountType === 'cracked' ? 'lock_open' : 'verified' }}</v-icon>
+                    <span>{{ item.server.accountType === 'cracked' ? t('servers.crackedBadge', 'Cracked & Premium') : t('servers.premiumBadge', 'Premium Only') }}</span>
+                  </v-chip>
+                </div>
+
+                <!-- Host Address with Copy -->
+                <div class="flex items-center gap-2 mt-0.5">
+                  <span class="text-xs font-mono text-sky-700 dark:text-cyan-200/80 bg-sky-500/10 dark:bg-cyan-950/50 px-2 py-0.5 rounded border border-sky-500/25 dark:border-cyan-800/30 truncate">
+                    {{ formatServerAddress(item.server) }}
+                  </span>
+                  <button
+                    type="button"
+                    data-testid="server-copy-ip"
+                    class="text-slate-500 dark:text-gray-400 hover:text-sky-600 dark:hover:text-cyan-400 transition-colors cursor-pointer flex items-center justify-center w-5 h-5 rounded hover:bg-slate-200/70 dark:hover:bg-white/5"
+                    :class="{ 'text-emerald-600 dark:text-emerald-400 font-bold pop-active': copiedServerId === item.server.id }"
+                    v-shared-tooltip="copiedServerId === item.server.id ? 'Copied to Clipboard!' : t('servers.copyIp')"
+                    @click="copyAddress(item.server)"
+                  >
+                    <v-icon v-if="copiedServerId === item.server.id" size="14" color="emerald">done</v-icon>
+                    <v-icon v-else size="14">content_copy</v-icon>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Star Favorite & Signal Indicator -->
+              <div class="flex flex-col items-end flex-shrink-0 gap-1">
+                <div class="flex items-center gap-1.5">
+                  <!-- Favorite Toggle -->
+                  <button
+                    type="button"
+                    class="text-slate-400 dark:text-gray-400 hover:text-amber-500 dark:hover:text-amber-400 transition-colors cursor-pointer"
+                    :class="{ 'text-amber-500 dark:text-amber-400': isFavorite(item.server.id) }"
+                    v-shared-tooltip="isFavorite(item.server.id) ? t('servers.unstarred', 'Remove from favorites') : t('servers.starred', 'Add to favorites')"
+                    @click.stop="toggleServerFavorite(item.server)"
+                  >
+                    <v-icon size="18">{{ isFavorite(item.server.id) ? 'star' : 'star_outline' }}</v-icon>
+                  </button>
+
+                  <!-- 5-bar connection indicator -->
+                  <div
+                    class="flex items-end gap-0.5 h-3.5 cursor-pointer"
+                    v-shared-tooltip="getServerStatus(item.server).ping >= 0 ? `${getServerStatus(item.server).ping} ms` : 'Offline / Pinging'"
+                    @click="pingSingleServer(item.server, true)"
+                  >
+                    <span
+                      v-for="bar in 5"
+                      :key="bar"
+                      class="w-[3px] rounded-xs transition-all"
+                      :class="bar <= getSignalLevel(getServerStatus(item.server).ping)
+                        ? (getServerStatus(item.server).ping < 100 ? 'bg-emerald-500 dark:bg-emerald-400' : getServerStatus(item.server).ping < 250 ? 'bg-amber-500 dark:bg-amber-400' : 'bg-rose-500 dark:bg-rose-400')
+                        : 'bg-slate-300 dark:bg-white/15'"
+                      :style="{ height: `${bar * 2 + 2}px` }"
+                    />
+                  </div>
+                </div>
+
+                <!-- Latency in ms -->
+                <span
+                  class="text-xs font-semibold"
+                  :class="getServerStatus(item.server).online
+                    ? (getServerStatus(item.server).ping < 100 ? 'text-emerald-600 dark:text-emerald-400' : getServerStatus(item.server).ping < 250 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400')
+                    : 'text-slate-400 dark:text-gray-500'"
+                >
+                  <template v-if="getServerStatus(item.server).pinging">
+                    <v-progress-circular indeterminate size="10" width="1.5" color="cyan" />
+                  </template>
+                  <template v-else-if="getServerStatus(item.server).online">
+                    {{ getServerStatus(item.server).ping }} ms
+                  </template>
+                  <template v-else>
+                    Offline
+                  </template>
+                </span>
+              </div>
+            </div>
+
+            <!-- Players & Version Bar with Capacity Gauge -->
+            <div class="mt-3 px-3 py-2 rounded-xl bg-slate-100/90 dark:bg-black/40 border border-slate-200/80 dark:border-white/8 flex flex-col gap-1.5 shadow-inner">
+              <div class="flex items-center justify-between text-xs">
+                <div class="flex items-center gap-1.5 text-slate-600 dark:text-gray-300">
+                  <v-icon size="14" :color="isDark ? '#38bdf8' : '#0284c7'">group</v-icon>
+                  <span v-if="getServerStatus(item.server).players.online >= 0" class="font-medium">
+                    <span class="text-slate-900 dark:text-white font-bold text-sm">{{ formatNumber(getServerStatus(item.server).players.online) }}</span>
+                    <span class="text-slate-500 dark:text-gray-400"> / {{ formatNumber(getServerStatus(item.server).players.max) }}</span>
+                  </span>
+                  <span v-else class="text-slate-400 dark:text-gray-500 font-medium">
+                    Players: --
+                  </span>
+                </div>
+
+                <div class="flex items-center gap-1 text-slate-500 dark:text-gray-400">
+                  <v-icon size="12">tag</v-icon>
+                  <span class="truncate max-w-[130px] font-mono text-[11px]">{{ item.server.version || getServerStatus(item.server).versionName || '1.8 - 1.21' }}</span>
+                </div>
+              </div>
+
+              <!-- Mini capacity progress bar -->
+              <div
+                v-if="getServerStatus(item.server).players.online >= 0 && getServerStatus(item.server).players.max > 0"
+                class="w-full bg-slate-300/60 dark:bg-white/10 h-1.5 rounded-full overflow-hidden"
+              >
+                <div
+                  class="h-full bg-gradient-to-r from-cyan-400 via-sky-400 to-emerald-400 transition-all duration-500 shadow-sm shadow-cyan-400/50"
+                  :style="{ width: `${Math.min(100, Math.round((getServerStatus(item.server).players.online / getServerStatus(item.server).players.max) * 100))}%` }"
+                />
+              </div>
+            </div>
+
+            <!-- MOTD / Description in Recessed Dark Glass Viewport -->
+            <div class="mt-2.5 server-motd-slot min-h-[44px] text-xs text-slate-100 dark:text-gray-200 line-clamp-2 leading-relaxed flex items-center">
+              <TextComponent
+                v-if="getServerStatus(item.server).description && !isGenericUnknown(getServerStatus(item.server).description)"
+                :source="getServerStatus(item.server).description"
+              />
+              <span v-else class="text-slate-200/90 dark:text-gray-300/80">
+                {{ item.server.description }}
+              </span>
+            </div>
+
+            <!-- Partner Benefits Callout (Always visible on Partner Server cards) -->
+            <div
+              v-if="item.server.partner"
+              data-testid="server-partner-benefits"
+              class="partner-benefits-box mt-2.5 p-2.5 rounded-xl border border-amber-500/40 dark:border-amber-400/35 relative overflow-hidden"
+            >
+              <div class="flex items-center justify-between gap-2 mb-1 flex-wrap">
+                <div class="flex items-center gap-1.5">
+                  <v-icon size="14" class="partner-benefit-icon text-amber-600 dark:text-amber-300">auto_awesome</v-icon>
+                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-200">
+                    {{ t('servers.partnerBenefitsTitle', 'Partner Benefits') }}
+                  </span>
+                </div>
+                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-sky-500/15 dark:bg-cyan-400/15 text-sky-700 dark:text-cyan-300 border border-sky-500/30 dark:border-cyan-400/30">
+                  <v-icon size="10">ac_unit</v-icon>
+                  {{ t('servers.partnerPerksTag', 'Free Frost Title + Visible Effect') }}
+                </span>
+              </div>
+              <p class="text-[11px] leading-relaxed font-medium text-slate-700 dark:text-amber-50/90 m-0">
+                {{ getPartnerBenefits(item.server) }}
+              </p>
+            </div>
+
+            <!-- Tags -->
+            <div class="flex items-center gap-1 mt-2.5 flex-wrap">
+              <v-chip
+                v-for="tag in item.server.tags.slice(0, 4)"
+                :key="tag"
+                size="x-small"
+                variant="tonal"
+                :color="item.server.partner ? 'amber' : (item.server.custom ? 'purple' : 'cyan')"
+                class="text-[10px] px-2 h-5 font-medium border border-slate-300/60 dark:border-white/8"
+              >
+                #{{ tag }}
+              </v-chip>
+            </div>
+          </div>
+
+          <!-- Card Footer Actions -->
+          <div class="flex items-center justify-between gap-2 mt-4 pt-3 border-t border-slate-200/80 dark:border-white/8">
+            <!-- Left side: Refresh single + Edit/Delete if custom -->
+            <div class="flex items-center gap-1">
+              <v-btn
+                icon
+                size="x-small"
+                variant="text"
+                color="gray"
+                v-shared-tooltip="t('shared.refresh')"
+                :loading="getServerStatus(item.server).pinging"
+                @click="pingSingleServer(item.server, true)"
+              >
+                <v-icon size="16">refresh</v-icon>
+              </v-btn>
+
+              <v-btn
+                icon
+                size="x-small"
+                variant="text"
+                color="cyan"
+                v-shared-tooltip="t('servers.details', 'Server Details')"
+                @click="openServerDetails(item.server)"
+              >
+                <v-icon size="16">info</v-icon>
+              </v-btn>
+
+              <template v-if="item.server.custom">
+                <v-btn
+                  data-testid="server-edit-button"
+                  icon
+                  size="x-small"
+                  variant="text"
+                  color="cyan"
+                  v-shared-tooltip="t('shared.edit')"
+                  @click="openEditDialog(item.server)"
+                >
+                  <v-icon size="16">edit</v-icon>
+                </v-btn>
+                <v-btn
+                  data-testid="server-delete-button"
+                  icon
+                  size="x-small"
+                  variant="text"
+                  color="red"
+                  v-shared-tooltip="t('shared.delete')"
+                  @click="confirmDelete(item.server)"
+                >
+                  <v-icon size="16">delete</v-icon>
+                </v-btn>
+              </template>
+            </div>
+
+            <!-- Right side: Add to instance + Play -->
+            <div class="flex items-center gap-2">
+              <v-btn
+                data-testid="server-add-to-instance"
+                variant="tonal"
+                size="small"
+                rounded="lg"
+                prepend-icon="playlist_add"
+                class="font-semibold text-xs border border-slate-300/70 dark:border-white/10"
+                v-shared-tooltip="t('servers.addToInstance')"
+                @click="addServerToActiveInstance(item.server)"
+              >
+                Add
+              </v-btn>
+
+              <v-btn
+                data-testid="server-play-button"
+                :color="item.server.custom ? 'secondary' : 'primary'"
+                variant="flat"
+                size="small"
+                rounded="lg"
+                prepend-icon="play_arrow"
+                class="font-bold shadow-md shadow-cyan-500/25 btn-play-frost"
+                @click="launchServerDirectly(item.server)"
+              >
+                {{ t('servers.playDirect') }}
+              </v-btn>
+            </div>
+          </div>
+        </div>
+      </template>
+    </div>
+
+    <!-- Servers Compact List View -->
+    <div
+      v-else-if="filteredServers.length > 0 && viewMode === 'list'"
+      class="shrink-0 flex flex-col gap-2 pb-12"
+    >
+      <template v-for="item in displayServers" :key="item.key">
+        <!-- Dedicated Add Custom Server Row in List View -->
+        <div
+          v-if="item.kind === 'add-custom'"
+          data-testid="server-add-custom-row"
+          class="add-custom-card-animated flex items-center justify-between p-3.5 rounded-xl border-2 border-dashed border-cyan-500/40 hover:border-cyan-400 transition-all cursor-pointer group backdrop-blur-sm"
+          @click="openAddDialog"
+        >
+          <div class="flex items-center gap-3">
+            <div class="float-icon w-9 h-9 rounded-lg bg-sky-500/15 dark:bg-cyan-500/15 flex items-center justify-center text-sky-600 dark:text-cyan-400">
+              <v-icon size="20">add</v-icon>
+            </div>
+            <div class="flex flex-col">
+              <span class="text-sm font-bold text-slate-900 dark:text-white group-hover:text-sky-600 dark:group-hover:text-cyan-300">
+                {{ t('servers.addCustomServer', 'Add Your Own Server') }}
+              </span>
+              <span class="text-xs text-slate-500 dark:text-gray-400">
+                Add private SMP, Aternos, LAN or friend's IP and play directly
+              </span>
+            </div>
+          </div>
           <v-btn
             color="primary"
             variant="flat"
             size="small"
             rounded="lg"
-            class="font-bold shadow-md shadow-cyan-500/30 btn-play-frost"
+            class="font-bold btn-play-shine shadow-md shadow-cyan-500/20"
             prepend-icon="add"
             @click.stop="openAddDialog"
           >
-            {{ t('servers.addServer', 'Add Server') }}
-          </v-btn>
-          <v-btn
-            v-if="instanceServers.length > 0"
-            variant="tonal"
-            size="small"
-            rounded="lg"
-            class="font-semibold text-xs border border-slate-300/70 dark:border-white/10"
-            prepend-icon="file_download"
-            @click.stop="importServersFromProfile"
-          >
-            Import ({{ instanceServers.length }})
+            {{ t('servers.addServer') }}
           </v-btn>
         </div>
-      </div>
 
-      <!-- Server Cards -->
-      <div
-        v-for="(server, index) in filteredServers"
-        :key="server.id"
-        data-testid="server-card"
-        class="server-card server-card-interactive animated-card group relative flex flex-col justify-between p-4.5"
-        :class="{ 'custom-card': server.custom }"
-        :style="{ animationDelay: `${Math.min(index * 35, 350)}ms` }"
-      >
-        <!-- Card Top: Favicon, Name, Tags, Ping -->
-        <div>
-          <div class="flex items-start gap-3">
-            <!-- Server Favicon with Pulsing Status Indicator -->
+        <!-- Server Rows -->
+        <div
+          v-else
+          data-testid="server-card"
+          class="server-card server-row-interactive animated-card group relative overflow-hidden flex items-center justify-between p-3.5 gap-4"
+          :class="{ 'custom-card': item.server.custom, 'partner-card': item.server.partner }"
+          :style="{ animationDelay: `${Math.min(item.animationIndex * 25, 250)}ms` }"
+        >
+          <div v-if="item.server.partner" class="partner-fx-layer partner-fx-layer--row" aria-hidden="true">
+            <span class="partner-fx-ring" />
+            <span class="partner-fx-aurora" />
+            <span class="partner-fx-sweep" />
+          </div>
+
+          <!-- Left: Favicon, Name, Host -->
+          <div class="flex items-center gap-3 min-w-0 flex-1">
+            <button
+              type="button"
+              class="text-slate-400 dark:text-gray-400 hover:text-amber-500 dark:hover:text-amber-400 transition-colors flex-shrink-0"
+              :class="{ 'text-amber-500 dark:text-amber-400': isFavorite(item.server.id) }"
+              @click.stop="toggleServerFavorite(item.server)"
+            >
+              <v-icon size="18">{{ isFavorite(item.server.id) ? 'star' : 'star_outline' }}</v-icon>
+            </button>
+
             <div
-              class="relative server-favicon-box flex-shrink-0 flex items-center justify-center cursor-pointer overflow-hidden"
-              @click="openServerDetails(server)"
+              class="relative w-9 h-9 rounded-lg overflow-hidden bg-slate-200/80 dark:bg-black/40 flex-shrink-0 border border-slate-300/70 dark:border-white/10 flex items-center justify-center cursor-pointer"
+              :class="{ 'partner-favicon-frame': item.server.partner }"
+              @click="openServerDetails(item.server)"
             >
               <img
-                v-if="getServerStatus(server).favicon"
-                :src="getServerStatus(server).favicon"
-                :alt="server.name"
-                class="w-full h-full object-cover rounded-[13px]"
+                v-if="getServerStatus(item.server).favicon"
+                :src="getServerStatus(item.server).favicon"
+                :alt="item.server.name"
+                class="w-full h-full object-cover"
                 style="image-rendering: pixelated;"
               />
-              <v-icon v-else size="28" :color="server.custom ? '#c084fc' : '#38bdf8'">dns</v-icon>
-
-              <!-- Ping state dot with ripple animation -->
-              <div class="absolute bottom-1 right-1 w-2.5 h-2.5 flex items-center justify-center pointer-events-none">
+              <v-icon v-else size="20" :color="item.server.partner ? '#fbbf24' : (item.server.custom ? '#c084fc' : '#38bdf8')">dns</v-icon>
+              <!-- Status dot with ping ripple -->
+              <div class="absolute bottom-0.5 right-0.5 w-2 h-2 flex items-center justify-center pointer-events-none">
                 <div
-                  v-if="getServerStatus(server).online"
+                  v-if="getServerStatus(item.server).online"
                   class="ping-ripple bg-emerald-400/40"
                 />
                 <div
-                  v-else-if="getServerStatus(server).pinging"
+                  v-else-if="getServerStatus(item.server).pinging"
                   class="ping-ripple bg-cyan-400/40"
                 />
                 <div
-                  class="w-2.5 h-2.5 rounded-full ring-2 ring-slate-900"
-                  :class="[
-                    getServerStatus(server).pinging ? 'bg-cyan-400 animate-pulse' :
-                    getServerStatus(server).online ? 'bg-emerald-400' : 'bg-gray-500'
-                  ]"
+                  class="w-2 h-2 rounded-full ring-1 ring-slate-900"
+                  :class="getServerStatus(item.server).online ? 'bg-emerald-400' : 'bg-gray-500'"
                 />
               </div>
             </div>
 
-            <!-- Server Info & Title -->
-            <div class="flex-1 min-w-0">
-              <div class="flex items-center gap-1.5 flex-wrap">
+            <div class="flex flex-col min-w-0">
+              <div class="flex items-center gap-1.5">
                 <span
-                  class="font-bold text-base text-slate-900 dark:text-white truncate group-hover:text-sky-600 dark:group-hover:text-cyan-300 transition-colors cursor-pointer"
-                  @click="openServerDetails(server)"
+                  class="font-bold text-sm text-slate-900 dark:text-white truncate group-hover:text-sky-600 dark:group-hover:text-cyan-300 transition-colors cursor-pointer"
+                  @click="openServerDetails(item.server)"
                 >
-                  {{ server.name }}
+                  {{ item.server.name }}
                 </span>
-                <v-icon v-if="server.featured" size="16" color="#f59e0b" v-shared-tooltip="'Featured Server'">star</v-icon>
-                <v-chip v-if="server.custom" size="x-small" color="purple" variant="flat" class="text-[10px] font-bold">
+                <v-chip
+                  v-if="item.server.partner"
+                  data-testid="server-partner-badge"
+                  size="x-small"
+                  color="amber"
+                  variant="flat"
+                  class="partner-badge-chip text-[9px] px-1.5 h-3.5 font-extrabold"
+                  v-shared-tooltip="t('servers.partnerTooltip', 'Official Frost Launcher Partner Server')"
+                >
+                  <v-icon start size="10">workspace_premium</v-icon>
+                  <span v-if="item.animationIndex === 0" class="mr-0.5">#1</span>
+                  <span>{{ t('servers.partnerBadge', 'Partners') }}</span>
+                </v-chip>
+                <v-chip v-if="item.server.custom" size="x-small" color="purple" variant="flat" class="text-[9px] px-1 h-3.5">
                   My Server
                 </v-chip>
                 <v-chip
-                  v-if="server.isIndian || server.region === 'India'"
+                  v-if="item.server.isIndian || item.server.region === 'India'"
                   size="x-small"
                   color="orange"
                   variant="flat"
-                  class="text-[10px] font-bold px-1.5 flex items-center gap-1 shadow-sm"
-                  v-shared-tooltip="'Hosted in India (Ultra-low ping)'"
+                  class="text-[9px] px-1 h-3.5 font-bold"
                 >
-                  <span>🇮🇳</span>
-                  <span>India</span>
+                  🇮🇳 India
                 </v-chip>
-                <v-chip
-                  v-else-if="server.region"
-                  size="x-small"
-                  color="blue"
-                  variant="tonal"
-                  class="text-[10px] px-1.5"
-                >
-                  {{ server.region }}
-                </v-chip>
-
-                <!-- Cracked vs Premium Badge -->
+                <v-icon v-else-if="item.server.featured" size="14" color="#f59e0b">star</v-icon>
                 <v-chip
                   size="x-small"
-                  :color="server.accountType === 'cracked' ? 'emerald' : 'amber'"
+                  :color="item.server.accountType === 'cracked' ? 'emerald' : 'amber'"
                   variant="tonal"
-                  class="text-[10px] font-bold px-1.5 flex items-center gap-1 border"
-                  :class="server.accountType === 'cracked' ? 'border-emerald-500/40 text-emerald-700 dark:text-emerald-300' : 'border-amber-500/40 text-amber-700 dark:text-amber-300'"
-                  v-shared-tooltip="server.accountType === 'cracked'
-                    ? t('servers.crackedTooltip', 'Cracked & Premium: Free / Offline accounts and Official accounts can both play!')
-                    : t('servers.premiumTooltip', 'Premium Only: Requires official paid Minecraft account')
-                  "
+                  class="text-[9px] px-1.5 h-3.5 font-bold"
                 >
-                  <v-icon start size="11">{{ server.accountType === 'cracked' ? 'lock_open' : 'verified' }}</v-icon>
-                  <span>{{ server.accountType === 'cracked' ? t('servers.crackedBadge', 'Cracked & Premium') : t('servers.premiumBadge', 'Premium Only') }}</span>
+                  <v-icon start size="10">{{ item.server.accountType === 'cracked' ? 'lock_open' : 'verified' }}</v-icon>
+                  {{ item.server.accountType === 'cracked' ? 'Cracked' : 'Premium' }}
                 </v-chip>
               </div>
-
-              <!-- Host Address with Copy -->
-              <div class="flex items-center gap-2 mt-0.5">
-                <span class="text-xs font-mono text-sky-700 dark:text-cyan-200/80 bg-sky-500/10 dark:bg-cyan-950/50 px-2 py-0.5 rounded border border-sky-500/25 dark:border-cyan-800/30 truncate">
-                  {{ formatServerAddress(server) }}
-                </span>
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-mono text-sky-700/85 dark:text-cyan-200/80 truncate">{{ formatServerAddress(item.server) }}</span>
                 <button
                   type="button"
                   data-testid="server-copy-ip"
-                  class="text-slate-500 dark:text-gray-400 hover:text-sky-600 dark:hover:text-cyan-400 transition-colors cursor-pointer flex items-center justify-center w-5 h-5 rounded hover:bg-slate-200/70 dark:hover:bg-white/5"
-                  :class="{ 'text-emerald-600 dark:text-emerald-400 font-bold pop-active': copiedServerId === server.id }"
-                  v-shared-tooltip="copiedServerId === server.id ? 'Copied to Clipboard!' : t('servers.copyIp')"
-                  @click="copyAddress(server)"
+                  class="text-slate-500 dark:text-gray-400 hover:text-sky-600 dark:hover:text-cyan-400 transition-colors flex items-center justify-center w-4 h-4"
+                  :class="{ 'text-emerald-500 dark:text-emerald-400 font-bold pop-active': copiedServerId === item.server.id }"
+                  v-shared-tooltip="copiedServerId === item.server.id ? 'Copied!' : t('servers.copyIp')"
+                  @click="copyAddress(item.server)"
                 >
-                  <v-icon v-if="copiedServerId === server.id" size="14" color="emerald">done</v-icon>
-                  <v-icon v-else size="14">content_copy</v-icon>
+                  <v-icon v-if="copiedServerId === item.server.id" size="12" color="emerald">done</v-icon>
+                  <v-icon v-else size="12">content_copy</v-icon>
                 </button>
               </div>
-            </div>
-
-            <!-- Star Favorite & Signal Indicator -->
-            <div class="flex flex-col items-end flex-shrink-0 gap-1">
-              <div class="flex items-center gap-1.5">
-                <!-- Favorite Toggle -->
-                <button
-                  type="button"
-                  class="text-slate-400 dark:text-gray-400 hover:text-amber-500 dark:hover:text-amber-400 transition-colors cursor-pointer"
-                  :class="{ 'text-amber-500 dark:text-amber-400': isFavorite(server.id) }"
-                  v-shared-tooltip="isFavorite(server.id) ? t('servers.unstarred', 'Remove from favorites') : t('servers.starred', 'Add to favorites')"
-                  @click.stop="toggleServerFavorite(server)"
-                >
-                  <v-icon size="18">{{ isFavorite(server.id) ? 'star' : 'star_outline' }}</v-icon>
-                </button>
-
-                <!-- 5-bar connection indicator -->
-                <div
-                  class="flex items-end gap-0.5 h-3.5 cursor-pointer"
-                  v-shared-tooltip="getServerStatus(server).ping >= 0 ? `${getServerStatus(server).ping} ms` : 'Offline / Pinging'"
-                  @click="pingSingleServer(server, true)"
-                >
-                  <span
-                    v-for="bar in 5"
-                    :key="bar"
-                    class="w-[3px] rounded-xs transition-all"
-                    :class="bar <= getSignalLevel(getServerStatus(server).ping)
-                      ? (getServerStatus(server).ping < 100 ? 'bg-emerald-500 dark:bg-emerald-400' : getServerStatus(server).ping < 250 ? 'bg-amber-500 dark:bg-amber-400' : 'bg-rose-500 dark:bg-rose-400')
-                      : 'bg-slate-300 dark:bg-white/15'"
-                    :style="{ height: `${bar * 2 + 2}px` }"
-                  />
-                </div>
-              </div>
-
-              <!-- Latency in ms -->
-              <span
-                class="text-xs font-semibold"
-                :class="getServerStatus(server).online
-                  ? (getServerStatus(server).ping < 100 ? 'text-emerald-600 dark:text-emerald-400' : getServerStatus(server).ping < 250 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400')
-                  : 'text-slate-400 dark:text-gray-500'"
+              <div
+                v-if="item.server.partner"
+                class="flex items-center gap-1 mt-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-200/90 truncate"
+                v-shared-tooltip="getPartnerBenefits(item.server)"
               >
-                <template v-if="getServerStatus(server).pinging">
-                  <v-progress-circular indeterminate size="10" width="1.5" color="cyan" />
-                </template>
-                <template v-else-if="getServerStatus(server).online">
-                  {{ getServerStatus(server).ping }} ms
-                </template>
-                <template v-else>
-                  Offline
-                </template>
-              </span>
+                <v-icon size="12" class="text-sky-600 dark:text-cyan-300 flex-shrink-0">auto_awesome</v-icon>
+                <span class="truncate">{{ t('servers.partnerBenefitsTitle', 'Partner Benefits') }}: {{ getPartnerBenefits(item.server) }}</span>
+              </div>
             </div>
           </div>
 
-          <!-- Players & Version Bar with Capacity Gauge -->
-          <div class="mt-3 px-3 py-2 rounded-xl bg-slate-100/90 dark:bg-black/40 border border-slate-200/80 dark:border-white/8 flex flex-col gap-1.5 shadow-inner">
-            <div class="flex items-center justify-between text-xs">
-              <div class="flex items-center gap-1.5 text-slate-600 dark:text-gray-300">
-                <v-icon size="14" :color="isDark ? '#38bdf8' : '#0284c7'">group</v-icon>
-                <span v-if="getServerStatus(server).players.online >= 0" class="font-medium">
-                  <span class="text-slate-900 dark:text-white font-bold text-sm">{{ formatNumber(getServerStatus(server).players.online) }}</span>
-                  <span class="text-slate-500 dark:text-gray-400"> / {{ formatNumber(getServerStatus(server).players.max) }}</span>
-                </span>
-                <span v-else class="text-slate-400 dark:text-gray-500 font-medium">
-                  Players: --
-                </span>
-              </div>
-
-              <div class="flex items-center gap-1 text-slate-500 dark:text-gray-400">
-                <v-icon size="12">tag</v-icon>
-                <span class="truncate max-w-[130px] font-mono text-[11px]">{{ server.version || getServerStatus(server).versionName || '1.8 - 1.21' }}</span>
-              </div>
+          <!-- Middle: Players & Version -->
+          <div class="hidden md:flex items-center gap-6 flex-shrink-0 text-xs text-slate-600 dark:text-gray-300">
+            <div class="flex items-center gap-1.5 min-w-[110px]">
+              <v-icon size="14" :color="isDark ? '#38bdf8' : '#0284c7'">group</v-icon>
+              <span v-if="getServerStatus(item.server).players.online >= 0" class="font-medium text-slate-900 dark:text-white">
+                {{ formatNumber(getServerStatus(item.server).players.online) }}
+                <span class="text-slate-500 dark:text-gray-400">/ {{ formatNumber(getServerStatus(item.server).players.max) }}</span>
+              </span>
+              <span v-else class="text-slate-400 dark:text-gray-500">--</span>
             </div>
 
-            <!-- Mini capacity progress bar -->
-            <div
-              v-if="getServerStatus(server).players.online >= 0 && getServerStatus(server).players.max > 0"
-              class="w-full bg-slate-300/60 dark:bg-white/10 h-1.5 rounded-full overflow-hidden"
-            >
-              <div
-                class="h-full bg-gradient-to-r from-cyan-400 via-sky-400 to-emerald-400 transition-all duration-500 shadow-sm shadow-cyan-400/50"
-                :style="{ width: `${Math.min(100, Math.round((getServerStatus(server).players.online / getServerStatus(server).players.max) * 100))}%` }"
+            <div class="flex items-center gap-1 text-slate-500 dark:text-gray-400 min-w-[100px]">
+              <v-icon size="12">tag</v-icon>
+              <span class="truncate">{{ item.server.version || getServerStatus(item.server).versionName || '1.8 - 1.21' }}</span>
+            </div>
+          </div>
+
+          <!-- Latency -->
+          <div class="flex items-center gap-2 flex-shrink-0">
+            <div class="flex items-end gap-0.5 h-3">
+              <span
+                v-for="bar in 5"
+                :key="bar"
+                class="w-[2.5px] rounded-xs"
+                :class="bar <= getSignalLevel(getServerStatus(item.server).ping)
+                  ? (getServerStatus(item.server).ping < 100 ? 'bg-emerald-500 dark:bg-emerald-400' : getServerStatus(item.server).ping < 250 ? 'bg-amber-500 dark:bg-amber-400' : 'bg-rose-500 dark:bg-rose-400')
+                  : 'bg-slate-300 dark:bg-white/15'"
+                :style="{ height: `${bar * 2 + 1}px` }"
               />
             </div>
-          </div>
-
-          <!-- MOTD / Description in Recessed Dark Glass Viewport -->
-          <div class="mt-2.5 server-motd-slot min-h-[44px] text-xs text-slate-100 dark:text-gray-200 line-clamp-2 leading-relaxed flex items-center">
-            <TextComponent
-              v-if="getServerStatus(server).description && !isGenericUnknown(getServerStatus(server).description)"
-              :source="getServerStatus(server).description"
-            />
-            <span v-else class="text-slate-200/90 dark:text-gray-300/80">
-              {{ server.description }}
+            <span
+              class="text-xs font-semibold min-w-[50px] text-right"
+              :class="getServerStatus(item.server).online
+                ? (getServerStatus(item.server).ping < 100 ? 'text-emerald-600 dark:text-emerald-400' : getServerStatus(item.server).ping < 250 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400')
+                : 'text-slate-400 dark:text-gray-500'"
+            >
+              {{ getServerStatus(item.server).online ? getServerStatus(item.server).ping + ' ms' : 'Offline' }}
             </span>
           </div>
 
-          <!-- Tags -->
-          <div class="flex items-center gap-1 mt-2.5 flex-wrap">
-            <v-chip
-              v-for="tag in server.tags.slice(0, 4)"
-              :key="tag"
-              size="x-small"
-              variant="tonal"
-              :color="server.custom ? 'purple' : 'cyan'"
-              class="text-[10px] px-2 h-5 font-medium border border-slate-300/60 dark:border-white/8"
-            >
-              #{{ tag }}
-            </v-chip>
-          </div>
-        </div>
-
-        <!-- Card Footer Actions -->
-        <div class="flex items-center justify-between gap-2 mt-4 pt-3 border-t border-slate-200/80 dark:border-white/8">
-          <!-- Left side: Refresh single + Edit/Delete if custom -->
-          <div class="flex items-center gap-1">
-            <v-btn
-              icon
-              size="x-small"
-              variant="text"
-              color="gray"
-              v-shared-tooltip="t('shared.refresh')"
-              :loading="getServerStatus(server).pinging"
-              @click="pingSingleServer(server, true)"
-            >
-              <v-icon size="16">refresh</v-icon>
-            </v-btn>
-
+          <!-- Actions -->
+          <div class="flex items-center gap-1.5 flex-shrink-0">
             <v-btn
               icon
               size="x-small"
               variant="text"
               color="cyan"
               v-shared-tooltip="t('servers.details', 'Server Details')"
-              @click="openServerDetails(server)"
+              @click="openServerDetails(item.server)"
             >
               <v-icon size="16">info</v-icon>
             </v-btn>
 
-            <template v-if="server.custom">
+            <template v-if="item.server.custom">
               <v-btn
                 data-testid="server-edit-button"
                 icon
@@ -659,7 +1093,7 @@
                 variant="text"
                 color="cyan"
                 v-shared-tooltip="t('shared.edit')"
-                @click="openEditDialog(server)"
+                @click="openEditDialog(item.server)"
               >
                 <v-icon size="16">edit</v-icon>
               </v-btn>
@@ -670,302 +1104,59 @@
                 variant="text"
                 color="red"
                 v-shared-tooltip="t('shared.delete')"
-                @click="confirmDelete(server)"
+                @click="confirmDelete(item.server)"
               >
                 <v-icon size="16">delete</v-icon>
               </v-btn>
             </template>
-          </div>
 
-          <!-- Right side: Add to instance + Play -->
-          <div class="flex items-center gap-2">
             <v-btn
               data-testid="server-add-to-instance"
               variant="tonal"
-              size="small"
-              rounded="lg"
+              size="x-small"
+              rounded="md"
               prepend-icon="playlist_add"
-              class="font-semibold text-xs border border-slate-300/70 dark:border-white/10"
               v-shared-tooltip="t('servers.addToInstance')"
-              @click="addServerToActiveInstance(server)"
+              @click="addServerToActiveInstance(item.server)"
             >
               Add
             </v-btn>
 
             <v-btn
               data-testid="server-play-button"
-              :color="server.custom ? 'secondary' : 'primary'"
+              :color="item.server.custom ? 'secondary' : 'primary'"
               variant="flat"
-              size="small"
-              rounded="lg"
+              size="x-small"
+              rounded="md"
               prepend-icon="play_arrow"
-              class="font-bold shadow-md shadow-cyan-500/25 btn-play-frost"
-              @click="launchServerDirectly(server)"
+              class="font-bold shadow-md shadow-cyan-500/20 btn-play-frost"
+              @click="launchServerDirectly(item.server)"
             >
               {{ t('servers.playDirect') }}
             </v-btn>
           </div>
         </div>
-      </div>
-    </div>
-
-    <!-- Servers Compact List View -->
-    <div
-      v-else-if="filteredServers.length > 0 && viewMode === 'list'"
-      class="shrink-0 flex flex-col gap-2 pb-12"
-    >
-      <!-- Dedicated Add Custom Server Row in List View -->
-      <div
-        v-if="activeCategory === 'all' || activeCategory === 'custom'"
-        data-testid="server-add-custom-row"
-        class="add-custom-card-animated flex items-center justify-between p-3.5 rounded-xl border-2 border-dashed border-cyan-500/40 hover:border-cyan-400 transition-all cursor-pointer group backdrop-blur-sm"
-        @click="openAddDialog"
-      >
-        <div class="flex items-center gap-3">
-          <div class="float-icon w-9 h-9 rounded-lg bg-sky-500/15 dark:bg-cyan-500/15 flex items-center justify-center text-sky-600 dark:text-cyan-400">
-            <v-icon size="20">add</v-icon>
-          </div>
-          <div class="flex flex-col">
-            <span class="text-sm font-bold text-slate-900 dark:text-white group-hover:text-sky-600 dark:group-hover:text-cyan-300">
-              {{ t('servers.addCustomServer', 'Add Your Own Server') }}
-            </span>
-            <span class="text-xs text-slate-500 dark:text-gray-400">
-              Add private SMP, Aternos, LAN or friend's IP and play directly
-            </span>
-          </div>
-        </div>
-        <v-btn
-          color="primary"
-          variant="flat"
-          size="small"
-          rounded="lg"
-          class="font-bold btn-play-shine shadow-md shadow-cyan-500/20"
-          prepend-icon="add"
-          @click.stop="openAddDialog"
-        >
-          {{ t('servers.addServer') }}
-        </v-btn>
-      </div>
-
-      <!-- Server Rows -->
-      <div
-        v-for="(server, index) in filteredServers"
-        :key="server.id"
-        data-testid="server-card"
-        class="server-card server-row-interactive animated-card group flex items-center justify-between p-3.5 gap-4"
-        :class="{ 'custom-card': server.custom }"
-        :style="{ animationDelay: `${Math.min(index * 25, 250)}ms` }"
-      >
-        <!-- Left: Favicon, Name, Host -->
-        <div class="flex items-center gap-3 min-w-0 flex-1">
-          <button
-            type="button"
-            class="text-slate-400 dark:text-gray-400 hover:text-amber-500 dark:hover:text-amber-400 transition-colors flex-shrink-0"
-            :class="{ 'text-amber-500 dark:text-amber-400': isFavorite(server.id) }"
-            @click.stop="toggleServerFavorite(server)"
-          >
-            <v-icon size="18">{{ isFavorite(server.id) ? 'star' : 'star_outline' }}</v-icon>
-          </button>
-
-          <div
-            class="relative w-9 h-9 rounded-lg overflow-hidden bg-slate-200/80 dark:bg-black/40 flex-shrink-0 border border-slate-300/70 dark:border-white/10 flex items-center justify-center cursor-pointer"
-            @click="openServerDetails(server)"
-          >
-            <img
-              v-if="getServerStatus(server).favicon"
-              :src="getServerStatus(server).favicon"
-              :alt="server.name"
-              class="w-full h-full object-cover"
-              style="image-rendering: pixelated;"
-            />
-            <v-icon v-else size="20" :color="server.custom ? '#c084fc' : '#38bdf8'">dns</v-icon>
-            <!-- Status dot with ping ripple -->
-            <div class="absolute bottom-0.5 right-0.5 w-2 h-2 flex items-center justify-center pointer-events-none">
-              <div
-                v-if="getServerStatus(server).online"
-                class="ping-ripple bg-emerald-400/40"
-              />
-              <div
-                v-else-if="getServerStatus(server).pinging"
-                class="ping-ripple bg-cyan-400/40"
-              />
-              <div
-                class="w-2 h-2 rounded-full ring-1 ring-slate-900"
-                :class="getServerStatus(server).online ? 'bg-emerald-400' : 'bg-gray-500'"
-              />
-            </div>
-          </div>
-
-          <div class="flex flex-col min-w-0">
-            <div class="flex items-center gap-1.5">
-              <span
-                class="font-bold text-sm text-slate-900 dark:text-white truncate group-hover:text-sky-600 dark:group-hover:text-cyan-300 transition-colors cursor-pointer"
-                @click="openServerDetails(server)"
-              >
-                {{ server.name }}
-              </span>
-              <v-chip v-if="server.custom" size="x-small" color="purple" variant="flat" class="text-[9px] px-1 h-3.5">
-                My Server
-              </v-chip>
-              <v-chip
-                v-if="server.isIndian || server.region === 'India'"
-                size="x-small"
-                color="orange"
-                variant="flat"
-                class="text-[9px] px-1 h-3.5 font-bold"
-              >
-                🇮🇳 India
-              </v-chip>
-              <v-icon v-else-if="server.featured" size="14" color="#f59e0b">star</v-icon>
-              <v-chip
-                size="x-small"
-                :color="server.accountType === 'cracked' ? 'emerald' : 'amber'"
-                variant="tonal"
-                class="text-[9px] px-1.5 h-3.5 font-bold"
-              >
-                <v-icon start size="10">{{ server.accountType === 'cracked' ? 'lock_open' : 'verified' }}</v-icon>
-                {{ server.accountType === 'cracked' ? 'Cracked' : 'Premium' }}
-              </v-chip>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <span class="text-xs font-mono text-sky-700/85 dark:text-cyan-200/80 truncate">{{ formatServerAddress(server) }}</span>
-              <button
-                type="button"
-                data-testid="server-copy-ip"
-                class="text-slate-500 dark:text-gray-400 hover:text-sky-600 dark:hover:text-cyan-400 transition-colors flex items-center justify-center w-4 h-4"
-                :class="{ 'text-emerald-500 dark:text-emerald-400 font-bold pop-active': copiedServerId === server.id }"
-                v-shared-tooltip="copiedServerId === server.id ? 'Copied!' : t('servers.copyIp')"
-                @click="copyAddress(server)"
-              >
-                <v-icon v-if="copiedServerId === server.id" size="12" color="emerald">done</v-icon>
-                <v-icon v-else size="12">content_copy</v-icon>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Middle: Players & Version -->
-        <div class="hidden md:flex items-center gap-6 flex-shrink-0 text-xs text-slate-600 dark:text-gray-300">
-          <div class="flex items-center gap-1.5 min-w-[110px]">
-            <v-icon size="14" :color="isDark ? '#38bdf8' : '#0284c7'">group</v-icon>
-            <span v-if="getServerStatus(server).players.online >= 0" class="font-medium text-slate-900 dark:text-white">
-              {{ formatNumber(getServerStatus(server).players.online) }}
-              <span class="text-slate-500 dark:text-gray-400">/ {{ formatNumber(getServerStatus(server).players.max) }}</span>
-            </span>
-            <span v-else class="text-slate-400 dark:text-gray-500">--</span>
-          </div>
-
-          <div class="flex items-center gap-1 text-slate-500 dark:text-gray-400 min-w-[100px]">
-            <v-icon size="12">tag</v-icon>
-            <span class="truncate">{{ server.version || getServerStatus(server).versionName || '1.8 - 1.21' }}</span>
-          </div>
-        </div>
-
-        <!-- Latency -->
-        <div class="flex items-center gap-2 flex-shrink-0">
-          <div class="flex items-end gap-0.5 h-3">
-            <span
-              v-for="bar in 5"
-              :key="bar"
-              class="w-[2.5px] rounded-xs"
-              :class="bar <= getSignalLevel(getServerStatus(server).ping)
-                ? (getServerStatus(server).ping < 100 ? 'bg-emerald-500 dark:bg-emerald-400' : getServerStatus(server).ping < 250 ? 'bg-amber-500 dark:bg-amber-400' : 'bg-rose-500 dark:bg-rose-400')
-                : 'bg-slate-300 dark:bg-white/15'"
-              :style="{ height: `${bar * 2 + 1}px` }"
-            />
-          </div>
-          <span
-            class="text-xs font-semibold min-w-[50px] text-right"
-            :class="getServerStatus(server).online
-              ? (getServerStatus(server).ping < 100 ? 'text-emerald-600 dark:text-emerald-400' : getServerStatus(server).ping < 250 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400')
-              : 'text-slate-400 dark:text-gray-500'"
-          >
-            {{ getServerStatus(server).online ? getServerStatus(server).ping + ' ms' : 'Offline' }}
-          </span>
-        </div>
-
-        <!-- Actions -->
-        <div class="flex items-center gap-1.5 flex-shrink-0">
-          <v-btn
-            icon
-            size="x-small"
-            variant="text"
-            color="cyan"
-            v-shared-tooltip="t('servers.details', 'Server Details')"
-            @click="openServerDetails(server)"
-          >
-            <v-icon size="16">info</v-icon>
-          </v-btn>
-
-          <template v-if="server.custom">
-            <v-btn
-              data-testid="server-edit-button"
-              icon
-              size="x-small"
-              variant="text"
-              color="cyan"
-              v-shared-tooltip="t('shared.edit')"
-              @click="openEditDialog(server)"
-            >
-              <v-icon size="16">edit</v-icon>
-            </v-btn>
-            <v-btn
-              data-testid="server-delete-button"
-              icon
-              size="x-small"
-              variant="text"
-              color="red"
-              v-shared-tooltip="t('shared.delete')"
-              @click="confirmDelete(server)"
-            >
-              <v-icon size="16">delete</v-icon>
-            </v-btn>
-          </template>
-
-          <v-btn
-            data-testid="server-add-to-instance"
-            variant="tonal"
-            size="x-small"
-            rounded="md"
-            prepend-icon="playlist_add"
-            v-shared-tooltip="t('servers.addToInstance')"
-            @click="addServerToActiveInstance(server)"
-          >
-            Add
-          </v-btn>
-
-          <v-btn
-            data-testid="server-play-button"
-            :color="server.custom ? 'secondary' : 'primary'"
-            variant="flat"
-            size="x-small"
-            rounded="md"
-            prepend-icon="play_arrow"
-            class="font-bold shadow-md shadow-cyan-500/20 btn-play-frost"
-            @click="launchServerDirectly(server)"
-          >
-            {{ t('servers.playDirect') }}
-          </v-btn>
-        </div>
-      </div>
+      </template>
     </div>
 
     <!-- Empty State -->
     <div v-else class="flex flex-col items-center justify-center py-16 text-center">
       <div class="w-16 h-16 rounded-2xl bg-sky-500/15 dark:bg-cyan-500/15 flex items-center justify-center text-sky-600 dark:text-cyan-400 mb-4">
         <v-icon size="36">
-          {{ activeCategory === 'favorites' ? 'star_border' : (activeCategory === 'custom' ? 'bookmark_border' : 'search_off') }}
+          {{ activeCategory === 'favorites' ? 'star_border' : (activeCategory === 'custom' ? 'bookmark_border' : (activeCategory === 'partners' ? 'workspace_premium' : 'search_off')) }}
         </v-icon>
       </div>
       <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1">
-        {{ activeCategory === 'favorites' ? 'No favorite servers yet' : (activeCategory === 'custom' ? 'No custom servers added yet' : t('servers.noServersFound')) }}
+        {{ activeCategory === 'favorites' ? 'No favorite servers yet' : (activeCategory === 'custom' ? 'No custom servers added yet' : (activeCategory === 'partners' ? t('servers.noPartnerServersFound', 'No partner servers match your filters') : t('servers.noServersFound'))) }}
       </h3>
       <p class="text-xs text-slate-500 dark:text-gray-300 max-w-sm mb-4">
         {{ activeCategory === 'favorites'
           ? 'Star any server on the list to bookmark it here for quick access!'
           : (activeCategory === 'custom'
             ? 'Add your private SMP, Aternos server, local LAN, or friend\'s server to play directly anytime!'
-            : 'Try searching for another server name, gamemode, or add your own server!') }}
+            : (activeCategory === 'partners'
+              ? 'Try clearing your search or account filters to view official Frost Launcher partner servers.'
+              : 'Try searching for another server name, gamemode, or add your own server!')) }}
       </p>
       <div class="flex items-center gap-2">
         <v-btn
@@ -1017,6 +1208,16 @@
                   {{ selectedDetailServer.name }}
                 </h2>
                 <v-icon v-if="selectedDetailServer.featured" size="18" color="#f59e0b">star</v-icon>
+                <v-chip
+                  v-if="selectedDetailServer.partner"
+                  size="x-small"
+                  color="amber"
+                  variant="flat"
+                  class="partner-badge-chip font-extrabold"
+                >
+                  <v-icon start size="11">workspace_premium</v-icon>
+                  {{ t('servers.partnerBadge', 'Partners') }}
+                </v-chip>
                 <v-chip v-if="selectedDetailServer.custom" size="x-small" color="purple" variant="flat">
                   My Server
                 </v-chip>
@@ -1126,6 +1327,47 @@
             </div>
           </div>
 
+          <!-- Partner Server Notice & Benefits -->
+          <div
+            v-if="selectedDetailServer.partner"
+            class="space-y-2.5"
+          >
+            <div class="p-3 rounded-xl border border-amber-500/35 bg-amber-500/12 dark:bg-amber-950/35 flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-lg bg-amber-500/20 text-amber-600 dark:text-amber-300 flex items-center justify-center flex-shrink-0">
+                <v-icon size="20">workspace_premium</v-icon>
+              </div>
+              <div class="flex flex-col min-w-0">
+                <span class="text-xs font-bold text-slate-900 dark:text-white">
+                  {{ t('servers.partnerTooltip', 'Official Frost Launcher Partner Server') }}
+                </span>
+                <span class="text-[11px] text-slate-600 dark:text-amber-100/80">
+                  {{ t('servers.partnerServersDesc', 'Official servers partnered with Frost Launcher — verified communities and featured multiplayer realms.') }}
+                </span>
+              </div>
+            </div>
+
+            <div
+              data-testid="server-detail-partner-benefits"
+              class="partner-benefits-box p-3 rounded-xl border border-amber-500/45 dark:border-amber-400/40 relative overflow-hidden"
+            >
+              <div class="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
+                <div class="flex items-center gap-1.5">
+                  <v-icon size="16" class="partner-benefit-icon text-amber-600 dark:text-amber-300">auto_awesome</v-icon>
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-200">
+                    {{ t('servers.partnerBenefitsTitle', 'Partner Benefits') }}
+                  </span>
+                </div>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-500/15 dark:bg-cyan-400/15 text-sky-700 dark:text-cyan-300 border border-sky-500/30 dark:border-cyan-400/30">
+                  <v-icon size="11">ac_unit</v-icon>
+                  {{ t('servers.partnerPerksTag', 'Free Frost Title + Visible Effect') }}
+                </span>
+              </div>
+              <p class="text-xs leading-relaxed font-medium text-slate-700 dark:text-amber-50/95 m-0">
+                {{ getPartnerBenefits(selectedDetailServer) }}
+              </p>
+            </div>
+          </div>
+
           <!-- Account Compatibility & Region Card -->
           <div
             class="p-3 rounded-xl border flex items-center justify-between gap-3"
@@ -1172,6 +1414,12 @@
                 {{ selectedDetailServer.description }}
               </span>
             </div>
+            <p
+              v-if="getServerStatus(selectedDetailServer).description && !isGenericUnknown(getServerStatus(selectedDetailServer).description) && selectedDetailServer.description"
+              class="text-[11px] text-gray-300/85 mt-2 pt-2 border-t border-white/10 leading-relaxed mb-0"
+            >
+              {{ selectedDetailServer.description }}
+            </p>
           </div>
 
           <!-- Player Sample (if provided in status) -->
@@ -1629,7 +1877,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, inject, onMounted } from 'vue'
+import { ref, computed, inject, onMounted, watch } from 'vue'
 import TextComponent from '@/components/TextComponent'
 import { usePublicServers, PublicServer } from '@/composables/publicServers'
 import { kInstance } from '@/composables/instance'
@@ -1641,6 +1889,7 @@ import { useInstanceServerInfo } from '@/composables/instanceServerInfo'
 import { kTheme } from '@/composables/theme'
 import { useNotifier } from '@/composables/notifier'
 import { vSharedTooltip } from '@/directives/sharedTooltip'
+import { vGlassGlow } from '@/directives/glassGlow'
 import { injection } from '@/util/inject'
 import { useLocalStorage } from '@vueuse/core'
 
@@ -1680,12 +1929,38 @@ const {
 } = usePublicServers()
 
 // Search, Category, Sorting, Account Filter & View
+const route = useRoute()
+const router = useRouter()
 const searchQuery = ref('')
-const activeCategory = ref('all')
+const activeCategory = ref(route.query.tab === 'partners' ? 'partners' : 'all')
 const accountFilter = ref<'all' | 'cracked' | 'premium'>('all')
 const onlineOnly = ref(false)
 const sortBy = ref<'featured' | 'players' | 'ping' | 'name'>('featured')
 const viewMode = useLocalStorage<'grid' | 'list'>('frost_servers_view_mode', 'grid')
+
+watch(() => route.query.tab, (tab) => {
+  if (tab === 'partners') {
+    activeCategory.value = 'partners'
+  } else if (!tab && activeCategory.value === 'partners') {
+    activeCategory.value = 'all'
+  }
+})
+
+function selectServerPage(categoryId: string) {
+  activeCategory.value = categoryId
+  if (categoryId === 'partners') {
+    if (route.query.tab !== 'partners') {
+      router.replace({ path: route.path, query: { ...route.query, tab: 'partners' } })
+    }
+  } else if (route.query.tab === 'partners') {
+    const { tab: _tab, ...rest } = route.query
+    router.replace({ path: route.path, query: rest })
+  }
+}
+
+const partnerServersCount = computed(() => {
+  return allServers.value.filter(s => s.partner).length
+})
 
 const indianServersCount = computed(() => {
   return allServers.value.filter(s => s.isIndian || s.region === 'India' || s.tags.includes('India')).length
@@ -1697,6 +1972,7 @@ const crackedServersCount = computed(() => {
 
 const categories = computed(() => [
   { id: 'all', label: t('servers.allServers', 'All Servers'), icon: 'view_quilt' },
+  { id: 'partners', label: t('servers.partnerServers', 'Partner Servers'), icon: 'workspace_premium' },
   { id: 'india', label: t('servers.indianServers', 'Indian Servers'), flag: '🇮🇳' },
   { id: 'custom', label: t('servers.myServers', 'My Servers'), icon: 'bookmark' },
   { id: 'favorites', label: t('servers.favorites', 'Favorites'), icon: 'star' },
@@ -1726,7 +2002,9 @@ const filteredServers = computed(() => {
   let list = allServers.value
 
   // Category filter
-  if (activeCategory.value === 'favorites') {
+  if (activeCategory.value === 'partners') {
+    list = list.filter(s => s.partner)
+  } else if (activeCategory.value === 'favorites') {
     list = list.filter(s => isFavorite(s.id))
   } else if (activeCategory.value === 'featured') {
     list = list.filter(s => s.featured)
@@ -1759,6 +2037,7 @@ const filteredServers = computed(() => {
         s.host.toLowerCase().includes(q) ||
         (s.region && s.region.toLowerCase().includes(q)) ||
         s.description.toLowerCase().includes(q) ||
+        (s.partnerBenefits && s.partnerBenefits.toLowerCase().includes(q)) ||
         s.tags.some(t => t.toLowerCase().includes(q))
       )
     })
@@ -1785,8 +2064,12 @@ const filteredServers = computed(() => {
   } else if (sortBy.value === 'name') {
     sorted.sort((a, b) => a.name.localeCompare(b.name))
   } else {
-    // Custom servers first if on Custom tab or default, then favorites, then featured
+    // Partner servers always 1st place, then custom servers, then favorites, then featured
     sorted.sort((a, b) => {
+      const partA = a.partner ? 1 : 0
+      const partB = b.partner ? 1 : 0
+      if (partA !== partB) return partB - partA
+
       if (activeCategory.value === 'custom') return 0
       const custA = a.custom ? 1 : 0
       const custB = b.custom ? 1 : 0
@@ -1804,6 +2087,46 @@ const filteredServers = computed(() => {
 
   return sorted
 })
+
+type ServerListItem =
+  | { kind: 'server'; key: string; server: PublicServer; animationIndex: number }
+  | { kind: 'add-custom'; key: 'add-custom' }
+
+const displayServers = computed<ServerListItem[]>(() => {
+  const showAddCard = activeCategory.value === 'all' || activeCategory.value === 'custom'
+  const items: ServerListItem[] = []
+  let addCardInserted = !showAddCard
+
+  if (showAddCard && activeCategory.value === 'custom') {
+    items.push({ kind: 'add-custom', key: 'add-custom' })
+    addCardInserted = true
+  }
+
+  let idx = 0
+  for (const server of filteredServers.value) {
+    if (!addCardInserted && !server.partner) {
+      items.push({ kind: 'add-custom', key: 'add-custom' })
+      addCardInserted = true
+    }
+    items.push({ kind: 'server', key: server.id, server, animationIndex: idx++ })
+  }
+
+  if (!addCardInserted) {
+    items.push({ kind: 'add-custom', key: 'add-custom' })
+  }
+
+  return items
+})
+
+function getPartnerBenefits(server: PublicServer): string {
+  const fallback =
+    server.partnerBenefits ||
+    'Join via Frost Launcher to get a FREE Frost Title and an exclusive visual effect visible to everyone — making you stand out from other players!'
+  if (server.id === 'darksmp') {
+    return t('servers.partnerBenefitsDesc', fallback)
+  }
+  return server.partnerBenefits || t('servers.partnerBenefitsDesc', fallback)
+}
 
 // Metrics
 const totalOnlinePlayers = computed(() => {
@@ -1852,7 +2175,7 @@ function toggleServerFavorite(server: PublicServer) {
 
 function resetFilters() {
   searchQuery.value = ''
-  activeCategory.value = 'all'
+  selectServerPage('all')
   accountFilter.value = 'all'
   onlineOnly.value = false
   sortBy.value = 'featured'
@@ -2346,6 +2669,20 @@ onMounted(() => {
   color: white !important;
 }
 
+.frost-category-chip.active-partner-chip {
+  background: linear-gradient(135deg, #d97706 0%, #f59e0b 100%) !important;
+  border-color: rgba(255, 255, 255, 0.35) !important;
+  box-shadow: 0 4px 16px rgba(245, 158, 11, 0.4) !important;
+  color: #0f172a !important;
+}
+
+.partner-badge-chip {
+  background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%) !important;
+  color: #0f172a !important;
+  border: 1px solid rgba(217, 119, 6, 0.5) !important;
+  letter-spacing: 0.2px;
+}
+
 /* Sleek Gaming Server Card */
 .server-card-interactive {
   background: rgba(255, 255, 255, 0.84) !important;
@@ -2418,6 +2755,189 @@ onMounted(() => {
 .server-card-interactive.custom-card:hover {
   border-color: rgba(147, 51, 234, 0.70) !important;
   box-shadow: 0 18px 40px -8px rgba(147, 51, 234, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.98) !important;
+}
+
+/* Partner Server Variant */
+.server-card-interactive > :not(.glass-spotlight-fx):not(.partner-fx-layer),
+.server-row-interactive > :not(.partner-fx-layer) {
+  position: relative;
+  z-index: 2;
+}
+
+.server-card-interactive.partner-card {
+  border-color: rgba(245, 158, 11, 0.58) !important;
+  background: linear-gradient(155deg, rgba(255, 251, 235, 0.94) 0%, rgba(240, 249, 255, 0.90) 55%, rgba(255, 255, 255, 0.88) 100%) !important;
+  box-shadow: 0 14px 34px -8px rgba(217, 119, 6, 0.22), 0 0 22px rgba(56, 189, 248, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.98) !important;
+}
+
+.server-card-interactive.partner-card::before {
+  height: 2px;
+  opacity: 0.95;
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.9) 0%, rgba(251, 191, 36, 0.95) 50%, rgba(56, 189, 248, 0.9) 100%);
+}
+
+.server-card-interactive.partner-card:hover {
+  border-color: rgba(217, 119, 6, 0.88) !important;
+  box-shadow: 0 20px 44px -8px rgba(245, 158, 11, 0.30), 0 0 28px rgba(56, 189, 248, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.98) !important;
+}
+
+/* Partner Special Visual Effects Layer */
+.partner-fx-layer {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.partner-fx-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: linear-gradient(125deg, rgba(251, 191, 36, 0.95) 0%, rgba(56, 189, 248, 0.9) 35%, rgba(254, 243, 199, 0.95) 55%, rgba(56, 189, 248, 0.85) 78%, rgba(245, 158, 11, 0.95) 100%);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0.72;
+  animation: partnerRingPulse 3.8s ease-in-out infinite;
+  will-change: opacity;
+}
+
+.partner-fx-aurora {
+  position: absolute;
+  inset: -25%;
+  background:
+    radial-gradient(circle at 15% 15%, rgba(251, 191, 36, 0.22) 0%, transparent 45%),
+    radial-gradient(circle at 88% 85%, rgba(56, 189, 248, 0.20) 0%, transparent 48%),
+    radial-gradient(circle at 80% 18%, rgba(245, 158, 11, 0.14) 0%, transparent 40%);
+  animation: partnerAuroraPulse 5s ease-in-out infinite;
+  will-change: opacity, transform;
+}
+
+.partner-fx-sweep {
+  position: absolute;
+  top: -65%;
+  left: 0;
+  width: 42%;
+  height: 230%;
+  background: linear-gradient(
+    70deg,
+    transparent 0%,
+    rgba(251, 191, 36, 0.08) 38%,
+    rgba(255, 255, 255, 0.28) 50%,
+    rgba(56, 189, 248, 0.12) 62%,
+    transparent 100%
+  );
+  transform: translate3d(-180%, 0, 0) rotate(24deg);
+  animation: partnerPrismSweep 6.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.partner-fx-sparkle {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  clip-path: polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
+  background: radial-gradient(circle, #fffbeb 0%, #fbbf24 55%, rgba(251, 191, 36, 0) 100%);
+  filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.9));
+  opacity: 0;
+  animation: partnerSparkleFloat 4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.partner-fx-sparkle--1 { top: 10%; right: 14%; animation-delay: 0s; }
+.partner-fx-sparkle--2 { top: 24%; right: 6%; width: 9px; height: 9px; background: radial-gradient(circle, #e0f2fe 0%, #38bdf8 60%, rgba(56, 189, 248, 0) 100%); filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.95)); animation-delay: 0.9s; animation-duration: 3.6s; }
+.partner-fx-sparkle--3 { bottom: 24%; left: 6%; width: 10px; height: 10px; background: radial-gradient(circle, #e0f2fe 0%, #38bdf8 60%, rgba(56, 189, 248, 0) 100%); filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.95)); animation-delay: 1.7s; animation-duration: 4.5s; }
+.partner-fx-sparkle--4 { bottom: 14%; right: 18%; width: 12px; height: 12px; animation-delay: 2.3s; animation-duration: 4.2s; }
+.partner-fx-sparkle--5 { top: 48%; left: 9%; width: 8px; height: 8px; animation-delay: 3.1s; animation-duration: 3.8s; }
+.partner-fx-sparkle--6 { top: 7%; left: 46%; width: 9px; height: 9px; background: radial-gradient(circle, #e0f2fe 0%, #38bdf8 60%, rgba(56, 189, 248, 0) 100%); filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.95)); animation-delay: 1.3s; animation-duration: 4.8s; }
+
+.partner-favicon-frame {
+  border-color: rgba(245, 158, 11, 0.72) !important;
+  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.22), 0 0 16px rgba(56, 189, 248, 0.28) !important;
+}
+
+.partner-rank-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 4px;
+  border-radius: 9999px;
+  background: rgba(15, 23, 42, 0.16);
+  font-weight: 900;
+  letter-spacing: 0.2px;
+}
+
+.partner-benefits-box {
+  background: linear-gradient(135deg, rgba(254, 243, 199, 0.75) 0%, rgba(224, 242, 254, 0.72) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 4px 12px -4px rgba(245, 158, 11, 0.22);
+}
+
+.partner-benefit-icon {
+  animation: partnerIconPulse 2.8s ease-in-out infinite;
+}
+
+@keyframes partnerRingPulse {
+  0%, 100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+@keyframes partnerAuroraPulse {
+  0%, 100% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes partnerPrismSweep {
+  0%, 62% {
+    opacity: 0;
+    transform: translate3d(-180%, 0, 0) rotate(24deg);
+  }
+  72% {
+    opacity: 0.85;
+  }
+  92% {
+    opacity: 0.35;
+    transform: translate3d(340%, 0, 0) rotate(24deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(360%, 0, 0) rotate(24deg);
+  }
+}
+
+@keyframes partnerSparkleFloat {
+  0%, 100% {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0) scale(0.45) rotate(0deg);
+  }
+  35% {
+    opacity: 0.92;
+    transform: translate3d(0, -2px, 0) scale(1.08) rotate(22deg);
+  }
+  65% {
+    opacity: 0.68;
+    transform: translate3d(2px, -6px, 0) scale(0.85) rotate(45deg);
+  }
+}
+
+@keyframes partnerIconPulse {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.16) rotate(10deg);
+  }
 }
 
 /* High-tech Favicon Container */
@@ -2516,6 +3036,17 @@ onMounted(() => {
   border-color: rgba(2, 132, 199, 0.75) !important;
   box-shadow: 0 8px 20px rgba(14, 165, 233, 0.18) !important;
   background: rgba(255, 255, 255, 0.94) !important;
+}
+
+.server-row-interactive.partner-card {
+  border-color: rgba(245, 158, 11, 0.56) !important;
+  background: linear-gradient(90deg, rgba(255, 251, 235, 0.94) 0%, rgba(240, 249, 255, 0.90) 100%) !important;
+  box-shadow: 0 6px 18px rgba(217, 119, 6, 0.16), 0 0 14px rgba(56, 189, 248, 0.14) !important;
+}
+
+.server-row-interactive.partner-card:hover {
+  border-color: rgba(217, 119, 6, 0.88) !important;
+  box-shadow: 0 10px 26px rgba(245, 158, 11, 0.24), 0 0 20px rgba(56, 189, 248, 0.20) !important;
 }
 
 @keyframes cardEntrance {
@@ -2636,6 +3167,29 @@ onMounted(() => {
   box-shadow: 0 20px 48px -6px rgba(0, 0, 0, 0.65), 0 0 36px rgba(168, 85, 247, 0.60), 0 0 64px rgba(168, 85, 247, 0.25), inset 0 1px 2px rgba(255, 255, 255, 0.4), inset 0 0 20px rgba(168, 85, 247, 0.16) !important;
 }
 
+.dark .servers-page .server-card-interactive.partner-card {
+  border-color: rgba(251, 191, 36, 0.56) !important;
+  background: linear-gradient(155deg, rgba(46, 30, 10, 0.82) 0%, rgba(12, 26, 46, 0.84) 55%, rgba(10, 20, 36, 0.82) 100%) !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.50), 0 0 24px rgba(245, 158, 11, 0.24), 0 0 18px rgba(56, 189, 248, 0.16), inset 0 1px 1px rgba(255, 243, 199, 0.28) !important;
+}
+
+.dark .servers-page .server-card-interactive.partner-card:hover {
+  border-color: rgba(251, 191, 36, 0.95) !important;
+  box-shadow: 0 22px 52px -6px rgba(0, 0, 0, 0.70), 0 0 40px rgba(245, 158, 11, 0.55), 0 0 64px rgba(56, 189, 248, 0.26), inset 0 1px 2px rgba(255, 255, 255, 0.42), inset 0 0 22px rgba(245, 158, 11, 0.18) !important;
+}
+
+.dark .servers-page .server-row-interactive.partner-card {
+  border-color: rgba(251, 191, 36, 0.52) !important;
+  background: linear-gradient(90deg, rgba(46, 30, 10, 0.78) 0%, rgba(12, 28, 48, 0.80) 100%) !important;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.42), 0 0 18px rgba(245, 158, 11, 0.18) !important;
+}
+
+.dark .servers-page .partner-benefits-box,
+.dark .partner-benefits-box {
+  background: linear-gradient(135deg, rgba(120, 53, 15, 0.36) 0%, rgba(12, 74, 110, 0.34) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 243, 199, 0.16), 0 6px 16px -4px rgba(0, 0, 0, 0.38);
+}
+
 .dark .servers-page .server-favicon-box {
   background: rgba(0, 0, 0, 0.45);
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -2670,5 +3224,59 @@ onMounted(() => {
   border-color: rgba(56, 189, 248, 0.90) !important;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 32px rgba(56, 189, 248, 0.50), 0 0 60px rgba(56, 189, 248, 0.22), inset 0 0 16px rgba(56, 189, 248, 0.20) !important;
   background: rgba(15, 25, 45, 0.85) !important;
+}
+html[data-render-paused='true'] .servers-page .aurora-header,
+html[data-render-paused='true'] .servers-page .float-icon,
+html[data-render-paused='true'] .servers-page .ping-ripple,
+html[data-render-paused='true'] .servers-page .animate-ping,
+html[data-render-paused='true'] .servers-page .animate-pulse,
+html[data-render-paused='true'] .servers-page .partner-fx-ring,
+html[data-render-paused='true'] .servers-page .partner-fx-aurora,
+html[data-render-paused='true'] .servers-page .partner-fx-sweep,
+html[data-render-paused='true'] .servers-page .partner-fx-sparkle,
+html[data-render-paused='true'] .servers-page .partner-benefit-icon {
+  animation-play-state: paused !important;
+}
+
+html[data-motion-tier='lite'] .servers-page .animated-card {
+  animation: none !important;
+}
+
+html[data-motion-tier='lite'] .servers-page .server-card-interactive,
+html[data-motion-tier='lite'] .servers-page .aurora-header {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-motion-tier='lite'] .servers-page .server-card-interactive::after,
+html[data-motion-tier='lite'] .servers-page .float-icon,
+html[data-motion-tier='lite'] .servers-page .partner-fx-ring,
+html[data-motion-tier='lite'] .servers-page .partner-fx-aurora,
+html[data-motion-tier='lite'] .servers-page .partner-benefit-icon {
+  animation: none !important;
+}
+
+html[data-motion-tier='lite'] .servers-page .partner-fx-sweep,
+html[data-motion-tier='lite'] .servers-page .partner-fx-sparkle {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .servers-page .partner-fx-ring,
+  .servers-page .partner-fx-aurora,
+  .servers-page .partner-fx-sweep,
+  .servers-page .partner-fx-sparkle,
+  .servers-page .partner-benefit-icon {
+    animation: none !important;
+  }
+
+  .servers-page .partner-fx-sweep,
+  .servers-page .partner-fx-sparkle {
+    display: none !important;
+  }
+}
+
+html[data-motion-tier='ultra'] .servers-page .server-card-interactive[style*='--glass-tilt-x']:hover {
+  transform: perspective(900px) rotateX(var(--glass-tilt-x, 0deg)) rotateY(var(--glass-tilt-y, 0deg)) translate3d(0, -3px, 0) !important;
 }
 </style>

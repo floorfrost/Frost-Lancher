@@ -912,10 +912,41 @@ defineExpose({
 }
 
 .palette-list :deep(.v-list-item) {
+  position: relative;
   border-radius: 12px;
   margin-bottom: 2px;
   min-height: 48px;
-  transition: background-color 120ms ease, transform 120ms ease;
+  transition: background-color 120ms ease, transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.palette-list :deep(.v-list-item)::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 22%;
+  bottom: 22%;
+  width: 3px;
+  border-radius: 9999px;
+  background: rgb(var(--v-theme-primary));
+  transform: scaleY(0);
+  opacity: 0;
+  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 140ms ease;
+}
+
+.palette-list :deep(.v-list-item--active)::before {
+  transform: scaleY(1);
+  opacity: 1;
+}
+
+.palette-list :deep(.v-list-item--active) .palette-cmd-icon,
+.palette-list :deep(.v-list-item:hover) .palette-cmd-icon {
+  transform: scale(1.08);
+  background: rgba(var(--v-theme-primary), 0.16);
+  color: rgb(var(--v-theme-primary));
+}
+
+.palette-list :deep(.v-list-item:active) {
+  transform: scale(0.985);
 }
 
 .palette-list :deep(.v-list-subheader) {
@@ -955,6 +986,7 @@ defineExpose({
   border-radius: 12px;
   background: rgba(125, 125, 125, 0.14);
   color: rgb(var(--v-theme-on-surface));
+  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 150ms ease, color 150ms ease;
 }
 
 .palette-ai-icon {

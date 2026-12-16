@@ -133,6 +133,13 @@ const launchInstance = () => {
   border: 2px solid rgb(var(--v-theme-surface));
   border-radius: 50%;
   background: rgb(var(--v-theme-success));
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.75);
+  animation: frostNotchRunningBeacon 2s ease-in-out infinite;
+}
+
+@keyframes frostNotchRunningBeacon {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.14); }
 }
 
 .pin-badge {

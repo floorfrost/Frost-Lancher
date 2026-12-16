@@ -1,0 +1,390 @@
+/* ══════════════════════════════════════════════════════════════
+   FROST LAUNCHER — HARDWARE-AWARE MOTION & SPRING SYSTEM
+   Strictly GPU-composited (transform / opacity) with smart tiers:
+   ultra | balanced | lite + auto-pause when game running/hidden
+   ══════════════════════════════════════════════════════════════ */
+
+:root {
+  --frost-spring-snappy: cubic-bezier(0.22, 1, 0.36, 1);
+  --frost-spring-bouncy: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --frost-spring-smooth: cubic-bezier(0.16, 1, 0.3, 1);
+  --frost-dur-fast: 140ms;
+  --frost-dur-med: 240ms;
+  --frost-dur-slow: 360ms;
+  --frost-anim-play-state: running;
+}
+
+/* Pause ALL decorative infinite loops while window is hidden or Minecraft runs */
+html[data-render-paused='true'] {
+  --frost-anim-play-state: paused;
+}
+
+html[data-render-paused='true'] .frost-ambient-anim,
+html[data-render-paused='true'] .frost-skeleton-shimmer::after,
+html[data-render-paused='true'] .snow-flake,
+html[data-render-paused='true'] .snow-glint,
+html[data-render-paused='true'] .snow-reflection-beam,
+html[data-render-paused='true'] .frost-launch-charging-ring,
+html[data-render-paused='true'] .frost-audio-eq__bar,
+html[data-render-paused='true'] .sidebar-instance__status--running,
+html[data-render-paused='true'] .instance-status--running {
+  animation-play-state: paused !important;
+}
+
+/* ── Balanced Tier: Cap heavy backdrop blurs for mid/low GPUs ── */
+html[data-motion-tier='balanced'] {
+  --surface-blur: 16px;
+}
+
+html[data-motion-tier='balanced'] .surface-card-subsection,
+html[data-motion-tier='balanced'] .surface-panel,
+html[data-motion-tier='balanced'] .surface-card-clickable,
+html[data-motion-tier='balanced'] .surface-card-row {
+  -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
+  backdrop-filter: blur(12px) saturate(140%) !important;
+}
+
+/* ── Lite Tier (Low-End / Potato PC Safe): Zero heavy GPU blur + crisp fast springs ── */
+html[data-motion-tier='lite'] {
+  --frost-dur-fast: 90ms;
+  --frost-dur-med: 140ms;
+  --frost-dur-slow: 180ms;
+  --surface-blur: 0px;
+  --surface-bg: rgba(255, 255, 255, 0.94);
+  --card-subsection-bg: rgba(255, 255, 255, 0.90);
+  --card-clickable-bg: rgba(255, 255, 255, 0.92);
+  --card-row-bg: rgba(255, 255, 255, 0.88);
+  --panel-bg: rgba(255, 255, 255, 0.90);
+}
+
+html.dark[data-motion-tier='lite'] {
+  --surface-bg: rgba(15, 23, 42, 0.90);
+  --card-subsection-bg: rgba(15, 23, 42, 0.84);
+  --card-clickable-bg: rgba(15, 23, 42, 0.86);
+  --card-row-bg: rgba(15, 23, 42, 0.82);
+  --panel-bg: rgba(15, 23, 42, 0.84);
+}
+
+html[data-motion-tier='lite'] .frost-glass,
+html[data-motion-tier='lite'] .liquid-glass,
+html[data-motion-tier='lite'] .surface-card-subsection,
+html[data-motion-tier='lite'] .surface-panel,
+html[data-motion-tier='lite'] .surface-card-clickable,
+html[data-motion-tier='lite'] .surface-card-row,
+html[data-motion-tier='lite'] .frost-skeleton-shimmer,
+html[data-motion-tier='lite'] .v-menu > .v-overlay__content > .v-card,
+html[data-motion-tier='lite'] .v-menu > .v-overlay__content > .v-sheet,
+html[data-motion-tier='lite'] .v-menu > .v-overlay__content > .v-list,
+html[data-motion-tier='lite'] .v-dialog > .v-overlay__content > .v-card,
+html[data-motion-tier='lite'] .v-dialog > .v-overlay__content > .v-sheet,
+html[data-motion-tier='lite'] .v-overlay--active .v-overlay__scrim {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html[data-motion-tier='lite'] .surface-card-clickable::before,
+html[data-motion-tier='lite'] .glass-spotlight-fx,
+html[data-motion-tier='lite'] .frost-btn-shimmer {
+  display: none !important;
+}
+
+html[data-motion-tier='lite'] .animate-stagger-in > * {
+  animation: none !important;
+}
+
+/* ── Ultra Tier: Full 3D Glass Tilt & Richer Specular Motion ── */
+html[data-motion-tier='ultra'] .surface-card-clickable[style*='--glass-tilt-x']:hover {
+  transform: perspective(900px) rotateX(var(--glass-tilt-x, 0deg)) rotateY(var(--glass-tilt-y, 0deg)) translate3d(0, -3px, 0) !important;
+}
+
+html[data-motion-tier='ultra'] .surface-card-clickable[style*='--glass-tilt-x']:active {
+  transform: perspective(900px) rotateX(0deg) rotateY(0deg) translate3d(0, 0, 0) scale(0.985) !important;
+}
+
+/* ── Universal Tactile Spring Micro-Interactions ── */
+.v-btn {
+  transition:
+    transform var(--frost-dur-fast) var(--frost-spring-snappy),
+    opacity var(--frost-dur-fast) ease,
+    background-color var(--frost-dur-fast) ease,
+    border-color var(--frost-dur-fast) ease !important;
+}
+
+.v-btn:not(.v-btn--disabled):active {
+  transform: scale(0.96) !important;
+}
+
+.v-btn--icon:not(.v-btn--disabled):hover .v-icon {
+  transform: scale(1.1);
+}
+
+.v-btn--icon .v-icon {
+  transition: transform var(--frost-dur-fast) var(--frost-spring-bouncy);
+}
+
+/* Elastic Spring Switch Thumb */
+.v-switch .v-switch__thumb {
+  transition: transform 220ms var(--frost-spring-bouncy), background-color 180ms ease !important;
+}
+
+.v-switch:active .v-switch__thumb {
+  transform: scale(1.12, 0.92);
+}
+
+/* Tactile Chips & List Items */
+.v-chip {
+  transition:
+    transform var(--frost-dur-fast) var(--frost-spring-snappy),
+    background-color var(--frost-dur-fast) ease,
+    border-color var(--frost-dur-fast) ease !important;
+}
+
+.v-chip:active {
+  transform: scale(0.96);
+}
+
+.v-list-item {
+  transition:
+    transform var(--frost-dur-fast) var(--frost-spring-snappy),
+    background-color var(--frost-dur-fast) ease !important;
+}
+
+.v-list-item--link:active {
+  transform: scale(0.988);
+}
+
+/* Smooth Progress Shimmer on Active Linear Loaders */
+.v-progress-linear__determinate {
+  transition: width 260ms var(--frost-spring-snappy) !important;
+}
+
+/* ── IntersectionObserver Scroll Reveal (v-reveal) ── */
+.frost-reveal {
+  opacity: 0;
+  transform: translate3d(0, var(--frost-reveal-y, 14px), 0) scale(0.986);
+  transition:
+    opacity 320ms var(--frost-spring-smooth) var(--frost-reveal-delay, 0ms),
+    transform 340ms var(--frost-spring-snappy) var(--frost-reveal-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+.frost-reveal--visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  will-change: auto;
+}
+
+/* ── Route Navigation Top Crystalline Shimmer Bar ── */
+.frost-route-progress {
+  position: fixed;
+  top: 30px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 9400;
+  pointer-events: none;
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: left center;
+  background: linear-gradient(90deg, transparent 0%, #38bdf8 40%, #e0f2fe 65%, #818cf8 100%);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.75);
+  transition: transform 240ms var(--frost-spring-snappy), opacity 200ms ease;
+}
+
+.frost-route-progress.is-navigating {
+  opacity: 1;
+  transform: scaleX(0.88);
+}
+
+.frost-route-progress.is-finishing {
+  opacity: 0;
+  transform: scaleX(1);
+  transition: transform 140ms ease-out, opacity 240ms ease 80ms;
+}
+
+/* ── Home Focus <-> Dashboard Overlapping Depth Morph ── */
+.frost-mode-morph-enter-active {
+  position: relative;
+  z-index: 2;
+  transition:
+    opacity 260ms var(--frost-spring-smooth),
+    transform 280ms var(--frost-spring-snappy);
+  will-change: opacity, transform;
+}
+
+.frost-mode-morph-leave-active {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 1;
+  pointer-events: none !important;
+  transition:
+    opacity 180ms ease-out,
+    transform 200ms ease-in;
+  will-change: opacity, transform;
+}
+
+.frost-mode-morph-enter-from {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0) scale(0.975);
+}
+
+.frost-mode-morph-leave-to {
+  opacity: 0;
+  transform: translate3d(0, -10px, 0) scale(1.018);
+}
+
+/* ── Compact Swaps (Titles, Launch Status, Track Title, Tab Panes) ── */
+.frost-title-swap-enter-active,
+.frost-title-swap-leave-active {
+  transition:
+    opacity 180ms var(--frost-spring-smooth),
+    transform 200ms var(--frost-spring-snappy);
+}
+
+.frost-title-swap-enter-from {
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+}
+
+.frost-title-swap-leave-to {
+  opacity: 0;
+  transform: translate3d(0, -8px, 0);
+}
+
+.frost-status-swap-enter-active,
+.frost-status-swap-leave-active {
+  transition:
+    opacity 150ms ease,
+    transform 170ms var(--frost-spring-snappy);
+}
+
+.frost-status-swap-enter-from {
+  opacity: 0;
+  transform: translate3d(0, 5px, 0) scale(0.96);
+}
+
+.frost-status-swap-leave-to {
+  opacity: 0;
+  transform: translate3d(0, -5px, 0) scale(0.96);
+}
+
+.frost-tab-pane-enter-active,
+.frost-tab-pane-leave-active {
+  transition:
+    opacity 170ms var(--frost-spring-smooth),
+    transform 190ms var(--frost-spring-snappy);
+}
+
+.frost-tab-pane-enter-from {
+  opacity: 0;
+  transform: translate3d(10px, 0, 0);
+}
+
+.frost-tab-pane-leave-to {
+  opacity: 0;
+  transform: translate3d(-10px, 0, 0);
+}
+
+/* ── Active Instance Pill Smooth Entrance ── */
+.frost-pill-slide-enter-active {
+  transition:
+    opacity 210ms var(--frost-spring-smooth),
+    transform 240ms var(--frost-spring-bouncy);
+}
+
+.frost-pill-slide-leave-active {
+  transition:
+    opacity 130ms ease,
+    transform 150ms ease-in;
+}
+
+.frost-pill-slide-enter-from {
+  opacity: 0;
+  transform: translate3d(-10px, -50%, 0) scale(0.92);
+}
+
+.frost-pill-slide-leave-to {
+  opacity: 0;
+  transform: translate3d(-6px, -50%, 0) scale(0.95);
+}
+
+/* ── Boot Overlay Exit Zoom-Fade ── */
+.frost-boot-exit-enter-active,
+.frost-boot-exit-leave-active {
+  transition:
+    opacity 320ms var(--frost-spring-smooth),
+    transform 340ms var(--frost-spring-snappy);
+}
+
+.frost-boot-exit-enter-from,
+.frost-boot-exit-leave-to {
+  opacity: 0;
+  transform: scale(1.04);
+}
+
+/* ── Filter Chips TransitionGroup ── */
+.frost-chip-enter-active,
+.frost-chip-leave-active,
+.frost-chip-move {
+  transition:
+    opacity 190ms var(--frost-spring-smooth),
+    transform 210ms var(--frost-spring-snappy);
+}
+
+.frost-chip-enter-from,
+.frost-chip-leave-to {
+  opacity: 0;
+  transform: scale(0.86);
+}
+
+/* ── Auth Card Entrance ── */
+.frost-auth-morph-enter-active {
+  transition:
+    opacity 260ms var(--frost-spring-smooth),
+    transform 300ms var(--frost-spring-bouncy);
+}
+
+.frost-auth-morph-leave-active {
+  transition:
+    opacity 160ms ease,
+    transform 180ms ease-in;
+}
+
+.frost-auth-morph-enter-from {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0) scale(0.96);
+}
+
+.frost-auth-morph-leave-to {
+  opacity: 0;
+  transform: translate3d(0, -10px, 0) scale(0.98);
+}
+
+/* ── Reduced Motion Safety Net ── */
+@media (prefers-reduced-motion: reduce) {
+  .frost-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .frost-route-progress,
+  .frost-mode-morph-enter-active,
+  .frost-mode-morph-leave-active,
+  .frost-title-swap-enter-active,
+  .frost-title-swap-leave-active,
+  .frost-status-swap-enter-active,
+  .frost-status-swap-leave-active,
+  .frost-tab-pane-enter-active,
+  .frost-tab-pane-leave-active,
+  .frost-pill-slide-enter-active,
+  .frost-pill-slide-leave-active,
+  .frost-boot-exit-enter-active,
+  .frost-boot-exit-leave-active,
+  .frost-chip-enter-active,
+  .frost-chip-leave-active,
+  .frost-auth-morph-enter-active,
+  .frost-auth-morph-leave-active {
+    transition-duration: 0.01ms !important;
+  }
+}

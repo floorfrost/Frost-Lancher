@@ -4,7 +4,7 @@
       v-if="visible"
       class="frost-auth-gate fixed inset-x-0 top-[30px] bottom-0 z-[9500] flex items-center justify-center p-6 select-none"
     >
-      <transition name="fade-transition" mode="out-in">
+      <transition name="frost-auth-morph" mode="out-in">
         <!-- Step 1: Welcome Screen -->
         <v-card
           v-if="phase === 'welcome'"
@@ -13,7 +13,7 @@
           class="frost-auth-card w-full max-w-md rounded-3xl p-8 text-center"
           elevation="12"
         >
-          <div class="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-sky-500/15 text-sky-400">
+          <div class="frost-auth-emblem frost-ambient-anim mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-sky-500/15 text-sky-400">
             <v-icon size="36" color="primary">ac_unit</v-icon>
           </div>
           <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
@@ -52,7 +52,7 @@
           elevation="12"
         >
           <div class="mb-6 flex flex-col items-center text-center">
-            <div class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-500/15 text-sky-400">
+            <div class="frost-auth-emblem frost-ambient-anim mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-500/15 text-sky-400">
               <v-icon size="30" color="primary">ac_unit</v-icon>
             </div>
             <h2 class="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
@@ -237,5 +237,19 @@ async function onSubmit() {
   -webkit-backdrop-filter: blur(28px) saturate(190%);
   border: 1px solid var(--frost-glass-border, rgba(255, 255, 255, 0.2));
   box-shadow: var(--frost-glass-shadow, 0 20px 50px rgba(0, 0, 0, 0.25));
+}
+
+.frost-auth-emblem {
+  box-shadow: 0 0 24px rgba(56, 189, 248, 0.22);
+  animation: frostEmblemFloat 4s ease-in-out infinite;
+}
+
+@keyframes frostEmblemFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0);
+  }
 }
 </style>

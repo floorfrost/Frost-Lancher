@@ -7,7 +7,8 @@
 
 <script setup lang="ts">
 import { kTheme } from '@/composables/theme'
-import { useRenderPause } from '@/composables/renderPause'
+import { useMotionSettings } from '@/composables/motion'
+import { getCappedDevicePixelRatio } from '@/composables/renderPause'
 import { SkinAnimationType, useSkinAnimation } from '@/composables/userSkinAnimation'
 import { injection } from '@/util/inject'
 import { onMounted, onUnmounted, ref, watch } from 'vue'
@@ -15,7 +16,7 @@ import { onMounted, onUnmounted, ref, watch } from 'vue'
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const { isDark } = injection(kTheme)
 const { selectedAnimation } = useSkinAnimation()
-const { shouldPauseRender } = useRenderPause()
+const { shouldPauseRender, particleBudget, prefersReduced } = useMotionSettings()
 
 interface Particle {
   x: number
@@ -93,7 +94,6 @@ const STANCE_PROFILES: Record<SkinAnimationType, StanceParticleProfile> = {
 
 let animationId: number | null = null
 let lastRenderTime = 0
-const PARTICLE_FRAME_INTERVAL_MS = 1000 / 30
 let width = 0
 let height = 0
 let particles: Particle[] = []
@@ -123,7 +123,7 @@ function getActiveProfile(): StanceParticleProfile {
 }
 
 function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  return prefersReduced.value || (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
 }
 
 function onMouseMove(e: MouseEvent) {
@@ -181,7 +181,7 @@ function createParticle(w: number, h: number, initial = false): Particle {
 
 function resize() {
   if (!canvasRef.value) return
-  const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+  const dpr = getCappedDevicePixelRatio(particleBudget.value.maxDpr)
   width = window.innerWidth
   height = window.innerHeight
   canvasRef.value.width = width * dpr
@@ -197,8 +197,7 @@ function resize() {
 
 function initParticles() {
   particles = []
-  // Subtle count: ~36 particles across the entire viewport
-  const count = 36
+  const count = particleBudget.value.count
   for (let i = 0; i < count; i++) {
     particles.push(createParticle(width, height, true))
   }
@@ -210,7 +209,8 @@ function scheduleNextFrame() {
 
 function render(animateFrame = true, timestamp = 0) {
   if (!canvasRef.value) return
-  if (animateFrame && timestamp > 0 && lastRenderTime > 0 && timestamp - lastRenderTime < PARTICLE_FRAME_INTERVAL_MS) {
+  const frameIntervalMs = 1000 / Math.max(10, particleBudget.value.fps)
+  if (animateFrame && timestamp > 0 && lastRenderTime > 0 && timestamp - lastRenderTime < frameIntervalMs) {
     if (!prefersReducedMotion() && !shouldPauseRender.value) {
       scheduleNextFrame()
     } else {
@@ -322,6 +322,14 @@ function retargetParticlesForStance() {
 }
 
 watch(selectedAnimation, retargetParticlesForStance)
+
+watch(particleBudget, () => {
+  resize()
+  initParticles()
+  if (prefersReducedMotion()) {
+    render(false)
+  }
+})
 
 watch(shouldPauseRender, (paused) => {
   if (paused) {

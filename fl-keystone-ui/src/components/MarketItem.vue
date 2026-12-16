@@ -435,13 +435,33 @@ const onInstall = async () => {
   transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 :deep(.v-list-item) {
-  transition: background-color 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease !important;
+  position: relative;
+  overflow: hidden;
+  transition: background-color 0.16s ease, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease !important;
   border-radius: 12px !important;
   margin: 1px 4px !important;
 }
+:deep(.v-list-item)::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 20%;
+  bottom: 20%;
+  width: 3px;
+  border-radius: 9999px;
+  background: rgb(var(--v-theme-primary));
+  transform: scaleY(0);
+  opacity: 0;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.16s ease;
+  pointer-events: none;
+}
+:deep(.v-list-item:hover)::before,
+:deep(.v-list-item--active)::before {
+  transform: scaleY(1);
+  opacity: 0.95;
+}
 :deep(.v-list-item:hover) {
   background: rgba(56, 189, 248, 0.08) !important;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22), 0 0 10px rgba(56, 189, 248, 0.14) !important;
 }
 :deep(.v-list-item:hover) .market-item__icon {
   transform: scale(1.08);

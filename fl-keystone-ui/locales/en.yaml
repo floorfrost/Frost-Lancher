@@ -1946,6 +1946,15 @@ servers:
   premiumWarningTitle: Premium Server Notice
   premiumWarningBody: This server requires an official Minecraft account (Premium Only). Your active launcher profile is an Offline account, which might get rejected with 'Invalid session'.
   crackedCompatibleNote: This server allows Offline / Cracked accounts. You can play directly!
+  partnerServers: Partner Servers
+  partnerServersDesc: Official servers partnered with Frost Launcher — verified communities and featured multiplayer realms.
+  partnerBadge: Partners
+  partnerTooltip: Official Frost Launcher Partner Server
+  partnerBenefitsTitle: Partner Benefits
+  partnerBenefitsDesc: Join via Frost Launcher to get a FREE Frost Title and an exclusive visual effect visible to everyone — making you stand out from other players!
+  partnerPerksTag: Free Frost Title + Visible Effect
+  viewAllServers: All Servers
+  noPartnerServersFound: No partner servers match your filters
 server:
   launch: Launch server
   stop: Stop server
@@ -2304,6 +2313,17 @@ setting:
   sidebarShowOnlyPinnedHint: Only display pinned instances in the sidebar
   sidebarStyle: Sidebar Style
   sidebarStyleHint: Choose between classic and modern notch design
+  motionQuality: Animation & Performance
+  motionQualityDescription: Choose animation richness vs. GPU load. Background effects pause automatically while Minecraft is running.
+  motionAuto: Auto (Smart)
+  motionAutoHint: Adapts automatically to your PC hardware
+  motionUltra: Ultra Frost
+  motionUltraHint: 3D glass tilt, cursor spotlight & full spring physics
+  motionBalanced: Balanced
+  motionBalancedHint: Smooth springs with lighter glass blur
+  motionLite: Lite (Low-End PC)
+  motionLiteHint: Zero blur overhead & ultra-snappy motion
+  motionActiveTier: 'Active tier: {tier}'
   streamerMode: Streaming Mode
   streamerModeDescription: This will hide your private information like email in launcher.
   theme:

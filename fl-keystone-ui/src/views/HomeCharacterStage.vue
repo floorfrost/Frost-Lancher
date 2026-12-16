@@ -7,6 +7,16 @@
     @click="onClick"
     @contextmenu.prevent.stop="onContextMenu"
   >
+    <!-- Stance Switch Shockwave Ring -->
+    <span
+      v-if="stanceBurstActive"
+      :key="stanceBurstKey"
+      class="stance-switch-burst pointer-events-none"
+      :style="{ '--stance-accent': activeAnimationOption.accentHex }"
+      aria-hidden="true"
+      @animationend="stanceBurstActive = false"
+    />
+
     <!-- Floating 3D Character Canvas (Contained within stage wrapper) -->
     <div class="character-canvas-box absolute inset-0 pointer-events-none z-10 overflow-visible" aria-hidden="true">
       <canvas
@@ -538,7 +548,8 @@ import { kUserContext } from '@/composables/user'
 import { useUserSkin } from '@/composables/userSkin'
 import { attachCapeToSkinViewer, type CapeAnimationHandle } from '@/composables/animatedCape'
 import { useFrostCosmetics } from '@/composables/frostCosmetics'
-import { getCappedDevicePixelRatio, useRenderPause } from '@/composables/renderPause'
+import { getCappedDevicePixelRatio } from '@/composables/renderPause'
+import { useMotionSettings } from '@/composables/motion'
 import { SkinAnimationType, useSkinAnimation } from '@/composables/userSkinAnimation'
 import steveSkin from '@/assets/steve_skin.png'
 import HomeAnimationRadialWheel from './HomeAnimationRadialWheel.vue'
@@ -565,9 +576,12 @@ let enderAuraLight: PointLight | undefined
 
 const launchButtonCtx = inject(kLaunchButton, undefined)
 const isLaunching = computed(() => Boolean(launchButtonCtx?.loading.value))
-const { shouldPauseRender } = useRenderPause()
+const { shouldPauseRender, particleBudget, prefersReduced } = useMotionSettings()
+const stageRenderPaused = computed(() => shouldPauseRender.value || prefersReduced.value)
 
-const { selectedAnimation } = useSkinAnimation()
+const { selectedAnimation, activeAnimationOption } = useSkinAnimation()
+const stanceBurstKey = ref(0)
+const stanceBurstActive = ref(false)
 
 const { userProfile, gameProfile } = injection(kUserContext)
 const userId = computed(() => userProfile.value?.id || '')
@@ -1605,14 +1619,14 @@ function initViewer() {
       height,
       skin: activeSkinUrl.value,
       model: activeSlim.value ? 'slim' : 'default',
-      pixelRatio: getCappedDevicePixelRatio(),
-      renderPaused: shouldPauseRender.value,
+      pixelRatio: getCappedDevicePixelRatio(particleBudget.value.maxDpr),
+      renderPaused: stageRenderPaused.value,
     })
 
     if (activeCapeUrl.value) {
       capeAnimHandle = attachCapeToSkinViewer(viewer, activeCapeUrl.value, {
         isDisposed: () => stageDisposed,
-        isPaused: () => shouldPauseRender.value,
+        isPaused: () => stageRenderPaused.value,
       })
     }
 
@@ -1654,12 +1668,20 @@ function onSelectAnimationFromWheel(type: SkinAnimationType) {
 }
 
 watch(selectedAnimation, () => {
+  stanceBurstKey.value += 1
+  stanceBurstActive.value = !prefersReduced.value
   applyAnimation()
 })
 
-watch(shouldPauseRender, (paused) => {
+watch(stageRenderPaused, (paused) => {
   if (viewer) {
     viewer.renderPaused = paused
+  }
+})
+
+watch(particleBudget, (budget) => {
+  if (viewer?.renderer) {
+    viewer.renderer.setPixelRatio(getCappedDevicePixelRatio(budget.maxDpr))
   }
 })
 
@@ -1669,7 +1691,7 @@ watch([activeSkinUrl, activeSlim, activeCapeUrl], async () => {
     capeAnimHandle?.stop()
     capeAnimHandle = attachCapeToSkinViewer(viewer, activeCapeUrl.value, {
       isDisposed: () => stageDisposed,
-      isPaused: () => shouldPauseRender.value,
+      isPaused: () => stageRenderPaused.value,
     })
     viewer.playerObject.traverse((obj) => {
       if ((obj as any).isMesh) {
@@ -2769,6 +2791,81 @@ onUnmounted(() => {
 .em8 { left: 93%; bottom: -10px; animation-delay: 3.8s; animation-duration: 7.0s; }
 .em9 { left: 16%; bottom: -10px; animation-delay: 4.4s; animation-duration: 6.6s; }
 .em10 { left: 80%; bottom: -10px; animation-delay: 2.1s; animation-duration: 6.1s; }
+
+.stance-switch-burst {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  border: 2px solid var(--stance-accent, #38bdf8);
+  box-shadow: 0 0 28px var(--stance-accent, #38bdf8), inset 0 0 18px var(--stance-accent, #38bdf8);
+  transform: translate3d(-50%, -50%, 0) scale(0.45);
+  z-index: 12;
+  animation: stanceBurstExpand 560ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes stanceBurstExpand {
+  0% {
+    opacity: 0.95;
+    transform: translate3d(-50%, -50%, 0) scale(0.45);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, -50%, 0) scale(1.65);
+  }
+}
+
+:global(html[data-motion-tier='lite']) .character-canvas,
+:global(html[data-motion-tier='lite']) .updraft-wind-ring,
+:global(html[data-motion-tier='lite']) .divine-aura-glow,
+:global(html[data-motion-tier='lite']) .sun-solar-core,
+:global(html[data-motion-tier='lite']) .slayer-fire-aura-core,
+:global(html[data-motion-tier='lite']) .slayer-fire-shockwave,
+:global(html[data-motion-tier='lite']) .frost-aura-core,
+:global(html[data-motion-tier='lite']) .ender-aura-core,
+:global(html[data-motion-tier='lite']) .ender-rift-ring {
+  filter: none !important;
+}
+
+:global(html[data-motion-tier='lite']) .screen-fire-mote,
+:global(html[data-motion-tier='lite']) .screen-frost-mote,
+:global(html[data-motion-tier='lite']) .screen-ender-mote,
+:global(html[data-motion-tier='lite']) .air-particle,
+:global(html[data-motion-tier='lite']) .fire-spark,
+:global(html[data-motion-tier='lite']) .frost-spark,
+:global(html[data-motion-tier='lite']) .ender-spark,
+:global(html[data-motion-tier='lite']) .bokeh-orb {
+  display: none !important;
+}
+
+:global(html[data-render-paused='true']) .updraft-wind-ring,
+:global(html[data-render-paused='true']) .wind-stream,
+:global(html[data-render-paused='true']) .air-particle,
+:global(html[data-render-paused='true']) .divine-aura-glow,
+:global(html[data-render-paused='true']) .sun-solar-core,
+:global(html[data-render-paused='true']) .slayer-fire-aura-core,
+:global(html[data-render-paused='true']) .slayer-fire-shockwave,
+:global(html[data-render-paused='true']) .flame-stream,
+:global(html[data-render-paused='true']) .fire-spark,
+:global(html[data-render-paused='true']) .screen-fire-mote,
+:global(html[data-render-paused='true']) .frost-aura-core,
+:global(html[data-render-paused='true']) .frost-nova-ring,
+:global(html[data-render-paused='true']) .frost-rune-outer,
+:global(html[data-render-paused='true']) .frost-rune-inner,
+:global(html[data-render-paused='true']) .frost-tendril,
+:global(html[data-render-paused='true']) .frost-spark,
+:global(html[data-render-paused='true']) .screen-frost-mote,
+:global(html[data-render-paused='true']) .ender-aura-core,
+:global(html[data-render-paused='true']) .ender-rift-ring,
+:global(html[data-render-paused='true']) .ender-rune-outer,
+:global(html[data-render-paused='true']) .ender-rune-inner,
+:global(html[data-render-paused='true']) .ender-tendril,
+:global(html[data-render-paused='true']) .ender-spark,
+:global(html[data-render-paused='true']) .screen-ender-mote {
+  animation-play-state: paused !important;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .home-character-stage-wrapper,

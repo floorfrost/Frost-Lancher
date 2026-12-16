@@ -77,7 +77,19 @@ function onDoubleClick(event: MouseEvent) {
 
 .sidebar-notch-item:hover .sidebar-notch-item__icon,
 .sidebar-notch-item:hover .sidebar-notch-item__image {
-  transform: scale(1.08);
+  transform: scale(1.1);
+}
+
+.sidebar-notch-item[data-testid='nav-settings']:hover .sidebar-notch-item__icon {
+  transform: rotate(45deg) scale(1.08);
+}
+
+.sidebar-notch-item[data-testid='nav-update-notes']:hover .sidebar-notch-item__icon {
+  transform: translate3d(1px, -2px, 0) scale(1.08);
+}
+
+.sidebar-notch-item[data-testid='nav-add-instance']:hover .sidebar-notch-item__icon {
+  transform: rotate(90deg) scale(1.1);
 }
 
 .sidebar-notch-item:active {
@@ -105,7 +117,7 @@ function onDoubleClick(event: MouseEvent) {
 .sidebar-notch-item__icon {
   position: relative;
   z-index: 1;
-  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .sidebar-notch-item__image {

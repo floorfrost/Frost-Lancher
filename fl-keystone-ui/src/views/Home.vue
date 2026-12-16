@@ -6,8 +6,9 @@
     v-context-menu="isFocus ? getFocusBackgroundMenu : undefined"
   >
     <HomeCriticalError />
-    <transition name="slide-y-reverse-transition" mode="out-in">
-      <div v-if="!isFocus" class="mx-3 relative">
+    <div class="relative flex-1 min-h-0 flex flex-col">
+      <transition name="frost-mode-morph">
+        <div v-if="!isFocus" key="dashboard" class="mx-3 relative">
         <!-- 3D Center Floating Character Stage -->
         <div class="flex justify-center w-full my-2">
           <HomeCharacterStage />
@@ -45,7 +46,7 @@
           />
         </template>
       </div>
-      <div v-else class="flex-1 min-h-0 w-full relative overflow-hidden">
+      <div v-else key="focus" class="flex-1 min-h-0 w-full relative overflow-hidden">
         <!-- 3D Center Stage in Focus View (Vertically Elevated Floating in Air) -->
         <div class="focus-center-stage-container absolute inset-0 flex items-center justify-center -translate-y-8 pointer-events-none z-10">
           <HomeCharacterStage class="pointer-events-auto" />
@@ -53,6 +54,7 @@
         <HomeFocusFooter class="absolute bottom-0 left-0 pb-[26px] z-20 pointer-events-none" />
       </div>
     </transition>
+    </div>
   </div>
 </template>
 <script lang="ts" setup>
