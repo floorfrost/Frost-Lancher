@@ -17,12 +17,17 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -88,6 +93,11 @@ public final class FrostWebBridge {
 
     private Object dispatch(String serviceKey, String method, JSONArray args) throws Exception {
         switch (serviceKey) {
+            case "AndroidHttp":
+                if ("fetch".equals(method)) {
+                    return handleAndroidHttpFetch(args.optJSONObject(0));
+                }
+                return unhandled();
             case "BaseService":
                 return handleBaseService(method, args);
             case "InstanceService":
@@ -98,6 +108,31 @@ public final class FrostWebBridge {
                 return handleResourceService(method, args, "resourcepacks");
             case "InstanceShaderPacksService":
                 return handleResourceService(method, args, "shaderpacks");
+            case "InstanceInstallService":
+                return handleInstanceInstallService(method, args);
+            case "ModpackService":
+                return handleModpackService(method, args);
+            case "UserService":
+                if ("syncAccount".equals(method)) {
+                    FrostAmethystLauncher.syncAccount(activity, args.optJSONObject(0));
+                    return true;
+                }
+                return unhandled();
+            case "VersionService":
+                if ("getLocalVersions".equals(method)) {
+                    return store.scanLocalVersions();
+                }
+                return unhandled();
+            case "VersionInstallService":
+                if ("installVersionJson".equals(method)) {
+                    JSONObject opts = args.optJSONObject(0);
+                    if (opts != null) {
+                        store.installVersionJson(opts.optString("id", ""), opts.optString("json", ""));
+                        return true;
+                    }
+                    return false;
+                }
+                return unhandled();
             case "JavaService":
                 if ("getJavaState".equals(method)) {
                     return store.scanJavaRuntimes(activity);
@@ -115,6 +150,138 @@ public final class FrostWebBridge {
             default:
                 return unhandled();
         }
+    }
+
+    private static JSONObject handleAndroidHttpFetch(JSONObject req) throws Exception {
+        if (req == null) return unhandled();
+        String urlStr = req.optString("url", "");
+        String method = req.optString("method", "GET").toUpperCase(Locale.ROOT);
+        JSONObject reqHeaders = req.optJSONObject("headers");
+        String body = req.has("body") && !req.isNull("body") ? req.optString("body", "") : null;
+
+        URL url = new URL(urlStr);
+        for (int redirect = 0; redirect < 5; redirect++) {
+            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+            conn.setInstanceFollowRedirects(false);
+            conn.setRequestMethod(method);
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(30000);
+            conn.setRequestProperty("User-Agent", "FrostLauncher-Android/0.78.8");
+
+            if (reqHeaders != null) {
+                Iterator<String> keys = reqHeaders.keys();
+                while (keys.hasNext()) {
+                    String k = keys.next();
+                    conn.setRequestProperty(k, reqHeaders.optString(k, ""));
+                }
+            }
+
+            if (body != null && ("POST".equals(method) || "PUT".equals(method) || "PATCH".equals(method))) {
+                conn.setDoOutput(true);
+                byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+                conn.setFixedLengthStreamingMode(bytes.length);
+                try (OutputStream out = conn.getOutputStream()) {
+                    out.write(bytes);
+                }
+            }
+
+            int status = conn.getResponseCode();
+            if ("GET".equals(method) && (status == HttpURLConnection.HTTP_MOVED_PERM
+                    || status == HttpURLConnection.HTTP_MOVED_TEMP
+                    || status == HttpURLConnection.HTTP_SEE_OTHER
+                    || status == 307 || status == 308)) {
+                String loc = conn.getHeaderField("Location");
+                conn.disconnect();
+                if (loc != null && !loc.isEmpty()) {
+                    url = new URL(url, loc);
+                    continue;
+                }
+            }
+
+            String statusText = conn.getResponseMessage();
+            InputStream stream = status >= 400 ? conn.getErrorStream() : conn.getInputStream();
+            String respBody = "";
+            if (stream != null) {
+                try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                    byte[] buf = new byte[8192];
+                    int n;
+                    while ((n = stream.read(buf)) != -1) {
+                        out.write(buf, 0, n);
+                    }
+                    respBody = new String(out.toByteArray(), StandardCharsets.UTF_8);
+                } finally {
+                    stream.close();
+                }
+            }
+
+            JSONObject respHeaders = new JSONObject();
+            for (Map.Entry<String, List<String>> entry : conn.getHeaderFields().entrySet()) {
+                if (entry.getKey() != null && entry.getValue() != null && !entry.getValue().isEmpty()) {
+                    respHeaders.put(entry.getKey().toLowerCase(Locale.ROOT), String.join(", ", entry.getValue()));
+                }
+            }
+            conn.disconnect();
+
+            return new JSONObject()
+                    .put("status", status)
+                    .put("statusText", statusText != null ? statusText : "")
+                    .put("headers", respHeaders)
+                    .put("body", respBody);
+        }
+        throw new IllegalStateException("Too many redirects for " + urlStr);
+    }
+
+    private Object handleInstanceInstallService(String method, JSONArray args) throws Exception {
+        if ("installInstanceFiles".equals(method)) {
+            JSONObject opts = args.optJSONObject(0);
+            if (opts != null) {
+                String instancePath = opts.optString("path", "");
+                JSONArray oldFiles = opts.optJSONArray("oldFiles");
+                JSONArray files = opts.optJSONArray("files");
+                store.installInstanceFiles(instancePath, oldFiles, files, (completed, total, current) -> {
+                    try {
+                        emitToJs("task-activated", new JSONObject()
+                                .put("type", "installInstance")
+                                .put("progress", completed)
+                                .put("total", total)
+                                .put("title", current)
+                                .toString());
+                    } catch (JSONException ignored) {
+                    }
+                });
+            }
+            return null;
+        }
+        return unhandled();
+    }
+
+    private Object handleModpackService(String method, JSONArray args) throws Exception {
+        if ("downloadModpack".equals(method)) {
+            JSONObject opts = args.optJSONObject(0);
+            if (opts == null) return "";
+            String url = opts.optString("url", "");
+            String fileName = opts.optString("fileName", "modpack.mrpack");
+            if (url.isEmpty()) return "";
+            File dest = new File(store.getModpacksDir(), new File(fileName).getName());
+            FrostInstanceStore.downloadFile(url, dest);
+            return dest.getAbsolutePath();
+        }
+        if ("importModpack".equals(method)) {
+            JSONObject opts = args.optJSONObject(0);
+            if (opts == null) return unhandled();
+            return store.importModpackArchive(opts, (completed, total, current) -> {
+                try {
+                    emitToJs("task-activated", new JSONObject()
+                            .put("type", "importModpack")
+                            .put("progress", completed)
+                            .put("total", total)
+                            .put("title", current)
+                            .toString());
+                } catch (JSONException ignored) {
+                }
+            });
+        }
+        return unhandled();
     }
 
     private Object handleBaseService(String method, JSONArray args) throws JSONException {
@@ -225,7 +392,7 @@ public final class FrostWebBridge {
                     String instancePath = opts.optString("path", "");
                     if (!url.isEmpty() && !instancePath.isEmpty()) {
                         File dest = new File(new File(instancePath, subdir), fileName);
-                        downloadFile(url, dest);
+                        FrostInstanceStore.downloadFile(url, dest);
                         return new JSONArray().put(dest.getAbsolutePath());
                     }
                 }
@@ -236,30 +403,16 @@ public final class FrostWebBridge {
         }
     }
 
-    private static void downloadFile(String urlStr, File dest) throws Exception {
-        File parent = dest.getParentFile();
-        if (parent != null && !parent.exists()) {
-            //noinspection ResultOfMethodCallIgnored
-            parent.mkdirs();
-        }
-        HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
-        conn.setInstanceFollowRedirects(true);
-        conn.setRequestProperty("User-Agent", "FrostLauncher-Android/0.78.8");
-        conn.setConnectTimeout(15000);
-        conn.setReadTimeout(30000);
-        try (InputStream in = conn.getInputStream(); FileOutputStream out = new FileOutputStream(dest)) {
-            byte[] buf = new byte[16384];
-            int len;
-            while ((len = in.read(buf)) != -1) {
-                out.write(buf, 0, len);
-            }
-        } finally {
-            conn.disconnect();
-        }
-    }
-
     private static JSONObject unhandled() throws JSONException {
         return new JSONObject().put("__unhandled", true);
+    }
+
+    private void emitToJs(String channel, String payloadJson) {
+        String quotedChannel = JSONObject.quote(channel);
+        String quotedPayload = JSONObject.quote(payloadJson);
+        String script = "window.__frostAndroidBridge && window.__frostAndroidBridge.emit("
+                + quotedChannel + "," + quotedPayload + ");";
+        mainHandler.post(() -> webView.evaluateJavascript(script, null));
     }
 
     private void resolveToJs(String reqId, boolean ok, String payloadJson) {

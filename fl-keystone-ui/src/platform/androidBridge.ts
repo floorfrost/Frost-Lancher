@@ -1,5 +1,6 @@
 import {
   AUTHORITY_DEV,
+  AUTHORITY_MICROSOFT,
   GameOptionsState,
   InstanceInstallStatus,
   InstanceModsGroupState,
@@ -7,24 +8,41 @@ import {
   JavaState,
   LocalCollectionState,
   LocalVersions,
+  MarketType,
   ModpackState,
   ResourceState,
   Saves,
   ServerInfoState,
   Settings,
+  UserException,
   UserState,
+  getModrinthPrimaryFile,
+  normalizeUserId,
+  type AuthorityMetadata,
+  type AuthlibInjectorApiProfile,
   type Bootstrap,
   type Environment,
+  type GameProfileAndTexture,
+  type InstallMarketOptionWithInstance,
+  type InstallMarketOptions,
+  type LoginOptions,
+  type VersionHeader,
   type RendererTelemetryChannel,
   type ServiceChannel,
   type ServiceChannels,
   type ServiceKey,
   type SharedState,
   type TaskMonitor,
+  type UserProfile,
   type WindowController,
 } from '@xmcl/runtime-api'
-import type { Instance } from '@xmcl/instance'
+import type { Instance, InstanceFile, PartialRuntimeVersions } from '@xmcl/instance'
+import { HashAlgo, getCurseforgeFileDownloadUrls, type File as CurseforgeFile } from '@xmcl/curseforge'
+import type { ProjectVersion } from '@xmcl/modrinth'
+import { ResourceAction, ResourceDomain } from '@xmcl/resource'
+import { MicrosoftAuthenticator, YggdrasilError, YggdrasilThirdPartyClient, offline } from '@xmcl/user'
 import { IS_ANDROID } from '@/composables/platformTarget'
+import { clientCurseforgeV1, clientModrinthV2 } from '@/util/clients'
 
 type Listener = (...args: any[]) => void
 
@@ -65,6 +83,10 @@ class SimpleEmitter {
       }
     }
   }
+
+  hasListeners(event: string) {
+    return (this.listeners.get(event)?.size ?? 0) > 0
+  }
 }
 
 interface NativeFrostAndroid {
@@ -83,10 +105,200 @@ const STORAGE_KEYS = {
   settings: 'frost_android_settings_v1',
   instances: 'frost_android_instances_v1',
   users: 'frost_android_users_v1',
+  userSecrets: 'frost_android_user_secrets_v1',
+  yggdrasilServices: 'frost_android_yggdrasil_v1',
   selectedInstance: 'selectedInstancePath',
   modsPrefix: 'frost_android_mods_v1:',
   resourcePacksPrefix: 'frost_android_rp_v1:',
   shaderPacksPrefix: 'frost_android_sp_v1:',
+  resourceMetaPrefix: 'frost_android_res_meta_v1:',
+  installManifestPrefix: 'frost_android_install_manifest_v1:',
+  modpackCachePrefix: 'frost_android_modpack_v1:',
+  gameOptionsPrefix: 'frost_android_options_v1:',
+}
+
+export const LITTLESKIN_AUTHORITY = 'https://littleskin.cn/api/yggdrasil'
+export const ELYBY_AUTHORITY = 'https://authserver.ely.by/api/authlib-injector'
+export const MICROSOFT_CLIENT_ID = '1363d629-5b06-48a9-a5fb-c65de945f13e'
+
+export function getDefaultAndroidAuthorities(): AuthorityMetadata[] {
+  return [
+    {
+      authority: AUTHORITY_MICROSOFT,
+      kind: 'builtin',
+      flow: ['device-code'],
+      emailOnly: true,
+    },
+    {
+      authority: AUTHORITY_DEV,
+      kind: 'builtin',
+      flow: ['anonymous'],
+    },
+    {
+      authority: LITTLESKIN_AUTHORITY,
+      kind: 'yggdrasil',
+      flow: ['password'],
+      emailOnly: false,
+      authlibInjector: {
+        meta: {
+          serverName: 'LittleSkin',
+          implementationName: 'blessing-skin-server',
+          implementationVersion: '6.0',
+          links: {
+            homepage: 'https://littleskin.cn',
+            register: 'https://littleskin.cn/auth/register',
+          },
+          'feature.non_email_login': true,
+        },
+        skinDomains: ['littleskin.cn', '.littleskin.cn'],
+        signaturePublickey: '',
+      },
+    },
+    {
+      authority: ELYBY_AUTHORITY,
+      kind: 'yggdrasil',
+      flow: ['password'],
+      emailOnly: false,
+      authlibInjector: {
+        meta: {
+          serverName: 'Ely.by',
+          implementationName: 'elyby-accounts',
+          implementationVersion: '1.0',
+          links: {
+            homepage: 'https://account.ely.by',
+            register: 'https://account.ely.by/register',
+          },
+          'feature.non_email_login': true,
+        },
+        skinDomains: ['ely.by', '.ely.by'],
+        signaturePublickey: '',
+      },
+    },
+  ]
+}
+
+export type ResolvedAndroidMarketFile = InstanceFile & { downloads: string[]; icon?: string }
+
+interface MarketClients {
+  modrinth?: Pick<typeof clientModrinthV2, 'getProjectVersionsById'>
+  curseforge?: Pick<typeof clientCurseforgeV1, 'getFiles'>
+}
+
+function buildModrinthInstanceFile(
+  domain: string,
+  version: ProjectVersion,
+  filename?: string,
+  icon?: string,
+): ResolvedAndroidMarketFile {
+  const file = version.files.find((f) => f.filename === filename) || getModrinthPrimaryFile(version)
+  return {
+    path: domain ? `${domain}/${file.filename}` : file.filename,
+    hashes: file.hashes,
+    downloads: [file.url],
+    size: file.size,
+    modrinth: {
+      projectId: version.project_id,
+      versionId: version.id,
+    },
+    icon,
+  }
+}
+
+function buildCurseforgeInstanceFile(
+  domain: string,
+  cfFile: CurseforgeFile,
+  icon?: string,
+): ResolvedAndroidMarketFile {
+  const hashes: Record<string, string> = {}
+  for (const h of cfFile.hashes || []) {
+    if (h.algo === HashAlgo.Sha1) hashes.sha1 = h.value
+    else if (h.algo === HashAlgo.Md5) hashes.md5 = h.value
+  }
+  return {
+    path: domain ? `${domain}/${cfFile.fileName}` : cfFile.fileName,
+    hashes,
+    downloads: getCurseforgeFileDownloadUrls(cfFile.id, cfFile.fileName, cfFile.downloadUrl),
+    size: cfFile.fileLength,
+    curseforge: {
+      projectId: cfFile.modId,
+      fileId: cfFile.id,
+    },
+    icon,
+  }
+}
+
+export async function resolveMarketFilesForDomain(
+  domain: string,
+  options: InstallMarketOptions,
+  clients: MarketClients = {},
+): Promise<ResolvedAndroidMarketFile[]> {
+  const modrinth = clients.modrinth || clientModrinthV2
+  const curseforge = clients.curseforge || clientCurseforgeV1
+  if (options.market === MarketType.Modrinth) {
+    const versions = Array.isArray(options.version) ? options.version : [options.version]
+    const dict = Object.fromEntries(versions.map((v) => [v.versionId, v]))
+    const resolved = await modrinth.getProjectVersionsById(versions.map((v) => v.versionId))
+    return resolved.map((ver) =>
+      buildModrinthInstanceFile(domain, ver, dict[ver.id]?.filename, dict[ver.id]?.icon),
+    )
+  }
+  const files = Array.isArray(options.file) ? options.file : [options.file]
+  const dict = Object.fromEntries(files.map((f) => [f.fileId, f]))
+  const resolved = await curseforge.getFiles(files.map((f) => f.fileId))
+  return resolved.map((cf) => buildCurseforgeInstanceFile(domain, cf, dict[cf.id]?.icon))
+}
+
+function getTargetVersionId(runtime: PartialRuntimeVersions, selectedVersion = ''): string {
+  if (selectedVersion) return selectedVersion
+  const mc = runtime.minecraft || '1.21.4'
+  if (runtime.neoForged) return `${mc}-neoforge-${runtime.neoForged}`
+  if (runtime.forge) return `${mc}-forge-${runtime.forge}`
+  if (runtime.fabricLoader) return `${mc}-fabric-${runtime.fabricLoader}`
+  if (runtime.quiltLoader) return `${mc}-quilt-${runtime.quiltLoader}`
+  return mc
+}
+
+function decodeBase64Json<T>(b64: string): T | undefined {
+  try {
+    const normalized = b64.replace(/-/g, '+').replace(/_/g, '/')
+    const json = atob(normalized)
+    return JSON.parse(json) as T
+  } catch {
+    return undefined
+  }
+}
+
+function toGameProfileAndTexture(rawProfile: {
+  id: string
+  name: string
+  properties?: Record<string, string> | Array<{ name: string; value: string }>
+}): GameProfileAndTexture {
+  const propsRecord: Record<string, string> = Array.isArray(rawProfile.properties)
+    ? Object.fromEntries(rawProfile.properties.map((p) => [p.name, p.value]))
+    : (rawProfile.properties || {})
+  let skinUrl = ''
+  let model: string | undefined
+  let capeUrl: string | undefined
+  if (propsRecord.textures) {
+    const parsed = decodeBase64Json<{
+      textures?: {
+        SKIN?: { url?: string; metadata?: { model?: string } }
+        CAPE?: { url?: string }
+      }
+    }>(propsRecord.textures)
+    skinUrl = parsed?.textures?.SKIN?.url || ''
+    model = parsed?.textures?.SKIN?.metadata?.model
+    capeUrl = parsed?.textures?.CAPE?.url
+  }
+  return {
+    id: rawProfile.id,
+    name: rawProfile.name,
+    properties: propsRecord,
+    textures: {
+      SKIN: model ? { url: skinUrl, metadata: { model } } : { url: skinUrl },
+      ...(capeUrl ? { CAPE: { url: capeUrl } } : {}),
+    },
+  }
 }
 
 const DEFAULT_INSTANCE_PATH = '/frost/instances/Frost-Android'
@@ -172,9 +384,13 @@ function createSharedStateWrapper<T extends object>(
   id: string,
   onCommit: (method: string, args: any[]) => Promise<void> | void,
   onRevalidate?: () => Promise<void> | void,
+  prototypeObj?: object,
 ): SharedState<T> & { commit: (method: string, ...args: any[]) => Promise<void> } {
   const emitter = new SimpleEmitter()
-  const state = raw as SharedState<T> & Record<string, any>
+  // Expose a plain shallow object clone so `useState` in syncableState.ts hooks
+  // all prototype mutation methods via `.commit(method, ...args)` while keeping
+  // `raw` updated for persistence.
+  const state = { ...(raw as Record<string, any>) } as SharedState<T> & Record<string, any>
   Object.defineProperty(state, '__androidEmitter', {
     value: emitter,
     enumerable: false,
@@ -199,8 +415,17 @@ function createSharedStateWrapper<T extends object>(
       return this
     },
     async commit(method: string, ...args: any[]) {
-      await onCommit(method, args)
       const payload = args.length <= 1 ? args[0] : args
+      const protoFn = (prototypeObj as any)?.[method] ?? (Object.getPrototypeOf(raw) as any)?.[method]
+      if (typeof protoFn === 'function') {
+        protoFn.apply(raw, args)
+      }
+      await onCommit(method, args)
+      if (!emitter.hasListeners('*') && typeof protoFn === 'function') {
+        protoFn.apply(state, args)
+      } else {
+        Object.assign(state, raw)
+      }
       emitter.emit(method, payload)
       emitter.emit('*', method, payload)
     },
@@ -277,7 +502,12 @@ export function installAndroidBridge(): void {
     },
   }
 
-  async function tryNativeCall(serviceKey: string, method: string, args: any[]): Promise<{ handled: boolean; value?: any }> {
+  async function tryNativeCall(
+    serviceKey: string,
+    method: string,
+    args: any[],
+    timeoutMs = 120000,
+  ): Promise<{ handled: boolean; value?: any }> {
     if (!nativeBridge?.callService) {
       return { handled: false }
     }
@@ -288,7 +518,7 @@ export function installAndroidBridge(): void {
           pendingNative.delete(reqId)
           resolve({ handled: false })
         }
-      }, 15000)
+      }, timeoutMs)
 
       pendingNative.set(reqId, {
         resolve: (val) => {
@@ -315,6 +545,41 @@ export function installAndroidBridge(): void {
     })
   }
 
+  const androidFetch: typeof fetch = async (input, init) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
+    if (nativeBridge?.callService) {
+      const headerEntries: Record<string, string> = {}
+      if (init?.headers) {
+        new Headers(init.headers).forEach((v, k) => {
+          headerEntries[k] = v
+        })
+      }
+      const res = await tryNativeCall(
+        'AndroidHttp',
+        'fetch',
+        [
+          {
+            url,
+            method: init?.method || 'GET',
+            headers: headerEntries,
+            body: typeof init?.body === 'string' ? init.body : undefined,
+          },
+        ],
+        30000,
+      )
+      if (res.handled && res.value && typeof res.value.status === 'number') {
+        const status = res.value.status as number
+        const noBody = status === 204 || status === 205 || status === 304
+        return new Response(noBody ? null : String(res.value.body ?? ''), {
+          status,
+          statusText: String(res.value.statusText || ''),
+          headers: res.value.headers || {},
+        })
+      }
+    }
+    return window.fetch(input, init)
+  }
+
   // Persistent SharedStates
   const settingsRaw = new Settings()
   Object.assign(settingsRaw, {
@@ -332,38 +597,77 @@ export function installAndroidBridge(): void {
     globalAssignMemory: true,
     ...loadJson<Partial<Settings>>(STORAGE_KEYS.settings),
   })
-  const settingsState = createSharedStateWrapper(settingsRaw, 'Settings', (method, args) => {
-    const payload = args[0]
-    if (method === 'localeSet' && typeof payload === 'string') settingsRaw.locale = payload
-    else if (method === 'themeSet' && payload) settingsRaw.theme = payload
-    else if (method === 'globalInstanceSetting' && payload && typeof payload === 'object') {
-      Object.assign(settingsRaw, payload)
-    } else if (method === 'apiSetsPreferenceSet') {
-      settingsRaw.apiSetsPreference = payload
-    }
+  const settingsState = createSharedStateWrapper(settingsRaw, 'Settings', () => {
     saveJson(STORAGE_KEYS.settings, settingsRaw)
-  })
+  }, undefined, Settings.prototype)
 
   const instanceStateRaw = new InstanceState()
   const savedInstances = loadJson<Instance[]>(STORAGE_KEYS.instances)
   const initialInstances = savedInstances?.length ? savedInstances : [createDefaultInstance()]
-  instanceStateRaw.instances = initialInstances
-  instanceStateRaw.all = Object.fromEntries(initialInstances.map((i) => [i.path, i]))
+  instanceStateRaw.instances = initialInstances.map((i) => ({ ...i }))
+  instanceStateRaw.all = Object.fromEntries(initialInstances.map((i) => [i.path, { ...i }]))
   if (!localStorage.getItem(STORAGE_KEYS.selectedInstance) && initialInstances[0]) {
     localStorage.setItem(STORAGE_KEYS.selectedInstance, initialInstances[0].path)
   }
-  const instancesState = createSharedStateWrapper(instanceStateRaw, 'InstanceState', () => {
-    saveJson(STORAGE_KEYS.instances, instanceStateRaw.instances)
-  })
+  const instancesState = createSharedStateWrapper(
+    instanceStateRaw,
+    'InstanceState',
+    () => {
+      saveJson(STORAGE_KEYS.instances, instanceStateRaw.instances)
+    },
+    async () => {
+      const nativeRes = await tryNativeCall('InstanceService', 'getSharedInstancesState', [], 15000)
+      if (nativeRes.handled && Array.isArray(nativeRes.value?.instances)) {
+        const list = nativeRes.value.instances as Instance[]
+        instanceStateRaw.instances = list.map((i) => ({ ...i }))
+        instanceStateRaw.all = Object.fromEntries(list.map((i) => [i.path, { ...i }]))
+        ;(instancesState as any).instances = list.map((i) => ({ ...i }))
+        ;(instancesState as any).all = Object.fromEntries(list.map((i) => [i.path, { ...i }]))
+        saveJson(STORAGE_KEYS.instances, instanceStateRaw.instances)
+      }
+    },
+    InstanceState.prototype,
+  )
 
-  const savedUsers = loadJson<Record<string, any>>(STORAGE_KEYS.users)
+  const savedUsers = loadJson<Record<string, UserProfile>>(STORAGE_KEYS.users)
   const userStateRaw = createDefaultUserState()
   if (savedUsers && Object.keys(savedUsers).length > 0) {
     userStateRaw.users = savedUsers
   }
-  const userState = createSharedStateWrapper(userStateRaw, 'UserState', () => {
-    saveJson(STORAGE_KEYS.users, userStateRaw.users)
-  })
+  const userSecrets = loadJson<Record<string, { accessToken: string; refreshToken?: string; clientToken?: string }>>(
+    STORAGE_KEYS.userSecrets,
+  ) || {}
+  const saveSecret = (userId: string, secret: { accessToken: string; refreshToken?: string; clientToken?: string }) => {
+    userSecrets[userId] = secret
+    saveJson(STORAGE_KEYS.userSecrets, userSecrets)
+  }
+  const userState = createSharedStateWrapper(
+    userStateRaw,
+    'UserState',
+    () => {
+      saveJson(STORAGE_KEYS.users, userStateRaw.users)
+    },
+    undefined,
+    UserState.prototype,
+  )
+
+  let authoritiesCache: AuthorityMetadata[] = (() => {
+    const defaults = getDefaultAndroidAuthorities()
+    const stored = loadJson<AuthorityMetadata[]>(STORAGE_KEYS.yggdrasilServices)
+    if (!stored?.length) return defaults
+    const map = new Map<string, AuthorityMetadata>()
+    for (const a of defaults) map.set(a.authority, a)
+    for (const a of stored) map.set(a.authority, a)
+    return Array.from(map.values())
+  })()
+  const saveAuthorities = () => {
+    saveJson(
+      STORAGE_KEYS.yggdrasilServices,
+      authoritiesCache.filter((a) => a.kind === 'yggdrasil'),
+    )
+  }
+
+  let activeLoginAbort: AbortController | undefined
 
   const javaStateRaw = new JavaState()
   javaStateRaw.all = [
@@ -389,7 +693,7 @@ export function installAndroidBridge(): void {
       arch: 'arm64',
     },
   ]
-  const javaState = createSharedStateWrapper(javaStateRaw, 'JavaState', () => {})
+  const javaState = createSharedStateWrapper(javaStateRaw, 'JavaState', () => {}, undefined, JavaState.prototype)
 
   const localVersionsRaw = new LocalVersions()
   localVersionsRaw.local = [
@@ -415,29 +719,107 @@ export function installAndroidBridge(): void {
       assets: '19',
     } as any,
   ]
-  const localVersionsState = createSharedStateWrapper(localVersionsRaw, 'LocalVersions', () => {})
+  const localVersionsState = createSharedStateWrapper(
+    localVersionsRaw,
+    'LocalVersions',
+    () => {},
+    undefined,
+    LocalVersions.prototype,
+  )
 
-  const resourceStateMap = new Map<string, SharedState<ResourceState> & { commit: (method: string, ...args: any[]) => Promise<void> }>()
-  const getResourceWatchState = (storagePrefix: string, path: string): SharedState<ResourceState> => {
-    const key = `${storagePrefix}${path}`
-    const existing = resourceStateMap.get(key)
-    if (existing) return existing
-    const raw = new ResourceState()
-    raw.files = loadJson<any[]>(key) ?? []
-    const shared = createSharedStateWrapper(raw, key, () => {
-      saveJson(key, raw.files)
+  type StoredResourceMeta = Record<string, {
+    modrinth?: { projectId: string; versionId: string }
+    curseforge?: { projectId: number; fileId: number }
+    icons?: string[]
+  }>
+  const loadResourceMeta = (instancePath: string): StoredResourceMeta =>
+    loadJson<StoredResourceMeta>(`${STORAGE_KEYS.resourceMetaPrefix}${instancePath}`) || {}
+  const saveResourceMeta = (instancePath: string, meta: StoredResourceMeta) => {
+    saveJson(`${STORAGE_KEYS.resourceMetaPrefix}${instancePath}`, meta)
+  }
+
+  const mergeResourceMetadata = (instancePath: string, files: any[]) => {
+    const metaMap = loadResourceMeta(instancePath)
+    return files.map((f) => {
+      const cleanName = String(f.fileName || '').replace(/\.disabled$/, '')
+      const relKey = `${f.domain || 'mods'}/${cleanName}`
+      const savedMeta = metaMap[relKey] || metaMap[cleanName]
+      if (!savedMeta) return f
+      return {
+        ...f,
+        metadata: {
+          ...f.metadata,
+          ...(savedMeta.modrinth ? { modrinth: savedMeta.modrinth } : {}),
+          ...(savedMeta.curseforge ? { curseforge: savedMeta.curseforge } : {}),
+        },
+        ...(savedMeta.icons?.length && !f.icons?.length ? { icons: savedMeta.icons } : {}),
+      }
     })
-    resourceStateMap.set(key, shared)
+  }
+
+  const resourceStateMap = new Map<
+    string,
+    {
+      raw: ResourceState
+      shared: SharedState<ResourceState> & { commit: (method: string, ...args: any[]) => Promise<void> }
+      instancePath: string
+      domain: string
+    }
+  >()
+  const getResourceWatchState = (
+    storagePrefix: string,
+    instancePath: string,
+    domain: string,
+    initialFiles?: any[],
+  ) => {
+    const key = `${storagePrefix}${instancePath}`
+    const existing = resourceStateMap.get(key)
+    if (existing) {
+      if (initialFiles) {
+        const merged = mergeResourceMetadata(instancePath, initialFiles)
+        existing.raw.files = merged.map((f) => ({ ...f }))
+        ;(existing.shared as any).files = merged.map((f) => ({ ...f }))
+        saveJson(key, existing.raw.files)
+      }
+      return existing.shared
+    }
+    const raw = new ResourceState()
+    raw.files = mergeResourceMetadata(instancePath, initialFiles ?? loadJson<any[]>(key) ?? [])
+    const shared = createSharedStateWrapper(
+      raw,
+      key,
+      () => {
+        saveJson(key, raw.files)
+      },
+      async () => {
+        const serviceKey =
+          domain === 'resourcepacks'
+            ? 'InstanceResourcePacksService'
+            : domain === 'shaderpacks'
+              ? 'InstanceShaderPacksService'
+              : 'InstanceModsService'
+        const nativeRes = await tryNativeCall(serviceKey, 'watch', [instancePath], 15000)
+        if (nativeRes.handled && Array.isArray(nativeRes.value?.files)) {
+          const merged = mergeResourceMetadata(instancePath, nativeRes.value.files)
+          raw.files = merged.map((f) => ({ ...f }))
+          ;(shared as any).files = merged.map((f) => ({ ...f }))
+          saveJson(key, raw.files)
+        }
+      },
+      ResourceState.prototype,
+    )
+    resourceStateMap.set(key, { raw, shared, instancePath, domain })
     return shared
   }
 
-  const modGroupState = createSharedStateWrapper(new InstanceModsGroupState(), 'InstanceModsGroupState', () => {})
-  const modpackState = createSharedStateWrapper(new ModpackState(), 'ModpackState', () => {})
-  const gameOptionsState = createSharedStateWrapper(new GameOptionsState(), 'GameOptionsState', () => {})
-  const savesState = createSharedStateWrapper(new Saves(), 'Saves', () => {})
-  const serverInfoState = createSharedStateWrapper(new ServerInfoState(), 'ServerInfoState', () => {})
-  const collectionState = createSharedStateWrapper(new LocalCollectionState(), 'LocalCollectionState', () => {})
-  const installStatusState = createSharedStateWrapper(new InstanceInstallStatus(), 'InstanceInstallStatus', () => {})
+  const modGroupState = createSharedStateWrapper(new InstanceModsGroupState(), 'InstanceModsGroupState', () => {}, undefined, InstanceModsGroupState.prototype)
+  const modpackState = createSharedStateWrapper(new ModpackState(), 'ModpackState', () => {}, undefined, ModpackState.prototype)
+  const gameOptionsRaw = new GameOptionsState()
+  const gameOptionsState = createSharedStateWrapper(gameOptionsRaw, 'GameOptionsState', () => {}, undefined, GameOptionsState.prototype)
+  const savesState = createSharedStateWrapper(new Saves(), 'Saves', () => {}, undefined, Saves.prototype)
+  const serverInfoState = createSharedStateWrapper(new ServerInfoState(), 'ServerInfoState', () => {}, undefined, ServerInfoState.prototype)
+  const collectionState = createSharedStateWrapper(new LocalCollectionState(), 'LocalCollectionState', () => {}, undefined, LocalCollectionState.prototype)
+  const installStatusState = createSharedStateWrapper(new InstanceInstallStatus(), 'InstanceInstallStatus', () => {}, undefined, InstanceInstallStatus.prototype)
 
   let cachedMcVersions: any
   async function fetchMinecraftVersions() {
@@ -472,11 +854,494 @@ export function installAndroidBridge(): void {
     }
   }
 
-  async function handleFallbackServiceCall(serviceKey: string, method: string, args: any[]): Promise<any> {
+  const parseXErrReason = (xErr: number): Extract<UserException['exception'], { type: 'userExchangeXboxTokenFailed' }>['reason'] | undefined => {
+    const map: Record<number, Extract<UserException['exception'], { type: 'userExchangeXboxTokenFailed' }>['reason']> = {
+      2148916227: 'BANNED',
+      2148916233: 'NO_XBOX_PROFILE',
+      2148916235: 'REGION_LOCKED',
+      2148916236: 'ADULT_VERIFICATION_REQUIRED',
+      2148916237: 'ADULT_VERIFICATION_REQUIRED',
+      2148916238: 'CHILD_ACCOUNT',
+    }
+    return map[xErr]
+  }
+
+  const syncUserToNative = async (profile: UserProfile) => {
+    const secret = userSecrets[profile.id]
+    const activeGameProfile = profile.profiles[profile.selectedProfile]
+    await tryNativeCall(
+      'UserService',
+      'syncAccount',
+      [
+        {
+          userId: profile.id,
+          username: activeGameProfile?.name || profile.username,
+          profileId: activeGameProfile?.id || profile.selectedProfile || '0000000000003000a000000000000001',
+          accessToken: secret?.accessToken || '0',
+          clientToken: secret?.clientToken || '0',
+          authority: profile.authority,
+          isMicrosoft: profile.authority === AUTHORITY_MICROSOFT,
+          expiredAt: profile.expiredAt,
+        },
+      ],
+      10000,
+    ).catch(() => {})
+  }
+
+  const exchangeMicrosoftForMinecraft = async (msAccessToken: string, refreshToken: string | undefined, hintUsername: string, signal: AbortSignal): Promise<UserProfile> => {
+    const authenticator = new MicrosoftAuthenticator({ fetch: androidFetch })
+    let xstsRes
+    try {
+      const tokens = await authenticator.acquireXBoxToken(msAccessToken, signal)
+      xstsRes = tokens.minecraftXstsResponse
+    } catch (e: any) {
+      if (typeof e?.XErr !== 'undefined') {
+        const xErr = Number(e.XErr)
+        throw new UserException({
+          type: 'userExchangeXboxTokenFailed',
+          xErr,
+          reason: parseXErrReason(xErr),
+        }, e.message || 'Xbox Live authorization failed')
+      }
+      // Fallback without WebCrypto device token if WebView crypto.subtle is restricted
+      try {
+        const xbl = await authenticator.authenticateXboxLive(msAccessToken, signal)
+        xstsRes = await authenticator.authorizeXboxLive(xbl.Token, 'rp://api.minecraftservices.com/', signal)
+      } catch (inner: any) {
+        if (typeof inner?.XErr !== 'undefined') {
+          const xErr = Number(inner.XErr)
+          throw new UserException({
+            type: 'userExchangeXboxTokenFailed',
+            xErr,
+            reason: parseXErrReason(xErr),
+          }, inner.message || 'Xbox Live authorization failed')
+        }
+        throw inner
+      }
+    }
+
+    const uhs = xstsRes?.DisplayClaims?.xui?.[0]?.uhs || ''
+    const mcAuth = await authenticator.loginMinecraftWithXBox(uhs, xstsRes.Token, signal)
+    const profileResp = await androidFetch('https://api.minecraftservices.com/minecraft/profile', {
+      headers: { Authorization: `Bearer ${mcAuth.access_token}` },
+      signal,
+    })
+    if (profileResp.status === 404) {
+      throw new UserException({
+        type: 'fetchMinecraftProfileFailed',
+        errorType: 'ProfileNotFoundError',
+        error: 'NOT_FOUND',
+        errorMessage: 'Minecraft profile not found on this Microsoft account',
+        developerMessage: 'ProfileNotFoundError',
+      }, 'Minecraft profile not found')
+    }
+    if (!profileResp.ok) {
+      throw new UserException({
+        type: 'fetchMinecraftProfileFailed',
+        errorType: `HTTP_${profileResp.status}`,
+        error: `HTTP_${profileResp.status}`,
+        errorMessage: await profileResp.text(),
+        developerMessage: 'Failed to fetch Minecraft profile',
+      }, 'Failed to fetch Minecraft profile')
+    }
+    const mcProfile = (await profileResp.json()) as {
+      id: string
+      name: string
+      skins?: Array<{ id: string; state: 'ACTIVE' | 'INACTIVE'; url: string; variant: 'CLASSIC' | 'SLIM' }>
+      capes?: Array<{ id: string; state: 'ACTIVE' | 'INACTIVE'; url: string; alias?: string }>
+    }
+    const activeSkin = mcProfile.skins?.find((s) => s.state === 'ACTIVE') || mcProfile.skins?.[0]
+    const profileId = mcProfile.id
+    const userId = normalizeUserId(profileId, AUTHORITY_MICROSOFT)
+    const userProfile: UserProfile = {
+      id: userId,
+      username: hintUsername || mcProfile.name,
+      invalidated: false,
+      authority: AUTHORITY_MICROSOFT,
+      expiredAt: Date.now() + (mcAuth.expires_in || 86400) * 1000,
+      selectedProfile: profileId,
+      profiles: {
+        [profileId]: {
+          id: profileId,
+          name: mcProfile.name,
+          textures: {
+            SKIN: activeSkin?.url
+              ? { url: activeSkin.url, ...(activeSkin.variant === 'SLIM' ? { metadata: { model: 'slim' } } : {}) }
+              : { url: '' },
+          },
+          skins: mcProfile.skins,
+          capes: mcProfile.capes,
+        },
+      },
+    }
+    saveSecret(userId, { accessToken: mcAuth.access_token, refreshToken })
+    return userProfile
+  }
+
+  const loginWithMicrosoft = async (opts: LoginOptions, signal: AbortSignal): Promise<UserProfile> => {
+    const userEmitter = getServiceEmitter('UserService')
+    const dcBody = new URLSearchParams({
+      client_id: MICROSOFT_CLIENT_ID,
+      scope: 'XboxLive.signin XboxLive.offline_access offline_access',
+    })
+    const dcResp = await androidFetch('https://login.microsoftonline.com/consumers/oauth2/v2.0/devicecode', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: dcBody.toString(),
+      signal,
+    })
+    if (!dcResp.ok) {
+      throw new UserException({
+        type: 'userAcquireMicrosoftTokenFailed',
+        reason: 'NETWORK_ERROR',
+      }, `Device code request failed (${dcResp.status})`)
+    }
+    const dc = (await dcResp.json()) as {
+      device_code: string
+      user_code: string
+      verification_uri: string
+      expires_in: number
+      interval?: number
+      message?: string
+    }
+
+    userEmitter.emit('microsoft-authorize-url', dc.verification_uri)
+    userEmitter.emit('device-code', {
+      userCode: dc.user_code,
+      deviceCode: dc.device_code,
+      verificationUri: dc.verification_uri,
+      expiresIn: dc.expires_in,
+      interval: dc.interval ?? 5,
+      message: dc.message || '',
+    })
+    nativeBridge?.openUrl?.(dc.verification_uri)
+
+    const deadline = Date.now() + (dc.expires_in || 600) * 1000
+    let intervalMs = Math.max(3000, (dc.interval || 5) * 1000)
+
+    while (Date.now() < deadline) {
+      if (signal.aborted) {
+        throw new UserException({ type: 'userAcquireMicrosoftTokenFailed', reason: 'USER_CANCELED' }, 'Login cancelled')
+      }
+      await new Promise((resolve) => window.setTimeout(resolve, intervalMs))
+      if (signal.aborted) {
+        throw new UserException({ type: 'userAcquireMicrosoftTokenFailed', reason: 'USER_CANCELED' }, 'Login cancelled')
+      }
+      const tokenBody = new URLSearchParams({
+        grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
+        client_id: MICROSOFT_CLIENT_ID,
+        device_code: dc.device_code,
+      })
+      const tokenResp = await androidFetch('https://login.microsoftonline.com/consumers/oauth2/v2.0/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: tokenBody.toString(),
+        signal,
+      })
+      const tokenJson = (await tokenResp.json().catch(() => ({}))) as {
+        access_token?: string
+        refresh_token?: string
+        error?: string
+        error_description?: string
+      }
+      if (tokenResp.ok && tokenJson.access_token) {
+        return exchangeMicrosoftForMinecraft(tokenJson.access_token, tokenJson.refresh_token, opts.username || '', signal)
+      }
+      if (tokenJson.error === 'authorization_pending') {
+        continue
+      }
+      if (tokenJson.error === 'slow_down') {
+        intervalMs += 3000
+        continue
+      }
+      if (tokenJson.error === 'expired_token') {
+        throw new UserException({ type: 'loginTimeout' }, 'Device code expired, please try again')
+      }
+      if (tokenJson.error === 'access_denied') {
+        throw new UserException({ type: 'userAcquireMicrosoftTokenFailed', reason: 'USER_CANCELED' }, 'Access denied')
+      }
+      throw new UserException({
+        type: 'userAcquireMicrosoftTokenFailed',
+      }, tokenJson.error_description || tokenJson.error || 'Microsoft token error')
+    }
+    throw new UserException({ type: 'loginTimeout' }, 'Microsoft sign-in timed out')
+  }
+
+  const loginWithYggdrasil = async (opts: LoginOptions, signal: AbortSignal): Promise<UserProfile> => {
+    const authority = opts.authority
+    const client = new YggdrasilThirdPartyClient(authority, { fetch: androidFetch })
+    const clientToken = crypto?.randomUUID?.()?.replace(/-/g, '') || `${Date.now()}`
+    try {
+      const auth = await client.login({
+        username: opts.username,
+        password: opts.password ?? '',
+        requestUser: true,
+        clientToken,
+      }, signal)
+
+      const profilesRecord: Record<string, GameProfileAndTexture> = {}
+      const list = auth.availableProfiles?.length
+        ? auth.availableProfiles
+        : auth.selectedProfile
+          ? [auth.selectedProfile]
+          : []
+      for (const p of list) {
+        try {
+          const full = await client.lookup(p.id, true, signal)
+          profilesRecord[p.id] = toGameProfileAndTexture(full)
+        } catch {
+          profilesRecord[p.id] = toGameProfileAndTexture(p)
+        }
+      }
+      const selectedId = auth.selectedProfile?.id || list[0]?.id || ''
+      const rawUserId = auth.user?.id || selectedId || opts.username
+      const userId = normalizeUserId(rawUserId, authority)
+      const userProfile: UserProfile = {
+        id: userId,
+        username: opts.username,
+        invalidated: false,
+        authority,
+        expiredAt: Date.now() + 86400_000,
+        selectedProfile: selectedId,
+        profiles: profilesRecord,
+      }
+      saveSecret(userId, { accessToken: auth.accessToken, clientToken: auth.clientToken || clientToken })
+      return userProfile
+    } catch (e: any) {
+      if (e instanceof YggdrasilError) {
+        const invalid = e.error === 'ForbiddenOperationException' || e.error === 'IllegalArgumentException' || e.statusCode === 403
+        throw new UserException({ type: invalid ? 'loginInvalidCredentials' : 'loginGeneral' }, e.errorMessage || e.message)
+      }
+      throw new UserException({ type: 'loginGeneral' }, e?.message || 'Yggdrasil authentication failed')
+    }
+  }
+
+  const getWatchedForRelativePath = (instancePath: string, relPath: string) => {
+    if (relPath.startsWith('resourcepacks/')) {
+      return { prefix: STORAGE_KEYS.resourcePacksPrefix, domain: ResourceDomain.ResourcePacks }
+    }
+    if (relPath.startsWith('shaderpacks/')) {
+      return { prefix: STORAGE_KEYS.shaderPacksPrefix, domain: ResourceDomain.ShaderPacks }
+    }
+    return { prefix: STORAGE_KEYS.modsPrefix, domain: ResourceDomain.Mods }
+  }
+
+  const recordResourceMarketMetadata = (instancePath: string, files: InstanceFile[]) => {
+    const meta = loadResourceMeta(instancePath)
+    let changed = false
+    for (const f of files) {
+      if (f.modrinth || f.curseforge || (f as ResolvedAndroidMarketFile).icon) {
+        const cleanRel = String(f.path || '').replace(/^\/+/, '')
+        const cleanName = cleanRel.split('/').pop() || cleanRel
+        const icon = (f as ResolvedAndroidMarketFile).icon
+        const entry = {
+          ...(f.modrinth ? { modrinth: f.modrinth } : {}),
+          ...(f.curseforge ? { curseforge: f.curseforge } : {}),
+          ...(icon ? { icons: [icon] } : {}),
+        }
+        meta[cleanRel] = entry
+        meta[cleanName] = entry
+        changed = true
+      }
+    }
+    if (changed) saveResourceMeta(instancePath, meta)
+  }
+
+  const installInstanceFiles = async (options: { path: string; oldFiles?: InstanceFile[]; files?: InstanceFile[] }) => {
+    const instancePath = options.path || DEFAULT_INSTANCE_PATH
+    const oldFiles = options.oldFiles || []
+    const files = (options.files || []) as ResolvedAndroidMarketFile[]
+    recordResourceMarketMetadata(instancePath, files)
+
+    const nativeRes = await tryNativeCall(
+      'InstanceInstallService',
+      'installInstanceFiles',
+      [{ path: instancePath, oldFiles, files }],
+      180000,
+    )
+    if (!nativeRes.handled && nativeBridge?.callService) {
+      throw new Error('Android native installer could not complete file download')
+    }
+
+    // Group updates per resource domain so UI lists refresh immediately
+    const removedByPrefix = new Map<string, string[]>()
+    for (const oldFile of oldFiles) {
+      const rel = String(oldFile.path || '').replace(/^\/+/, '')
+      const { prefix } = getWatchedForRelativePath(instancePath, rel)
+      const fullPath = rel.startsWith('/') ? rel : `${instancePath}/${rel}`
+      const arr = removedByPrefix.get(prefix) || []
+      arr.push(fullPath)
+      removedByPrefix.set(prefix, arr)
+    }
+    for (const [prefix, paths] of removedByPrefix) {
+      const entry = resourceStateMap.get(`${prefix}${instancePath}`)
+      if (entry) {
+        await entry.shared.commit('filesUpdates', paths.map((p) => [p, ResourceAction.Remove]))
+      }
+    }
+
+    const upsertsByDomain = new Map<string, { prefix: string; domain: ResourceDomain; items: any[] }>()
+    for (const file of files) {
+      const rel = String(file.path || '').replace(/^\/+/, '')
+      const { prefix, domain } = getWatchedForRelativePath(instancePath, rel)
+      const fileName = rel.split('/').pop() || rel
+      const cleanName = fileName.replace(/\.(disabled|jar|zip)$/i, '')
+      const fullPath = `${instancePath}/${rel}`
+      const resourceObj = {
+        path: fullPath,
+        fileName,
+        name: cleanName,
+        size: file.size || 0,
+        ino: Math.abs(fullPath.split('').reduce((a, c) => ((a << 5) - a + c.charCodeAt(0)) | 0, 0)),
+        mtime: Date.now(),
+        hash: file.hashes?.sha1 || file.hashes?.md5 || `${Date.now()}`,
+        domain,
+        storedDate: Date.now(),
+        ...(file.icon ? { icons: [file.icon] } : {}),
+        metadata: {
+          ...(file.modrinth ? { modrinth: file.modrinth } : {}),
+          ...(file.curseforge ? { curseforge: file.curseforge } : {}),
+        },
+      }
+      const bucket = upsertsByDomain.get(prefix) || { prefix, domain, items: [] }
+      bucket.items.push(resourceObj)
+      upsertsByDomain.set(prefix, bucket)
+    }
+
+    for (const { prefix, items } of upsertsByDomain.values()) {
+      const entry = resourceStateMap.get(`${prefix}${instancePath}`)
+      if (entry) {
+        await entry.shared.commit('filesUpdates', items.map((item) => [item, ResourceAction.Upsert]))
+      } else {
+        const key = `${prefix}${instancePath}`
+        const current = loadJson<any[]>(key) || []
+        const byPath = new Map(current.map((c) => [c.path, c]))
+        for (const item of items) byPath.set(item.path, item)
+        saveJson(key, Array.from(byPath.values()))
+      }
+    }
+  }
+
+  const syncResourceStateWithNative = async (serviceKey: string, prefix: string, domain: ResourceDomain, instancePath: string) => {
+    const nativeRes = await tryNativeCall(serviceKey, 'watch', [instancePath], 15000)
+    const files = nativeRes.handled && Array.isArray(nativeRes.value?.files)
+      ? nativeRes.value.files
+      : undefined
+    return getResourceWatchState(prefix, instancePath, domain, files)
+  }
+
+  const handleResourceDomainService = async (
+    domain: 'mods' | 'resourcepacks' | 'shaderpacks',
+    resourceDomain: ResourceDomain,
+    prefix: string,
+    serviceKey: string,
+    method: string,
+    args: any[],
+  ) => {
+    if (method === 'watch') {
+      const instancePath = String(args[0] || DEFAULT_INSTANCE_PATH)
+      return syncResourceStateWithNative(serviceKey, prefix, resourceDomain, instancePath)
+    }
+    if (method === 'resolveFromMarket') {
+      const opts = args[0] as InstallMarketOptionWithInstance
+      return resolveMarketFilesForDomain(domain, opts)
+    }
+    if (method === 'installFromMarket') {
+      const opts = args[0] as InstallMarketOptionWithInstance
+      const files = await resolveMarketFilesForDomain(domain, opts)
+      await installInstanceFiles({ path: opts.instancePath, oldFiles: [], files })
+      return files.map((f) => `${opts.instancePath}/${f.path}`)
+    }
+    if (method === 'enable' || method === 'disable') {
+      await tryNativeCall(serviceKey, method, args, 30000)
+      const opts = args[0] as { path?: string; files?: Array<string | { path: string }> } | undefined
+      if (opts?.path) {
+        await syncResourceStateWithNative(serviceKey, prefix, resourceDomain, opts.path)
+      }
+      return
+    }
+    if (method === 'uninstall') {
+      await tryNativeCall(serviceKey, method, args, 30000)
+      const opts = args[0] as { path?: string; files?: Array<string | { path: string }> } | undefined
+      if (opts?.path) {
+        const watched = resourceStateMap.get(`${prefix}${opts.path}`)
+        const pathsToRemove = (opts.files || [])
+          .map((f) => (typeof f === 'string' ? f : f.path))
+          .filter(Boolean)
+        if (watched && pathsToRemove.length > 0) {
+          await watched.shared.commit('filesUpdates', pathsToRemove.map((p) => [p, ResourceAction.Remove]))
+        }
+      }
+      return
+    }
+    if (method === 'searchInstalled') {
+      const query = String(args[0] || '').toLowerCase()
+      const results: any[] = []
+      for (const entry of resourceStateMap.values()) {
+        for (const f of entry.raw.files) {
+          if (!query || f.fileName?.toLowerCase().includes(query) || f.name?.toLowerCase().includes(query)) {
+            results.push(f)
+          }
+        }
+      }
+      return results
+    }
+    return undefined
+  }
+
+  const installVersionForInstance = async (runtime: PartialRuntimeVersions, instancePath = '', selectedVersion = '') => {
+    const versionId = getTargetVersionId(runtime, selectedVersion)
+    const mcVersion = runtime.minecraft || '1.21.4'
+    let versionJsonStr = ''
+    try {
+      if (runtime.fabricLoader) {
+        const resp = await androidFetch(`https://meta.fabricmc.net/v2/versions/loader/${encodeURIComponent(mcVersion)}/${encodeURIComponent(runtime.fabricLoader)}/profile/json`)
+        if (resp.ok) versionJsonStr = await resp.text()
+      } else if (runtime.quiltLoader) {
+        const resp = await androidFetch(`https://meta.quiltmc.org/v3/versions/loader/${encodeURIComponent(mcVersion)}/${encodeURIComponent(runtime.quiltLoader)}/profile/json`)
+        if (resp.ok) versionJsonStr = await resp.text()
+      }
+    } catch {
+      // Version metadata will still register cleanly
+    }
+    if (versionJsonStr) {
+      await tryNativeCall('VersionInstallService', 'installVersionJson', [{ id: versionId, json: versionJsonStr }], 30000)
+    }
+    const header: VersionHeader = {
+      id: versionId,
+      minecraft: mcVersion,
+      fabric: runtime.fabricLoader || '',
+      forge: runtime.forge || '',
+      neoForged: runtime.neoForged || '',
+      quilt: runtime.quiltLoader || '',
+      optifine: runtime.optifine || '',
+      labyMod: runtime.labyMod || '',
+      folder: `/frost/versions/${versionId}`,
+      pathChain: [`/frost/versions/${versionId}`, `/frost/versions/${mcVersion}`],
+      inheritances: versionId === mcVersion ? [versionId] : [versionId, mcVersion],
+      libraries: [],
+      arguments: { game: [], jvm: [] },
+      mainClass: runtime.fabricLoader || runtime.quiltLoader
+        ? 'net.fabricmc.loader.impl.launch.knot.KnotClient'
+        : 'net.minecraft.client.main.Main',
+      minimumLauncherVersion: 21,
+      releaseTime: new Date().toISOString(),
+      time: new Date().toISOString(),
+      type: 'release',
+      assets: '19',
+      path: instancePath,
+    } as any
+    await localVersionsState.commit('localVersionAdd', header)
+    return { version: versionId, localVersion: header }
+  }
+
+  async function handleServiceCall(serviceKey: string, method: string, args: any[]): Promise<any> {
     switch (serviceKey) {
       case 'BaseService': {
         if (method === 'getSettings') return settingsState
         if (method === 'getEnvironment') {
+          const nativeRes = await tryNativeCall(serviceKey, method, args, 5000)
+          if (nativeRes.handled && nativeRes.value) return nativeRes.value
           const env: Environment = {
             os: 'linux',
             arch: 'arm64',
@@ -491,15 +1356,21 @@ export function installAndroidBridge(): void {
           }
           return env
         }
-        if (method === 'getGameDataDirectory') return '/frost'
+        if (method === 'getGameDataDirectory') {
+          const nativeRes = await tryNativeCall(serviceKey, method, args, 5000)
+          return nativeRes.handled ? nativeRes.value : '/frost'
+        }
         if (method === 'getMemoryStatus') {
+          const nativeRes = await tryNativeCall(serviceKey, method, args, 5000)
+          if (nativeRes.handled && nativeRes.value) return nativeRes.value
           const deviceMemGb = (navigator as any).deviceMemory || 4
           const total = deviceMemGb * 1024 * 1024 * 1024
           return { total, free: Math.round(total * 0.45) }
         }
         if (method === 'getNetworkStatus') return { pools: {}, downloadSpeed: 0 }
         if (method === 'handleUrl' && typeof args[0] === 'string') {
-          nativeBridge?.openUrl?.(args[0])
+          if (nativeBridge?.openUrl) nativeBridge.openUrl(args[0])
+          else window.open(args[0], '_blank')
           return true
         }
         if (method === 'validateDataDictionary') return undefined
@@ -507,12 +1378,20 @@ export function installAndroidBridge(): void {
       }
 
       case 'InstanceService': {
-        if (method === 'getSharedInstancesState') return instancesState
+        if (method === 'getSharedInstancesState') {
+          await instancesState.revalidate()
+          return instancesState
+        }
         if (method === 'createInstance') {
           const option = args[0] || {}
+          const nativeRes = await tryNativeCall(serviceKey, method, [option], 15000)
           const base = createDefaultInstance()
           const name = String(option.name || `Frost-${Date.now()}`).trim()
-          const path = String(option.path || `/frost/instances/${name.replace(/[^a-zA-Z0-9._-]/g, '_')}`)
+          const path = String(
+            (nativeRes.handled && typeof nativeRes.value === 'string' && nativeRes.value) ||
+            option.path ||
+            `/frost/instances/${name.replace(/[^a-zA-Z0-9._-]/g, '_')}`,
+          )
           const created: Instance = {
             ...base,
             ...option,
@@ -523,50 +1402,39 @@ export function installAndroidBridge(): void {
             creationDate: Date.now(),
             lastAccessDate: Date.now(),
           }
-          instanceStateRaw.instanceAdd(created)
-          saveJson(STORAGE_KEYS.instances, instanceStateRaw.instances)
           await instancesState.commit('instanceAdd', created)
           return path
         }
         if (method === 'editInstance') {
           const opts = args[0]
           if (opts?.instancePath) {
+            await tryNativeCall(serviceKey, method, [opts], 15000)
             const payload = { ...opts, path: opts.instancePath }
-            instanceStateRaw.instanceEdit(payload)
-            saveJson(STORAGE_KEYS.instances, instanceStateRaw.instances)
             await instancesState.commit('instanceEdit', payload)
           }
           return
         }
         if (method === 'deleteInstance' && typeof args[0] === 'string') {
-          instanceStateRaw.instanceRemove(args[0])
-          saveJson(STORAGE_KEYS.instances, instanceStateRaw.instances)
+          await tryNativeCall(serviceKey, method, args, 15000)
           await instancesState.commit('instanceRemove', args[0])
           return
         }
         return undefined
       }
 
-      case 'InstanceModsService': {
-        if (method === 'watch') return getResourceWatchState(STORAGE_KEYS.modsPrefix, String(args[0] || DEFAULT_INSTANCE_PATH))
-        if (method === 'searchInstalled') return []
-        return undefined
-      }
+      case 'InstanceModsService':
+        return handleResourceDomainService('mods', ResourceDomain.Mods, STORAGE_KEYS.modsPrefix, serviceKey, method, args)
 
       case 'InstanceModsGroupService': {
         if (method === 'getGroupState') return modGroupState
         return {}
       }
 
-      case 'InstanceResourcePacksService': {
-        if (method === 'watch') return getResourceWatchState(STORAGE_KEYS.resourcePacksPrefix, String(args[0] || DEFAULT_INSTANCE_PATH))
-        return undefined
-      }
+      case 'InstanceResourcePacksService':
+        return handleResourceDomainService('resourcepacks', ResourceDomain.ResourcePacks, STORAGE_KEYS.resourcePacksPrefix, serviceKey, method, args)
 
-      case 'InstanceShaderPacksService': {
-        if (method === 'watch') return getResourceWatchState(STORAGE_KEYS.shaderPacksPrefix, String(args[0] || DEFAULT_INSTANCE_PATH))
-        return undefined
-      }
+      case 'InstanceShaderPacksService':
+        return handleResourceDomainService('shaderpacks', ResourceDomain.ShaderPacks, STORAGE_KEYS.shaderPacksPrefix, serviceKey, method, args)
 
       case 'InstanceSavesService': {
         if (method === 'watch') return savesState
@@ -575,6 +1443,21 @@ export function installAndroidBridge(): void {
 
       case 'InstanceOptionsService': {
         if (method === 'watch') return gameOptionsState
+        if (method === 'editGameOptions') {
+          const opts = args[0] || {}
+          await gameOptionsState.commit('gameOptionsSet', opts)
+          return
+        }
+        if (method === 'getShaderOptions' || method === 'getIrisShaderOptions' || method === 'getOculusShaderOptions') {
+          return { shaderPack: gameOptionsRaw.shaderPack || '' }
+        }
+        if (method === 'editShaderOptions' || method === 'editIrisShaderOptions' || method === 'editOculusShaderOptions') {
+          const opts = args[0] || {}
+          if (typeof opts.shaderPack === 'string') {
+            await gameOptionsState.commit('shaderPackSet', opts.shaderPack)
+          }
+          return
+        }
         return undefined
       }
 
@@ -585,11 +1468,128 @@ export function installAndroidBridge(): void {
 
       case 'InstanceInstallService': {
         if (method === 'watchInstanceInstall') return installStatusState
+        if (method === 'installInstanceFiles') {
+          await installInstanceFiles(args[0])
+          return
+        }
+        if (method === 'getInstanceInstallManifest') {
+          const p = String(args[0] || '')
+          return loadJson(`${STORAGE_KEYS.installManifestPrefix}${p}`)
+        }
+        if (method === 'stageInstanceFiles' || method === 'setInstanceInstallManifest') {
+          const opts = args[0] || {}
+          const manifest = {
+            instance: opts.path,
+            files: opts.files || [],
+            oldFiles: opts.oldFiles || [],
+          }
+          saveJson(`${STORAGE_KEYS.installManifestPrefix}${opts.path}`, manifest)
+          return manifest
+        }
+        if (method === 'applyInstanceInstallManifest') {
+          const p = String(args[0] || '')
+          const manifest = loadJson<{ instance: string; files: InstanceFile[]; oldFiles: InstanceFile[] }>(
+            `${STORAGE_KEYS.installManifestPrefix}${p}`,
+          )
+          if (manifest) {
+            await installInstanceFiles({ path: p, files: manifest.files, oldFiles: manifest.oldFiles })
+            localStorage.removeItem(`${STORAGE_KEYS.installManifestPrefix}${p}`)
+          }
+          return
+        }
+        if (method === 'discardInstanceInstallManifest') {
+          localStorage.removeItem(`${STORAGE_KEYS.installManifestPrefix}${String(args[0] || '')}`)
+          return
+        }
         return undefined
       }
 
       case 'ModpackService': {
         if (method === 'getModpackState') return modpackState
+        if (method === 'installModapckFromMarket') {
+          const opts = args[0] as InstallMarketOptions
+          const resolved = await resolveMarketFilesForDomain('', opts)
+          const first = resolved[0]
+          if (!first || !first.downloads[0]) {
+            throw new Error('Marketplace did not return a modpack download URL')
+          }
+          const nativeRes = await tryNativeCall(
+            'ModpackService',
+            'downloadModpack',
+            [{ url: first.downloads[0], fileName: first.path, hashes: first.hashes }],
+            180000,
+          )
+          const localPath = (nativeRes.handled && typeof nativeRes.value === 'string' && nativeRes.value)
+            ? nativeRes.value
+            : `/frost/modpacks/${first.path}`
+          saveJson(`${STORAGE_KEYS.modpackCachePrefix}${localPath}`, {
+            fileName: first.path,
+            url: first.downloads[0],
+            icon: first.icon,
+            modrinth: first.modrinth,
+            curseforge: first.curseforge,
+          })
+          return [localPath]
+        }
+        if (method === 'importModpack') {
+          const modpackPath = String(args[0] || '')
+          const iconUrl = typeof args[1] === 'string' ? args[1] : undefined
+          const upstream = args[2]
+          const targetInstancePath = typeof args[3] === 'string' ? args[3] : undefined
+
+          const nativeRes = await tryNativeCall(
+            'ModpackService',
+            'importModpack',
+            [{ path: modpackPath, icon: iconUrl, upstream, instancePath: targetInstancePath }],
+            180000,
+          )
+          if (nativeRes.handled && nativeRes.value?.instancePath) {
+            const res = nativeRes.value as {
+              instancePath: string
+              version?: string
+              name?: string
+              runtime?: PartialRuntimeVersions
+              curseforgeFiles?: Array<{ projectId: number; fileId: number }>
+              instance?: Instance
+            }
+            if (res.curseforgeFiles?.length) {
+              const cfFiles = await resolveMarketFilesForDomain('mods', {
+                market: MarketType.CurseForge,
+                file: res.curseforgeFiles.map((f) => ({ fileId: f.fileId })),
+              })
+              await installInstanceFiles({ path: res.instancePath, oldFiles: [], files: cfFiles })
+            }
+            if (res.instance) {
+              const existing = instanceStateRaw.all[res.instancePath]
+              if (existing) await instancesState.commit('instanceEdit', { ...res.instance, path: res.instancePath })
+              else await instancesState.commit('instanceAdd', res.instance)
+            } else {
+              await instancesState.revalidate()
+            }
+            return {
+              instancePath: res.instancePath,
+              version: res.version || '',
+              runtime: res.runtime || { minecraft: '1.21.4' },
+            }
+          }
+
+          // Fallback when running in pure Vite browser preview without native ZIP extractor
+          const cached = loadJson<{ fileName?: string; icon?: string }>(`${STORAGE_KEYS.modpackCachePrefix}${modpackPath}`)
+          const fallbackName = (cached?.fileName || modpackPath.split('/').pop() || 'Modpack').replace(/\.(mrpack|zip)$/i, '')
+          const path = targetInstancePath || `/frost/instances/${fallbackName.replace(/[^a-zA-Z0-9._-]/g, '_')}`
+          const runtime: PartialRuntimeVersions = { minecraft: '1.21.4', fabricLoader: '0.16.10' }
+          if (!instanceStateRaw.all[path]) {
+            await instancesState.commit('instanceAdd', {
+              ...createDefaultInstance(),
+              name: fallbackName,
+              path,
+              icon: iconUrl || cached?.icon || '',
+              upstream,
+              runtime: { ...createDefaultInstance().runtime, ...runtime },
+            })
+          }
+          return { instancePath: path, version: '', runtime }
+        }
         return undefined
       }
 
@@ -600,47 +1600,200 @@ export function installAndroidBridge(): void {
 
       case 'UserService': {
         if (method === 'getUserState') return userState
-        if (method === 'getSupportedAuthorityMetadata') return []
-        if (method === 'login') {
-          const opts = args[0] || {}
-          const id = `offline-${Date.now()}`
-          const profileId = crypto?.randomUUID?.()?.replace(/-/g, '') || `${Date.now()}`
-          const profile = {
-            id,
-            username: String(opts.username || 'FrostPlayer'),
-            selectedProfile: profileId,
-            invalidated: false,
-            authority: opts.authority || AUTHORITY_DEV,
-            expiredAt: Number.MAX_SAFE_INTEGER,
-            profiles: {
-              [profileId]: {
-                id: profileId,
-                name: String(opts.username || 'FrostPlayer'),
-                textures: { SKIN: { url: '' } },
+        if (method === 'getSupportedAuthorityMetadata') return authoritiesCache
+        if (method === 'addYggdrasilService') {
+          const rawUrl = String(args[0] || '').trim()
+          if (!rawUrl) return
+          const normalized = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`
+          let injectorMeta: AuthlibInjectorApiProfile | undefined
+          try {
+            const resp = await androidFetch(normalized)
+            if (resp.ok) {
+              injectorMeta = (await resp.json()) as AuthlibInjectorApiProfile
+            }
+          } catch {
+            // Keep minimal metadata so the authority can still be selected
+          }
+          const newAuth: AuthorityMetadata = {
+            authority: normalized,
+            kind: 'yggdrasil',
+            flow: ['password'],
+            emailOnly: false,
+            authlibInjector: injectorMeta || {
+              meta: {
+                serverName: new URL(normalized).host,
+                implementationName: 'authlib-injector',
+                implementationVersion: '1.0',
+                links: { homepage: normalized, register: normalized },
+                'feature.non_email_login': true,
               },
+              skinDomains: [],
+              signaturePublickey: '',
             },
           }
-          userStateRaw.userProfile(profile)
-          saveJson(STORAGE_KEYS.users, userStateRaw.users)
+          authoritiesCache = [
+            ...authoritiesCache.filter((a) => a.authority !== normalized),
+            newAuth,
+          ]
+          saveAuthorities()
+          getServiceEmitter('UserService').emit('auth-profile-added', normalized)
+          return
+        }
+        if (method === 'removeYggdrasilService') {
+          const url = String(args[0] || '')
+          authoritiesCache = authoritiesCache.filter((a) => a.authority !== url || a.kind === 'builtin')
+          saveAuthorities()
+          return
+        }
+        if (method === 'abortLogin') {
+          activeLoginAbort?.abort()
+          activeLoginAbort = undefined
+          return
+        }
+        if (method === 'login') {
+          const opts = (args[0] || {}) as LoginOptions
+          activeLoginAbort?.abort()
+          const controller = new AbortController()
+          activeLoginAbort = controller
+          const authority = opts.authority || AUTHORITY_DEV
+
+          let profile: UserProfile
+          if (authority === AUTHORITY_DEV) {
+            const off = offline(String(opts.username || 'FrostPlayer'), opts.properties?.uuid || undefined)
+            const pid = off.selectedProfile.id
+            const userId = normalizeUserId(off.user.id, AUTHORITY_DEV)
+            profile = {
+              id: userId,
+              username: String(opts.username || 'FrostPlayer'),
+              selectedProfile: pid,
+              invalidated: false,
+              authority: AUTHORITY_DEV,
+              expiredAt: Number.MAX_SAFE_INTEGER,
+              profiles: {
+                [pid]: {
+                  id: pid,
+                  name: off.selectedProfile.name,
+                  textures: { SKIN: { url: '' } },
+                },
+              },
+            }
+            saveSecret(userId, { accessToken: '0', clientToken: off.clientToken })
+          } else if (authority === AUTHORITY_MICROSOFT) {
+            profile = await loginWithMicrosoft(opts, controller.signal)
+          } else {
+            profile = await loginWithYggdrasil(opts, controller.signal)
+          }
+
           await userState.commit('userProfile', profile)
+          await syncUserToNative(profile)
+          getServiceEmitter('UserService').emit('user-login-success', profile)
+          if (activeLoginAbort === controller) activeLoginAbort = undefined
           return profile
         }
-        if (method === 'removeUser' && typeof args[0] === 'string') {
-          userStateRaw.userProfileRemove(args[0])
-          saveJson(STORAGE_KEYS.users, userStateRaw.users)
-          await userState.commit('userProfileRemove', args[0])
+        if (method === 'refreshUser') {
+          const userId = String(args[0] || '')
+          const existing = userStateRaw.users[userId]
+          if (!existing) throw new Error('User not found')
+          await syncUserToNative(existing)
+          return existing
+        }
+        if (method === 'selectUserGameProfile') {
+          const userArg = args[0]
+          const profileId = String(args[1] || '')
+          const userId = typeof userArg === 'string' ? userArg : userArg?.id
+          const existing = userId ? userStateRaw.users[userId] : undefined
+          if (existing && existing.profiles[profileId]) {
+            const updated: UserProfile = { ...existing, selectedProfile: profileId }
+            await userState.commit('userProfile', updated)
+            await syncUserToNative(updated)
+          }
+          return
+        }
+        if (method === 'removeUserGameProfile') {
+          const userArg = args[0]
+          const profileId = String(args[1] || '')
+          const userId = typeof userArg === 'string' ? userArg : userArg?.id
+          const existing = userId ? userStateRaw.users[userId] : undefined
+          if (existing && existing.profiles[profileId]) {
+            const nextProfiles = { ...existing.profiles }
+            delete nextProfiles[profileId]
+            const nextSelected = existing.selectedProfile === profileId
+              ? Object.keys(nextProfiles)[0] || ''
+              : existing.selectedProfile
+            await userState.commit('userProfile', {
+              ...existing,
+              profiles: nextProfiles,
+              selectedProfile: nextSelected,
+            })
+          }
+          return
+        }
+        if (method === 'removeUser') {
+          const targetId = typeof args[0] === 'string' ? args[0] : args[0]?.id
+          if (targetId) {
+            delete userSecrets[targetId]
+            saveJson(STORAGE_KEYS.userSecrets, userSecrets)
+            await userState.commit('userProfileRemove', targetId)
+          }
           return
         }
         return undefined
       }
 
       case 'JavaService': {
-        if (method === 'getJavaState') return javaState
+        if (method === 'getJavaState') {
+          const nativeRes = await tryNativeCall(serviceKey, method, args, 10000)
+          if (nativeRes.handled && Array.isArray(nativeRes.value?.all) && nativeRes.value.all.length > 0) {
+            javaStateRaw.all = nativeRes.value.all
+            ;(javaState as any).all = nativeRes.value.all
+          }
+          return javaState
+        }
         return undefined
       }
 
       case 'VersionService': {
-        if (method === 'getLocalVersions') return localVersionsState
+        if (method === 'getLocalVersions') {
+          const nativeRes = await tryNativeCall(serviceKey, method, args, 10000)
+          if (nativeRes.handled && Array.isArray(nativeRes.value?.local) && nativeRes.value.local.length > 0) {
+            await localVersionsState.commit('localVersions', nativeRes.value.local)
+          }
+          return localVersionsState
+        }
+        if (method === 'resolveLocalVersion') {
+          const versionId = String(args[0] || '')
+          const found = localVersionsRaw.local.find((v) => v.id === versionId)
+          if (found) return found
+          return {
+            id: versionId || '1.21.4',
+            minecraftVersion: versionId.split('-')[0] || '1.21.4',
+            inheritances: [versionId || '1.21.4'],
+            libraries: [],
+            arguments: { game: [], jvm: [] },
+            mainClass: 'net.minecraft.client.main.Main',
+            pathChain: [`/frost/versions/${versionId || '1.21.4'}`],
+            assets: '19',
+          }
+        }
+        if (method === 'refreshVersions' || method === 'refreshVersion') {
+          const nativeRes = await tryNativeCall(serviceKey, 'getLocalVersions', [], 10000)
+          if (nativeRes.handled && Array.isArray(nativeRes.value?.local) && nativeRes.value.local.length > 0) {
+            await localVersionsState.commit('localVersions', nativeRes.value.local)
+          }
+          return
+        }
+        return undefined
+      }
+
+      case 'VersionInstallService': {
+        if (method === 'diagnose') return undefined
+        if (method === 'install' || method === 'installInstance') {
+          const req = args[0] || {}
+          if (req.type === 'instance') {
+            return installVersionForInstance(req.runtime || {}, req.instancePath || '', req.selectedVersion || '')
+          }
+          return { version: '' }
+        }
         return undefined
       }
 
@@ -666,6 +1819,24 @@ export function installAndroidBridge(): void {
 
       case 'LaunchService': {
         if (method === 'getGameProcesses') return []
+        if (method === 'launch') {
+          const launchOpts = { ...args[0] }
+          const selectedUserId = localStorage.getItem('selectedUserId') || ''
+          const profile = userStateRaw.users[selectedUserId] || Object.values(userStateRaw.users)[0]
+          if (profile) {
+            await syncUserToNative(profile)
+            const activeGameProfile = profile.profiles[profile.selectedProfile]
+            const secret = userSecrets[profile.id]
+            launchOpts.accountUsername = activeGameProfile?.name || profile.username
+            launchOpts.accountProfileId = activeGameProfile?.id || profile.selectedProfile
+            launchOpts.accountAccessToken = secret?.accessToken || '0'
+            launchOpts.accountAuthority = profile.authority
+            launchOpts.isMicrosoft = profile.authority === AUTHORITY_MICROSOFT
+          }
+          const nativeRes = await tryNativeCall(serviceKey, 'launch', [launchOpts], 60000)
+          if (nativeRes.handled) return nativeRes.value
+          return { ok: false, code: 'ANDROID_WEB_PREVIEW', message: 'Amethyst native runtime is only available inside the Android APK build.' }
+        }
         return undefined
       }
 
@@ -680,8 +1851,10 @@ export function installAndroidBridge(): void {
         return undefined
       }
 
-      default:
-        return undefined
+      default: {
+        const nativeRes = await tryNativeCall(serviceKey, method, args, 30000)
+        return nativeRes.handled ? nativeRes.value : undefined
+      }
     }
   }
 
@@ -690,13 +1863,7 @@ export function installAndroidBridge(): void {
       open<T>(serviceKey: ServiceKey<T>): ServiceChannel<T> {
         const keyStr = String(serviceKey)
         const emitter = getServiceEmitter(keyStr)
-        const invoke = async (method: string, payload: any[]) => {
-          const nativeRes = await tryNativeCall(keyStr, method, payload)
-          if (nativeRes.handled) {
-            return nativeRes.value
-          }
-          return handleFallbackServiceCall(keyStr, method, payload)
-        }
+        const invoke = (method: string, payload: any[]) => handleServiceCall(keyStr, method, payload)
         return {
           key: serviceKey,
           on(channel: any, listener: any) {

@@ -41,7 +41,7 @@
       rounded="lg"
       required
       :label="getUserServiceAccount(authority)"
-      :rules="usernameRules"
+      :rules="effectiveUsernameRules"
       :error="!!errorMessage"
       hide-details="auto"
       @update:model-value="error = undefined"
@@ -61,7 +61,7 @@
       required
       type="password"
       :label="getUserServiceAccount(authority)"
-      :rules="usernameRules"
+      :rules="effectiveUsernameRules"
       :error="!!errorMessage"
       hide-details="auto"
       @update:model-value="error = undefined"
@@ -258,6 +258,7 @@ import {
 import { Ref, watch } from 'vue'
 import { useNotifier } from '@/composables/notifier'
 import { useAccountSystemHistory, useAuthorityItems } from '../composables/login'
+import { IS_ANDROID } from '@/composables/platformTarget'
 import { kUserContext, useLoginValidation } from '../composables/user'
 import UserLoginAuthoritySelect from './UserLoginAuthoritySelect.vue'
 
@@ -284,7 +285,7 @@ const data = reactive({
   username: '',
   password: '',
   uuid: '',
-  useDeviceCode: false,
+  useDeviceCode: IS_ANDROID,
   useFast: false,
   verificationUri: '',
 })
@@ -324,6 +325,7 @@ const manageAuthorityLabel = computed(() => t('userService.manageServices'))
 const allowDeviceCode = computed(() => {
   return currentAccountSystem.value?.flow.includes('device-code')
 })
+const useDeviceCodeActive = computed(() => Boolean(allowDeviceCode.value && data.useDeviceCode))
 const emailOnly = computed(() => {
   if (!currentAccountSystem.value?.authlibInjector) {
     if (authority.value === AUTHORITY_MICROSOFT) {
@@ -333,16 +335,16 @@ const emailOnly = computed(() => {
   return false
 })
 const isPasswordReadonly = computed(
-  () => !currentAccountSystem.value?.flow.includes('password') || data.useDeviceCode,
+  () => !currentAccountSystem.value?.flow.includes('password') || useDeviceCodeActive.value,
 )
-const isPasswordDisabled = computed(() => isPasswordReadonly.value && !data.useDeviceCode)
-const passwordType = computed(() => (data.useDeviceCode ? 'text' : 'password'))
+const isPasswordDisabled = computed(() => isPasswordReadonly.value && !useDeviceCodeActive.value)
+const passwordType = computed(() => (useDeviceCodeActive.value ? 'text' : 'password'))
 const passwordLabel = computed(() => getUserServicePassword(authority.value))
 const passwordPlaceholder = computed(() =>
-  data.useDeviceCode ? t('userServices.microsoft.deviceCodeHint') : passwordLabel.value,
+  useDeviceCodeActive.value ? t('userServices.microsoft.deviceCodeHint') : passwordLabel.value,
 )
 const getUserServicePassword = (serv: string) => {
-  if (data.useDeviceCode) return t('userServices.microsoft.deviceCode')
+  if (useDeviceCodeActive.value) return t('userServices.microsoft.deviceCode')
   if (serv === AUTHORITY_MICROSOFT) return t('userServices.microsoft.password')
   if (serv === AUTHORITY_DEV) return t('userServices.offline.password')
   return t('userServices.mojang.password')
@@ -362,6 +364,9 @@ on('device-code', (code) => {
 
 // Rules
 const { usernameRules, passwordRules } = useLoginValidation(emailOnly, isOffline)
+const effectiveUsernameRules = computed(() =>
+  IS_ANDROID && useDeviceCodeActive.value && !data.username ? [] : usernameRules.value,
+)
 
 // Login Error
 const getUserException = (value: unknown): UserException['exception'] | undefined => {
@@ -514,7 +519,7 @@ const { refresh: onLogin, error } = useRefreshable(async () => {
     return
   }
 
-  for (const rule of usernameRules.value) {
+  for (const rule of effectiveUsernameRules.value) {
     const err = rule(data.username)
     if (err !== true) {
       throw new Error(typeof err === 'string' ? err : 'Validation failed')
@@ -540,7 +545,7 @@ const { refresh: onLogin, error } = useRefreshable(async () => {
     password: data.password,
     authority: authority.value,
     properties: {
-      mode: data.useDeviceCode ? 'device' : '',
+      mode: useDeviceCodeActive.value ? 'device' : '',
       uuid: data.uuid,
     },
   }).finally(() => {
@@ -587,6 +592,7 @@ watch(authority, () => {
   error.value = undefined
   data.password = ''
   data.verificationUri = ''
+  data.useDeviceCode = Boolean(IS_ANDROID && currentAccountSystem.value?.flow.includes('device-code'))
   emit('seed')
 })
 

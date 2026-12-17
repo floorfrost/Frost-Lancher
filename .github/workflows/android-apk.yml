@@ -64,28 +64,6 @@ jobs:
           branch: buildjre8
           name: jre8-pojav
 
-      - name: Download JRE 17 runtime
-        continue-on-error: true
-        uses: dawidd6/action-download-artifact@v9
-        with:
-          workflow: build.yml
-          path: _amethyst/app_pojavlauncher/src/main/assets/components/jre-new
-          workflow_conclusion: completed
-          repo: AngelAuraMC/angelauramc-openjdk-build
-          branch: buildjre17-21
-          name: jre17-pojav
-
-      - name: Download JRE 21 runtime
-        continue-on-error: true
-        uses: dawidd6/action-download-artifact@v9
-        with:
-          workflow: build.yml
-          path: _amethyst/app_pojavlauncher/src/main/assets/components/jre-21
-          workflow_conclusion: completed
-          repo: AngelAuraMC/angelauramc-openjdk-build
-          branch: buildjre17-21
-          name: jre21-pojav
-
       - name: Apply Frost Launcher overlay onto Amethyst
         run: node fl-android-app/scripts/apply-amethyst-overlay.mjs _amethyst
 
@@ -99,7 +77,7 @@ jobs:
         working-directory: _amethyst
         run: |
           ./scripts/languagelist_updater.sh
-          gradle :app_pojavlauncher:assembleDebug
+          gradle :app_pojavlauncher:assembleDebug --stacktrace
           mkdir -p ../out
           cp app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk ../out/Frost-Launcher-Android.apk
 

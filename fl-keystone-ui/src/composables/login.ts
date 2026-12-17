@@ -8,6 +8,7 @@ import {
 import { Ref } from 'vue'
 import { DialogKey } from './dialog'
 import { injection } from '@/util/inject'
+import { IS_ANDROID } from './platformTarget'
 import { kUserContext } from './user'
 import { kSettingsState } from './setting'
 import { useLocalStorage } from '@vueuse/core'
@@ -77,6 +78,7 @@ export function useAllowThirdparty() {
   const { state: setting } = injection(kSettingsState)
   const { users } = injection(kUserContext)
   const allowThirdParty = computed(() => {
+    if (IS_ANDROID) return true
     if (users.value.some((u) => u.authority === AUTHORITY_MICROSOFT)) return true
     if (setting.value?.developerMode) return true
     const locale = new Intl.NumberFormat().resolvedOptions().locale

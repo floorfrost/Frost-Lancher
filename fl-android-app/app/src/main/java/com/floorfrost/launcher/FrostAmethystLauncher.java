@@ -7,6 +7,7 @@ import android.content.SharedPreferences;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.File;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -46,6 +47,72 @@ public final class FrostAmethystLauncher {
         }
     }
 
+    public static File getAmethystVersionsDir() {
+        if (!isAmethystRuntimeAvailable()) return null;
+        try {
+            Class<?> toolsClass = Class.forName("net.kdt.pojavlaunch.Tools");
+            Object val = toolsClass.getField("DIR_HOME_VERSION").get(null);
+            if (val instanceof String && !((String) val).isEmpty()) {
+                return new File((String) val);
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    public static void syncAccount(Context context, JSONObject accountJson) {
+        if (!isAmethystRuntimeAvailable() || accountJson == null) return;
+        try {
+            Class<?> toolsClass = Class.forName("net.kdt.pojavlaunch.Tools");
+            Object accDir = toolsClass.getField("DIR_ACCOUNT_NEW").get(null);
+            if (!(accDir instanceof String) || ((String) accDir).isEmpty()) {
+                ensureAmethystComponents(context);
+            }
+            Class<?> mcAccountClass = Class.forName("net.kdt.pojavlaunch.value.MinecraftAccount");
+            Object acc = mcAccountClass.getDeclaredConstructor().newInstance();
+
+            String username = accountJson.optString("username", "FrostPlayer").trim();
+            if (username.isEmpty()) username = "FrostPlayer";
+            String rawProfileId = accountJson.optString("profileId", "00000000-0000-0000-0000-000000000000");
+            String accessToken = accountJson.optString("accessToken", "0");
+            if (accessToken.isEmpty()) accessToken = "0";
+            String clientToken = accountJson.optString("clientToken", "0");
+            if (clientToken.isEmpty()) clientToken = "0";
+
+            setField(acc, "username", username);
+            setField(acc, "profileId", formatUuid(rawProfileId));
+            setField(acc, "accessToken", accessToken);
+            setField(acc, "clientToken", clientToken);
+            setField(acc, "isMicrosoft", accountJson.optBoolean("isMicrosoft", false));
+            long expiredAt = accountJson.optLong("expiredAt", 0L);
+            if (expiredAt > 0L) {
+                setField(acc, "expiresAt", expiredAt);
+            }
+            String selectedVersion = accountJson.optString("selectedVersion", "");
+            if (!selectedVersion.isEmpty()) {
+                setField(acc, "selectedVersion", selectedVersion);
+            }
+
+            mcAccountClass.getMethod("save").invoke(acc);
+            Class<?> profileClass = Class.forName("net.kdt.pojavlaunch.PojavProfile");
+            profileClass.getMethod("setCurrentProfile", Context.class, Object.class).invoke(null, context, username);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static String formatUuid(String raw) {
+        if (raw == null) return "00000000-0000-0000-0000-000000000000";
+        String clean = raw.replace("-", "").trim();
+        if (clean.length() != 32) {
+            return raw.isEmpty() ? "00000000-0000-0000-0000-000000000000" : raw;
+        }
+        return clean.substring(0, 8) + "-"
+                + clean.substring(8, 12) + "-"
+                + clean.substring(12, 16) + "-"
+                + clean.substring(16, 20) + "-"
+                + clean.substring(20);
+    }
+
     public static JSONObject launch(Activity activity, JSONObject launchOptions) {
         JSONObject result = new JSONObject();
         if (!isAmethystRuntimeAvailable()) {
@@ -64,8 +131,25 @@ public final class FrostAmethystLauncher {
             String gameDir = launchOptions.optString("gameDirectory", "");
             int maxMemory = launchOptions.optInt("maxMemory", 2048);
 
+            if (launchOptions.has("accountUsername")) {
+                JSONObject acc = new JSONObject();
+                acc.put("username", launchOptions.optString("accountUsername", "FrostPlayer"));
+                acc.put("profileId", launchOptions.optString("accountProfileId", ""));
+                acc.put("accessToken", launchOptions.optString("accountAccessToken", "0"));
+                acc.put("isMicrosoft", launchOptions.optBoolean("isMicrosoft", false));
+                acc.put("selectedVersion", version);
+                syncAccount(activity, acc);
+            }
+
             // Sync JVM & profile parameters into Amethyst's LauncherProfiles
             Class<?> profilesClass = Class.forName("net.kdt.pojavlaunch.value.launcherprofiles.LauncherProfiles");
+            Field mainJsonField = profilesClass.getField("mainProfileJson");
+            if (mainJsonField.get(null) == null) {
+                try {
+                    profilesClass.getMethod("load").invoke(null);
+                } catch (Throwable ignored) {
+                }
+            }
             Class<?> profileClass = Class.forName("net.kdt.pojavlaunch.value.launcherprofiles.MinecraftProfile");
             Object profile = profileClass.getDeclaredConstructor().newInstance();
             setField(profile, "name", "Frost Android");
@@ -83,7 +167,6 @@ public final class FrostAmethystLauncher {
                 setField(profile, "javaArgs", sb.toString());
             }
 
-            Field mainJsonField = profilesClass.getField("mainProfileJson");
             Object mainJson = mainJsonField.get(null);
             if (mainJson != null) {
                 Field mapField = mainJson.getClass().getField("profiles");

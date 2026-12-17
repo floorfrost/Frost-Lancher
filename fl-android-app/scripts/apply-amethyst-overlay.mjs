@@ -35,13 +35,28 @@ cpSync(
   { recursive: true },
 )
 
-// 3. Copy Frost Launcher icon if available
+// 3. Copy Frost Launcher icon if available (removing conflicting .webp / adaptive XML icons from Amethyst)
 const frostIcon = join(androidAppRoot, 'app', 'src', 'main', 'res', 'mipmap-xxxhdpi', 'ic_launcher.png')
 if (existsSync(frostIcon)) {
+  const anyDpiDir = join(amethystRoot, 'app_pojavlauncher', 'src', 'main', 'res', 'mipmap-anydpi-v26')
+  for (const xmlName of ['ic_launcher.xml', 'ic_launcher_round.xml']) {
+    const xmlPath = join(anyDpiDir, xmlName)
+    if (existsSync(xmlPath)) rmSync(xmlPath, { force: true })
+  }
   for (const density of ['mipmap-mdpi', 'mipmap-hdpi', 'mipmap-xhdpi', 'mipmap-xxhdpi', 'mipmap-xxxhdpi']) {
     const dir = join(amethystRoot, 'app_pojavlauncher', 'src', 'main', 'res', density)
     if (existsSync(dir)) {
+      for (const conflict of [
+        'ic_launcher.webp',
+        'ic_launcher_round.webp',
+        'ic_launcher_background.webp',
+        'ic_launcher_foreground.webp',
+      ]) {
+        const conflictPath = join(dir, conflict)
+        if (existsSync(conflictPath)) rmSync(conflictPath, { force: true })
+      }
       cpSync(frostIcon, join(dir, 'ic_launcher.png'), { force: true })
+      cpSync(frostIcon, join(dir, 'ic_launcher_round.png'), { force: true })
     }
   }
 }
