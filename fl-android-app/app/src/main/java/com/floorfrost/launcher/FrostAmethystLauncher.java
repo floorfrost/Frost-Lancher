@@ -3,6 +3,7 @@ package com.floorfrost.launcher;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.util.Log;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -10,7 +11,12 @@ import org.json.JSONObject;
 import java.io.File;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Bridges Frost Launcher's LaunchService invocation into Amethyst-Android's
@@ -18,7 +24,36 @@ import java.lang.reflect.Method;
  * reflection so this module compiles both standalone and inside Amethyst.
  */
 public final class FrostAmethystLauncher {
+    private static final String TAG = "FrostAmethystLauncher";
+
+    public interface LaunchEventListener {
+        void onProgress(String message, int progress);
+
+        void onError(String message);
+    }
+
+    private static volatile LaunchEventListener launchEventListener;
+    private static volatile boolean runtimeInitialized = false;
+
     private FrostAmethystLauncher() {}
+
+    public static void setLaunchEventListener(LaunchEventListener listener) {
+        launchEventListener = listener;
+    }
+
+    private static void emitProgress(String message, int progress) {
+        LaunchEventListener listener = launchEventListener;
+        if (listener != null) {
+            listener.onProgress(message, progress);
+        }
+    }
+
+    private static void emitError(String message) {
+        LaunchEventListener listener = launchEventListener;
+        if (listener != null) {
+            listener.onError(message);
+        }
+    }
 
     public static boolean isAmethystRuntimeAvailable() {
         try {
@@ -26,6 +61,55 @@ public final class FrostAmethystLauncher {
             return true;
         } catch (ClassNotFoundException e) {
             return false;
+        }
+    }
+
+    public static void initAmethystRuntime(Activity activity) {
+        if (!isAmethystRuntimeAvailable()) return;
+        ensureAmethystComponents(activity);
+        setCurrentActivity(activity);
+        if (runtimeInitialized) return;
+        runtimeInitialized = true;
+        try {
+            Class<?> keeperServiceClass = Class.forName("net.kdt.pojavlaunch.services.ProgressServiceKeeper");
+            Object keeperService = keeperServiceClass.getConstructor(Context.class).newInstance(activity.getApplicationContext());
+            Class<?> progressKeeperClass = Class.forName("net.kdt.pojavlaunch.progresskeeper.ProgressKeeper");
+            Class<?> taskListenerClass = Class.forName("net.kdt.pojavlaunch.progresskeeper.TaskCountListener");
+            progressKeeperClass.getMethod("addTaskCountListener", taskListenerClass).invoke(null, keeperService);
+        } catch (Throwable t) {
+            Log.w(TAG, "ProgressServiceKeeper registration skipped", t);
+        }
+        refreshVersionListAsync(null);
+    }
+
+    private static void refreshVersionListAsync(CountDownLatch latch) {
+        try {
+            Class<?> versionListTaskClass = Class.forName("net.kdt.pojavlaunch.tasks.AsyncVersionList");
+            Class<?> listenerInterface = Class.forName("net.kdt.pojavlaunch.tasks.AsyncVersionList$VersionDoneListener");
+            Object task = versionListTaskClass.getDeclaredConstructor().newInstance();
+            Object listener = Proxy.newProxyInstance(
+                    FrostAmethystLauncher.class.getClassLoader(),
+                    new Class<?>[]{listenerInterface},
+                    (proxy, method, args) -> {
+                        if ("onVersionDone".equals(method.getName()) && args != null && args.length > 0 && args[0] != null) {
+                            try {
+                                Class<?> extraCoreClass = Class.forName("net.kdt.pojavlaunch.extra.ExtraCore");
+                                Class<?> extraConstClass = Class.forName("net.kdt.pojavlaunch.extra.ExtraConstants");
+                                Object key = extraConstClass.getField("RELEASE_TABLE").get(null);
+                                extraCoreClass.getMethod("setValue", String.class, Object.class).invoke(null, key, args[0]);
+                            } catch (Throwable inner) {
+                                Log.w(TAG, "Failed to cache RELEASE_TABLE", inner);
+                            }
+                        }
+                        if (latch != null) latch.countDown();
+                        return null;
+                    }
+            );
+            versionListTaskClass.getMethod("getVersionList", listenerInterface, boolean.class)
+                    .invoke(task, listener, false);
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to fetch Amethyst version list", t);
+            if (latch != null) latch.countDown();
         }
     }
 
@@ -96,7 +180,8 @@ public final class FrostAmethystLauncher {
             mcAccountClass.getMethod("save").invoke(acc);
             Class<?> profileClass = Class.forName("net.kdt.pojavlaunch.PojavProfile");
             profileClass.getMethod("setCurrentProfile", Context.class, Object.class).invoke(null, context, username);
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            Log.w(TAG, "syncAccount failed", t);
         }
     }
 
@@ -127,18 +212,35 @@ public final class FrostAmethystLauncher {
         }
 
         try {
-            String version = launchOptions.optString("version", "1.21.4");
+            initAmethystRuntime(activity);
+            setCurrentActivity(activity);
+
+            String version = launchOptions.optString("version", "1.21.4").trim();
+            if (version.isEmpty()) {
+                version = launchOptions.optString("minecraftVersion", "1.21.4");
+            }
             String gameDir = launchOptions.optString("gameDirectory", "");
-            int maxMemory = launchOptions.optInt("maxMemory", 2048);
+            int maxMemory = Math.max(512, launchOptions.optInt("maxMemory", 2048));
 
             if (launchOptions.has("accountUsername")) {
                 JSONObject acc = new JSONObject();
                 acc.put("username", launchOptions.optString("accountUsername", "FrostPlayer"));
                 acc.put("profileId", launchOptions.optString("accountProfileId", ""));
                 acc.put("accessToken", launchOptions.optString("accountAccessToken", "0"));
+                acc.put("clientToken", launchOptions.optString("accountClientToken", "0"));
                 acc.put("isMicrosoft", launchOptions.optBoolean("isMicrosoft", false));
                 acc.put("selectedVersion", version);
                 syncAccount(activity, acc);
+            }
+
+            // Ensure Amethyst's RELEASE_TABLE is loaded before resolving listed versions
+            Class<?> extraCoreClass = Class.forName("net.kdt.pojavlaunch.extra.ExtraCore");
+            Class<?> extraConstClass = Class.forName("net.kdt.pojavlaunch.extra.ExtraConstants");
+            Object releaseTableKey = extraConstClass.getField("RELEASE_TABLE").get(null);
+            if (extraCoreClass.getMethod("getValue", String.class).invoke(null, releaseTableKey) == null) {
+                CountDownLatch latch = new CountDownLatch(1);
+                refreshVersionListAsync(latch);
+                latch.await(6, TimeUnit.SECONDS);
             }
 
             // Sync JVM & profile parameters into Amethyst's LauncherProfiles
@@ -147,7 +249,8 @@ public final class FrostAmethystLauncher {
             if (mainJsonField.get(null) == null) {
                 try {
                     profilesClass.getMethod("load").invoke(null);
-                } catch (Throwable ignored) {
+                } catch (Throwable t) {
+                    Log.w(TAG, "LauncherProfiles.load() warning", t);
                 }
             }
             Class<?> profileClass = Class.forName("net.kdt.pojavlaunch.value.launcherprofiles.MinecraftProfile");
@@ -187,7 +290,6 @@ public final class FrostAmethystLauncher {
                 defaultPref.edit().putString("currentProfile", "FrostAndroid").apply();
             }
 
-            // Use Amethyst's MinecraftDownloader + ContextAwareDoneListener to prepare & launch MainActivity
             Class<?> asyncDownloaderClass = Class.forName("net.kdt.pojavlaunch.tasks.AsyncMinecraftDownloader");
             String normalizedVersionId = (String) asyncDownloaderClass
                     .getMethod("normalizeVersionId", String.class)
@@ -196,36 +298,107 @@ public final class FrostAmethystLauncher {
                     .getMethod("getListedVersion", String.class)
                     .invoke(null, normalizedVersionId);
 
+            File versionsDir = getAmethystVersionsDir();
+            File localJsonFile = versionsDir != null
+                    ? new File(versionsDir, normalizedVersionId + File.separator + normalizedVersionId + ".json")
+                    : null;
+            boolean hasLocalJson = localJsonFile != null && localJsonFile.isFile() && localJsonFile.length() > 0;
+            if (listedVersion == null && !hasLocalJson) {
+                String missingMsg = "Version " + normalizedVersionId + " metadata is not downloaded yet. Check your internet connection and try again.";
+                emitError(missingMsg);
+                result.put("ok", false);
+                result.put("message", missingMsg);
+                return result;
+            }
+
             Class<?> versionClass = Class.forName("net.kdt.pojavlaunch.JMinecraftVersionList$Version");
             Class<?> doneListenerInterface = Class.forName("net.kdt.pojavlaunch.tasks.AsyncMinecraftDownloader$DoneListener");
             Class<?> contextAwareListenerClass = Class.forName("net.kdt.pojavlaunch.lifecycle.ContextAwareDoneListener");
             Constructor<?> listenerCtor = contextAwareListenerClass.getConstructor(Context.class, String.class);
-            Object listener = listenerCtor.newInstance(activity, normalizedVersionId);
+            Object doneListener = listenerCtor.newInstance(activity, normalizedVersionId);
 
             Class<?> mcDownloaderClass = Class.forName("net.kdt.pojavlaunch.tasks.MinecraftDownloader");
             Object downloader = mcDownloaderClass.getDeclaredConstructor().newInstance();
-            Method startMethod = mcDownloaderClass.getMethod(
-                    "start",
+            Method downloadGameMethod = mcDownloaderClass.getDeclaredMethod(
+                    "downloadGame",
                     Activity.class,
                     versionClass,
-                    String.class,
-                    doneListenerInterface
+                    String.class
             );
-            activity.runOnUiThread(() -> {
+            downloadGameMethod.setAccessible(true);
+
+            Class<?> toolsClass = Class.forName("net.kdt.pojavlaunch.Tools");
+            boolean isOnline = Boolean.TRUE.equals(toolsClass.getMethod("isOnline", Context.class).invoke(null, activity));
+
+            Class<?> appClass = Class.forName("net.kdt.pojavlaunch.PojavApplication");
+            ExecutorService executor = (ExecutorService) appClass.getField("sExecutorService").get(null);
+
+            emitProgress("Preparing " + normalizedVersionId + " & Java runtime...", 15);
+            final Object targetListed = listedVersion;
+            final String targetVersion = normalizedVersionId;
+
+            executor.execute(() -> {
+                Class<?> progressLayoutClass = null;
+                Object downloadKey = null;
+                try {
+                    progressLayoutClass = Class.forName("com.kdt.mcgui.ProgressLayout");
+                    downloadKey = progressLayoutClass.getField("DOWNLOAD_MINECRAFT").get(null);
+
+                    if (isOnline) {
+                        emitProgress("Downloading & verifying " + targetVersion + " files...", 45);
+                        downloadGameMethod.invoke(downloader, activity, targetListed, targetVersion);
+                    } else if (!hasLocalJson) {
+                        throw new IllegalStateException("No internet connection and " + targetVersion + " is not cached locally.");
+                    }
+                } catch (Throwable t) {
+                    Throwable cause = (t instanceof InvocationTargetException && t.getCause() != null)
+                            ? t.getCause()
+                            : t;
+                    String errMsg = cause.getMessage() != null ? cause.getMessage() : cause.getClass().getSimpleName();
+                    Log.e(TAG, "Minecraft download/launch failed for " + targetVersion, cause);
+                    emitError(errMsg);
+                    try {
+                        doneListenerInterface.getMethod("onDownloadFailed", Throwable.class).invoke(doneListener, cause);
+                    } catch (Throwable ignored) {
+                    }
+                    return;
+                } finally {
+                    if (progressLayoutClass != null && downloadKey != null) {
+                        try {
+                            progressLayoutClass.getMethod("clearProgress", String.class).invoke(null, downloadKey);
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                }
+
                 try {
                     setCurrentActivity(activity);
-                    startMethod.invoke(downloader, activity, listedVersion, normalizedVersionId, listener);
-                } catch (Throwable ignored) {
+                    emitProgress("Starting Minecraft " + targetVersion + "...", 95);
+                    doneListenerInterface.getMethod("onDownloadDone").invoke(doneListener);
+                } catch (Throwable t) {
+                    Throwable cause = (t instanceof InvocationTargetException && t.getCause() != null)
+                            ? t.getCause()
+                            : t;
+                    String errMsg = cause.getMessage() != null ? cause.getMessage() : cause.getClass().getSimpleName();
+                    Log.e(TAG, "Failed to hand off launch to MainActivity", cause);
+                    emitError(errMsg);
                 }
             });
 
             result.put("ok", true);
             result.put("pid", android.os.Process.myPid());
+            result.put("version", normalizedVersionId);
             return result;
         } catch (Throwable t) {
+            Throwable cause = (t instanceof InvocationTargetException && t.getCause() != null)
+                    ? t.getCause()
+                    : t;
+            String errMsg = cause.getMessage() != null ? cause.getMessage() : cause.getClass().getSimpleName();
+            Log.e(TAG, "Launch setup failed", cause);
+            emitError(errMsg);
             try {
                 result.put("ok", false);
-                result.put("message", t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName());
+                result.put("message", errMsg);
             } catch (Exception ignored) {
             }
             return result;
@@ -245,7 +418,8 @@ public final class FrostAmethystLauncher {
                 assetMgr.getMethod("unpackComponents", Context.class).invoke(null, context);
                 assetMgr.getMethod("unpackSingleFiles", Context.class).invoke(null, context);
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            Log.w(TAG, "ensureAmethystComponents failed", t);
         }
     }
 

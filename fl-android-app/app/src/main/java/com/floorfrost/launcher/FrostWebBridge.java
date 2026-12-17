@@ -46,6 +46,28 @@ public final class FrostWebBridge {
         this.activity = activity;
         this.webView = webView;
         this.store = store;
+        FrostAmethystLauncher.setLaunchEventListener(new FrostAmethystLauncher.LaunchEventListener() {
+            @Override
+            public void onProgress(String message, int progress) {
+                try {
+                    emitToJs("service:LaunchService:launch-progress", new JSONObject()
+                            .put("message", message)
+                            .put("progress", progress)
+                            .toString());
+                } catch (JSONException ignored) {
+                }
+            }
+
+            @Override
+            public void onError(String message) {
+                try {
+                    emitToJs("service:LaunchService:launch-error", new JSONObject()
+                            .put("message", message != null ? message : "Failed to launch Minecraft")
+                            .toString());
+                } catch (JSONException ignored) {
+                }
+            }
+        });
     }
 
     @JavascriptInterface
@@ -56,7 +78,7 @@ public final class FrostWebBridge {
                         ? new JSONArray(argsJson)
                         : new JSONArray();
                 Object response = dispatch(serviceKey, method, args);
-                String serialized = response == null ? "null" : JSONObject.wrap(response).toString();
+                String serialized = toJsonValue(response);
                 resolveToJs(reqId, true, serialized);
             } catch (Throwable t) {
                 try {
@@ -68,6 +90,27 @@ public final class FrostWebBridge {
                 }
             }
         });
+    }
+
+    private static String toJsonValue(Object response) {
+        if (response == null || response == JSONObject.NULL) {
+            return "null";
+        }
+        if (response instanceof String) {
+            return JSONObject.quote((String) response);
+        }
+        if (response instanceof JSONObject || response instanceof JSONArray
+                || response instanceof Boolean || response instanceof Number) {
+            return response.toString();
+        }
+        Object wrapped = JSONObject.wrap(response);
+        if (wrapped == null || wrapped == JSONObject.NULL) {
+            return "null";
+        }
+        if (wrapped instanceof String) {
+            return JSONObject.quote((String) wrapped);
+        }
+        return wrapped.toString();
     }
 
     @JavascriptInterface
@@ -424,6 +467,7 @@ public final class FrostWebBridge {
     }
 
     public void shutdown() {
+        FrostAmethystLauncher.setLaunchEventListener(null);
         executor.shutdownNow();
     }
 }

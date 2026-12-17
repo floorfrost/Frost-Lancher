@@ -55,22 +55,6 @@
             </span>
           </template>
 
-          <!-- Frost AI Header -->
-          <template v-else-if="activeTab === 'frost-ai' && !isSubScreen">
-            <div class="w-9 h-9 rounded-lg bg-[#244D65] border border-[#29B6F6]/40 text-[#81CFFF] inline-flex items-center justify-center flex-shrink-0">
-              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">auto_awesome</span>
-            </div>
-            <div class="min-w-0">
-              <h1 class="text-[16px] font-bold leading-tight text-[#DEE3E8] truncate">
-                Frost AI
-              </h1>
-              <div class="flex items-center gap-1.5 text-[11px] text-[#BDC8D1]">
-                <span class="w-1.5 h-1.5 rounded-full bg-[#34D399]" />
-                <span>Gemini 3.5 Flash · Online</span>
-              </div>
-            </div>
-          </template>
-
           <!-- Profile Header -->
           <template v-else-if="activeTab === 'profile' && !isSubScreen">
             <span class="material-symbols-outlined text-[22px] text-[#29B6F6] material-symbols-outlined-fill" aria-hidden="true">person</span>
@@ -151,19 +135,6 @@
             </button>
           </template>
 
-          <template v-else-if="activeTab === 'frost-ai' && !isSubScreen">
-            <button
-              type="button"
-              data-testid="android-ai-new-chat-btn"
-              class="w-9 h-9 rounded-full bg-transparent inline-flex items-center justify-center text-[#BDC8D1] active:bg-[#252B2F]"
-              title="New Chat"
-              aria-label="New Chat"
-              @click="triggerNewChat()"
-            >
-              <span class="material-symbols-outlined text-[21px]">add_comment</span>
-            </button>
-          </template>
-
           <template v-else-if="activeTab === 'profile' && !isSubScreen">
             <button
               type="button"
@@ -219,13 +190,13 @@
         <component :is="activeViewComponent" />
       </main>
 
-      <!-- Fixed 5-Tab Bottom Navigation Bar -->
+      <!-- Fixed 4-Tab Bottom Navigation Bar -->
       <nav
         data-testid="android-bottom-nav"
         aria-label="Primary launcher navigation"
         class="fixed bottom-0 inset-x-0 z-30 max-w-lg mx-auto bg-[#090F13]/95 border-t border-[#3E4850] px-2 py-1"
       >
-        <div class="grid grid-cols-5 items-center gap-1">
+        <div class="grid grid-cols-4 items-center gap-1">
           <button
             v-for="tab in navTabs"
             :key="tab.id"
@@ -269,7 +240,6 @@ import { injection } from '@/util/inject'
 const AndroidHomeView = defineAsyncComponent(() => import('@/views/android/AndroidHomeView.vue'))
 const AndroidModsView = defineAsyncComponent(() => import('@/views/android/AndroidModsView.vue'))
 const AndroidServersView = defineAsyncComponent(() => import('@/views/android/AndroidServersView.vue'))
-const AndroidFrostAiView = defineAsyncComponent(() => import('@/views/android/AndroidFrostAiView.vue'))
 const AndroidProfileView = defineAsyncComponent(() => import('@/views/android/AndroidProfileView.vue'))
 const AndroidUpdateLogsView = defineAsyncComponent(() => import('@/views/android/AndroidUpdateLogsView.vue'))
 const AndroidSettingsView = defineAsyncComponent(() => import('@/views/android/AndroidSettingsView.vue'))
@@ -282,7 +252,6 @@ const {
   modsMode,
   marketKind,
   triggerAddServer,
-  triggerNewChat,
   triggerRefreshUpdates,
 } = useAndroidShellState()
 
@@ -301,7 +270,6 @@ const activeTab = computed(() => {
     return 'mods'
   }
   if (p === '/servers') return 'servers'
-  if (p === '/frost-ai') return 'frost-ai'
   if (p === '/me' || isUpdateNotes.value || isSettings.value) return 'profile'
   return 'home'
 })
@@ -314,8 +282,6 @@ const activeViewComponent = computed(() => {
       return AndroidModsView
     case 'servers':
       return AndroidServersView
-    case 'frost-ai':
-      return AndroidFrostAiView
     case 'profile':
       return AndroidProfileView
     default:
@@ -337,7 +303,6 @@ const navTabs = [
   { id: 'home', path: '/', icon: 'home', label: 'Home' },
   { id: 'mods', path: '/mods', icon: 'storefront', label: 'Mods' },
   { id: 'servers', path: '/servers', icon: 'dns', label: 'Servers' },
-  { id: 'frost-ai', path: '/frost-ai', icon: 'smart_toy', label: 'Frost AI' },
   { id: 'profile', path: '/me', icon: 'person', label: 'Profile' },
 ] as const
 

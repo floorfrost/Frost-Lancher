@@ -7,7 +7,6 @@ export type AndroidMarketKind = 'mod' | 'modpack' | 'resourcepack' | 'shader'
 const modsMode = ref<AndroidModsMode>('installed')
 const marketKind = ref<AndroidMarketKind>('mod')
 const addServerNonce = ref(0)
-const newChatNonce = ref(0)
 const refreshUpdatesNonce = ref(0)
 
 export function getAndroidLoaderLabel(rt: Partial<RuntimeVersions>): string {
@@ -36,13 +35,9 @@ export function useAndroidShellState() {
     modsMode,
     marketKind,
     addServerNonce,
-    newChatNonce,
     refreshUpdatesNonce,
     triggerAddServer: () => {
       addServerNonce.value++
-    },
-    triggerNewChat: () => {
-      newChatNonce.value++
     },
     triggerRefreshUpdates: () => {
       refreshUpdatesNonce.value++

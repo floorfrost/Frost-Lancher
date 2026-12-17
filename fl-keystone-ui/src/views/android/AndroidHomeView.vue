@@ -5,8 +5,20 @@
       data-testid="android-home-hero-card"
       class="w-full rounded-xl bg-[#171C20] border border-[#3E4850] overflow-hidden flex flex-col shadow-lg"
     >
-      <!-- 3D Character Viewport (Locked to Jett Animation, Sized to Fit Cleanly) -->
+      <!-- 3D Character Viewport (Locked to Jett Animation + Minecraft Scenic Backdrop) -->
       <div class="android-home-stage relative w-full h-[272px] bg-[#090F13] flex items-center justify-center overflow-hidden">
+        <!-- Scenic Minecraft Frost Backdrop (Static WebP for smooth 60fps mobile performance) -->
+        <img
+          :src="androidHomeBg"
+          alt=""
+          aria-hidden="true"
+          class="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none z-0 opacity-90"
+        >
+        <div
+          class="absolute inset-0 z-0 pointer-events-none"
+          style="background: radial-gradient(circle at 50% 42%, rgba(9, 15, 19, 0.14) 0%, rgba(9, 15, 19, 0.62) 100%)"
+        />
+
         <!-- Top Subtle Badges -->
         <div class="absolute top-3 inset-x-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
           <span class="px-2.5 py-1 rounded-full bg-[#244D65]/90 border border-[#29B6F6]/30 text-[#C6E7FF] text-[11px] font-semibold inline-flex items-center gap-1">
@@ -67,6 +79,20 @@
         >
           <span class="w-2 h-2 rounded-full bg-[#29B6F6] animate-pulse flex-shrink-0" />
           <span class="truncate">{{ launchStatusText }}</span>
+        </div>
+
+        <div
+          v-if="launchErrorText"
+          class="px-3 py-2 rounded-lg bg-[#EF4444]/15 border border-[#EF4444]/40 text-[12px] text-[#FCA5A5] flex items-center justify-between gap-2"
+        >
+          <span class="line-clamp-2">{{ launchErrorText }}</span>
+          <button
+            type="button"
+            class="text-[#FCA5A5] text-[11px] font-bold flex-shrink-0"
+            @click="dismissLaunchError"
+          >
+            Dismiss
+          </button>
         </div>
 
         <!-- Primary Launch Pill + Version Selector + Add New Version (+) -->
@@ -261,8 +287,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import androidHomeBg from '@/assets/android-home-mc-bg.webp'
 import HomeCharacterStage from '@/views/HomeCharacterStage.vue'
 import { useService } from '@/composables'
 import { useDialog } from '@/composables/dialog'
@@ -273,14 +300,17 @@ import {
 } from '@/composables/androidShellState'
 import { kInstance } from '@/composables/instance'
 import { kInstances } from '@/composables/instances'
+import { kInstanceLaunch } from '@/composables/instanceLaunch'
+import { kJavaContext } from '@/composables/java'
 import { AddInstanceDialogKey } from '@/composables/instanceTemplates'
 import { useLaunchButton } from '@/composables/launchButton'
 import { kUserContext } from '@/composables/user'
 import { useUserMenuControl } from '@/composables/userMenu'
 import { kLocalVersions } from '@/composables/versionLocal'
+import { getErrorMessage } from '@/util/error'
 import { injection } from '@/util/inject'
 import type { RuntimeVersions } from '@xmcl/instance'
-import { InstanceServiceKey, type VersionHeader } from '@xmcl/runtime-api'
+import { InstanceServiceKey, LaunchServiceKey, type VersionHeader } from '@xmcl/runtime-api'
 
 const router = useRouter()
 const { instance, name, runtime, path } = injection(kInstance)
@@ -290,9 +320,35 @@ const { userProfile, gameProfile, users } = injection(kUserContext)
 const { show: showUserMenu } = useUserMenuControl()
 const { show: showCreateInstanceDialog } = useDialog(AddInstanceDialogKey)
 const { editInstance } = useService(InstanceServiceKey)
-const { onClick: triggerLaunch, loading: launchLoading, text: rawLaunchText, icon: launchIcon } = useLaunchButton()
+const launchService = useService(LaunchServiceKey)
+const { error: contextLaunchError, launching: activeLaunching, launchingStatus, launch: launchMinecraft } = injection(kInstanceLaunch)
+const { all: javas } = injection(kJavaContext)
+const { text: rawLaunchText, icon: launchIcon } = useLaunchButton()
 
 const showVersionSheet = ref(false)
+const localLaunchPending = ref(false)
+const nativeProgressMsg = ref('')
+const nativeErrorMsg = ref('')
+
+const onNativeProgress = (payload: any) => {
+  if (payload?.message) {
+    nativeProgressMsg.value = String(payload.message)
+    nativeErrorMsg.value = ''
+  }
+}
+const onNativeError = (payload: any) => {
+  localLaunchPending.value = false
+  nativeProgressMsg.value = ''
+  nativeErrorMsg.value = String(payload?.message || 'Failed to launch Minecraft.')
+}
+launchService.on('launch-progress' as any, onNativeProgress)
+launchService.on('launch-error' as any, onNativeError)
+onBeforeUnmount(() => {
+  launchService.removeListener('launch-progress' as any, onNativeProgress)
+  launchService.removeListener('launch-error' as any, onNativeError)
+})
+
+const launchLoading = computed(() => localLaunchPending.value || activeLaunching.value)
 
 const extraLocalVersions = computed(() => {
   const instanceVersionIds = new Set(
@@ -332,11 +388,24 @@ const launchButtonLabel = computed(() => {
 })
 
 const launchStatusText = computed(() => {
+  if (nativeProgressMsg.value) return nativeProgressMsg.value
+  if (launchingStatus.value) return `Preparing Minecraft (${launchingStatus.value})...`
   if (launchLoading.value) {
     return 'Preparing Minecraft & Amethyst runtime...'
   }
   return ''
 })
+
+const launchErrorText = computed(() => {
+  if (nativeErrorMsg.value) return nativeErrorMsg.value
+  if (contextLaunchError.value) return getErrorMessage(contextLaunchError.value)
+  return ''
+})
+
+function dismissLaunchError() {
+  nativeErrorMsg.value = ''
+  contextLaunchError.value = undefined
+}
 
 const formattedPlaytime = computed(() => {
   const ms = Number(instance.value?.playtime || 0)
@@ -365,12 +434,48 @@ function handleAccountTap() {
   }
 }
 
-function onLaunchClick() {
+function getSelectedVersionId(): string {
+  const rt = runtime.value
+  const mc = rt.minecraft || '1.21.4'
+  if (rt.neoForged) return `${mc}-neoforge-${rt.neoForged}`
+  if (rt.forge) return `${mc}-forge-${rt.forge}`
+  if (rt.fabricLoader) return `${mc}-fabric-${rt.fabricLoader}`
+  if (rt.quiltLoader) return `${mc}-quilt-${rt.quiltLoader}`
+  return instance.value?.version || mc
+}
+
+async function onLaunchClick() {
   if (users.value.length === 0) {
     showUserMenu('login')
     return
   }
-  void triggerLaunch()
+  if (localLaunchPending.value || activeLaunching.value) return
+  dismissLaunchError()
+  const targetVersion = getSelectedVersionId()
+  nativeProgressMsg.value = `Preparing Minecraft ${targetVersion}...`
+  localLaunchPending.value = true
+  let handedOffToNative = false
+  try {
+    const preferredJava = instance.value?.java
+      || javas.value[0]?.path
+      || '/data/user/0/com.floorfrost.launcher/files/runtimes/jre-21/bin/java'
+    const res = await launchMinecraft('client', {
+      version: targetVersion,
+      java: preferredJava,
+    })
+    handedOffToNative = Boolean(res?.pid)
+    if (!handedOffToNative) {
+      nativeProgressMsg.value = ''
+      nativeErrorMsg.value = 'Launch could not be started for this version.'
+    }
+  } catch (err) {
+    nativeProgressMsg.value = ''
+    nativeErrorMsg.value = getErrorMessage(err) || 'Unable to start Minecraft.'
+  } finally {
+    if (!handedOffToNative || nativeErrorMsg.value) {
+      localLaunchPending.value = false
+    }
+  }
 }
 
 function selectInstance(targetPath: string) {

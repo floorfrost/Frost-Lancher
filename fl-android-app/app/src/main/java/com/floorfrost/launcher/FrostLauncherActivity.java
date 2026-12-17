@@ -36,7 +36,7 @@ public class FrostLauncherActivity extends AppCompatActivity {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        FrostAmethystLauncher.ensureAmethystComponents(this);
+        FrostAmethystLauncher.initAmethystRuntime(this);
         FrostInstanceStore store = new FrostInstanceStore(this);
 
         webView = new WebView(this);

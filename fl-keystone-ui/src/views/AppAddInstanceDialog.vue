@@ -254,6 +254,7 @@ import { AddInstanceDialogKey } from '../composables/instanceTemplates'
 import { ImportUrlDialogKey } from '@/composables/modpackPaste'
 import { useModpackFinishInstall } from '@/composables/modpackInstaller'
 import { useHasMinecraftLicense } from '@/composables/minecraftLicense'
+import { getErrorMessage } from '@/util/error'
 // TODO: collection integration for Add Instance is disabled pending a redesign.
 // import { kLocalCollections } from '@/composables/localCollections'
 // import { runBulkInstall, candidateToMarketOption } from '@/composables/collectionInstall'
@@ -584,12 +585,18 @@ const errorText = computed(() => {
   const err = error.value
   if (isException(ModpackException, err)) {
     if (err.exception.type === 'invalidModpack') {
-      return t('errors.BadInstanceType', {
+      if (IS_ANDROID && err) {
+    return getErrorMessage(err)
+  }
+  return t('errors.BadInstanceType', {
         type: err.exception.path
       })
     } else if (err.exception.type === 'requireModpackAFile') {
       return 'errors.RequireModpackAFile'
     }
+  }
+  if (IS_ANDROID && err) {
+    return getErrorMessage(err)
   }
   return t('errors.BadInstanceType', {
     type:

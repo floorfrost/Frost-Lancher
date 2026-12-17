@@ -129,7 +129,7 @@ export const router = createRouter({
           },
           {
             path: '/frost-ai',
-            component: () => import('@/views/android/AndroidFrostAiView.vue'),
+            redirect: '/',
           },
           {
             path: '/update-logs',

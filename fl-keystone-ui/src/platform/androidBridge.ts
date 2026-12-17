@@ -469,7 +469,19 @@ export function installAndroidBridge(): void {
       if (!entry) return
       pendingNative.delete(reqId)
       try {
-        const parsed = payloadJson ? JSON.parse(payloadJson) : undefined
+        let parsed: any
+        if (payloadJson) {
+          try {
+            parsed = JSON.parse(payloadJson)
+          } catch (parseErr) {
+            // Fallback for older native builds returning raw file paths without JSON quotes
+            if (ok && (payloadJson.startsWith('/') || payloadJson.startsWith('http'))) {
+              parsed = payloadJson
+            } else {
+              throw parseErr
+            }
+          }
+        }
         if (ok) {
           entry.resolve(parsed)
         } else {
@@ -493,6 +505,13 @@ export function installAndroidBridge(): void {
         if (channel.startsWith('service:')) {
           const [, svcKey, eventName] = channel.split(':')
           if (svcKey && eventName) {
+            if (svcKey === 'LaunchService' && eventName === 'launch-error') {
+              const exited = Array.from(activeGameProcesses.keys())
+              activeGameProcesses.clear()
+              for (const pid of exited) {
+                getServiceEmitter('LaunchService').emit('minecraft-exit', { pid })
+              }
+            }
             const args = Array.isArray(payload) ? payload : [payload]
             getServiceEmitter(svcKey).emit(eventName, ...args)
           }
@@ -825,7 +844,11 @@ export function installAndroidBridge(): void {
   const savesState = createSharedStateWrapper(new Saves(), 'Saves', () => {}, undefined, Saves.prototype)
   const serverInfoState = createSharedStateWrapper(new ServerInfoState(), 'ServerInfoState', () => {}, undefined, ServerInfoState.prototype)
   const collectionState = createSharedStateWrapper(new LocalCollectionState(), 'LocalCollectionState', () => {}, undefined, LocalCollectionState.prototype)
-  const installStatusState = createSharedStateWrapper(new InstanceInstallStatus(), 'InstanceInstallStatus', () => {}, undefined, InstanceInstallStatus.prototype)
+  const installStatusRaw = new InstanceInstallStatus()
+  installStatusRaw.unresolvedFiles = []
+  const installStatusState = createSharedStateWrapper(installStatusRaw, 'InstanceInstallStatus', () => {}, undefined, InstanceInstallStatus.prototype)
+  const activeGameProcesses = new Map<number, { pid: number; launchId: string; options: any; side: string; ready: boolean }>()
+  const syncedNativeVersions = new Set<string>()
 
   let cachedMcVersions: any
   async function fetchMinecraftVersions() {
@@ -1414,6 +1437,7 @@ export function installAndroidBridge(): void {
     const versionId = getTargetVersionId(runtime, selectedVersion)
     const mcVersion = runtime.minecraft || '1.21.4'
     let versionJsonStr = ''
+    let vanillaOk = false
     try {
       const mcManifest = await fetchMinecraftVersions()
       const vanillaEntry = Array.isArray(mcManifest?.versions)
@@ -1424,6 +1448,7 @@ export function installAndroidBridge(): void {
         if (vResp.ok) {
           const vanillaJson = await vResp.text()
           await tryNativeCall('VersionInstallService', 'installVersionJson', [{ id: mcVersion, json: vanillaJson }], 30000)
+          vanillaOk = true
           if (!runtime.fabricLoader && !runtime.quiltLoader && !runtime.forge && !runtime.neoForged) {
             versionJsonStr = vanillaJson
           }
@@ -1436,11 +1461,14 @@ export function installAndroidBridge(): void {
         const resp = await androidFetch(`https://meta.quiltmc.org/v3/versions/loader/${encodeURIComponent(mcVersion)}/${encodeURIComponent(runtime.quiltLoader)}/profile/json`)
         if (resp.ok) versionJsonStr = await resp.text()
       }
-    } catch {
-      // Version metadata will still register cleanly
+    } catch (err) {
+      console.warn('[AndroidBridge] Failed to fetch version metadata for', versionId, err)
     }
     if (versionJsonStr) {
       await tryNativeCall('VersionInstallService', 'installVersionJson', [{ id: versionId, json: versionJsonStr }], 30000)
+      syncedNativeVersions.add(versionId)
+    } else if (vanillaOk && !runtime.fabricLoader && !runtime.quiltLoader && !runtime.forge && !runtime.neoForged) {
+      syncedNativeVersions.add(versionId)
     }
     const header: VersionHeader = {
       id: versionId,
@@ -1527,17 +1555,29 @@ export function installAndroidBridge(): void {
             option.path ||
             `/frost/instances/${name.replace(/[^a-zA-Z0-9._-]/g, '_')}`,
           )
+          const runtime = {
+            minecraft: option.runtime?.minecraft || '1.21.4',
+            forge: option.runtime?.forge || '',
+            neoForged: option.runtime?.neoForged || '',
+            fabricLoader: option.runtime?.fabricLoader || '',
+            quiltLoader: option.runtime?.quiltLoader || '',
+            optifine: option.runtime?.optifine || '',
+            labyMod: option.runtime?.labyMod || '',
+          }
+          const resolvedVerId = getTargetVersionId(runtime, option.version || '')
           const created: Instance = {
             ...base,
             ...option,
             name,
             path,
+            version: resolvedVerId,
             edition: 'java',
-            runtime: { ...base.runtime, ...option.runtime },
+            runtime,
             creationDate: Date.now(),
             lastAccessDate: Date.now(),
           }
           await instancesState.commit('instanceAdd', created)
+          await installVersionForInstance(runtime, path, resolvedVerId).catch(() => undefined)
           return path
         }
         if (method === 'editInstance') {
@@ -1602,7 +1642,16 @@ export function installAndroidBridge(): void {
       }
 
       case 'InstanceInstallService': {
-        if (method === 'watchInstanceInstall') return installStatusState
+        if (method === 'watchInstanceInstall') {
+          const targetInstance = String(args[0] || DEFAULT_INSTANCE_PATH)
+          installStatusRaw.instance = targetInstance
+          installStatusRaw.unresolvedFiles = []
+          installStatusRaw.pendingFileCount = 0
+          ;(installStatusState as any).instance = targetInstance
+          ;(installStatusState as any).unresolvedFiles = []
+          ;(installStatusState as any).pendingFileCount = 0
+          return installStatusState
+        }
         if (method === 'installInstanceFiles') {
           await installInstanceFiles(args[0])
           return
@@ -1884,6 +1933,15 @@ export function installAndroidBridge(): void {
           }
           return javaState
         }
+        if (method === 'resolveJava') {
+          const target = String(args[0] || '')
+          return javaStateRaw.all.find((j) => j.path === target) || javaStateRaw.all[0]
+        }
+        return undefined
+      }
+
+      case 'AuthlibInjectorService': {
+        if (method === 'getOrInstallAuthlibInjector') return ''
         return undefined
       }
 
@@ -1955,9 +2013,32 @@ export function installAndroidBridge(): void {
       }
 
       case 'LaunchService': {
-        if (method === 'getGameProcesses') return []
+        if (method === 'getGameProcesses') return Array.from(activeGameProcesses.values())
+        if (method === 'getGameProcess') return activeGameProcesses.get(Number(args[0]))
+        if (method === 'kill') {
+          const pid = Number(args[0])
+          activeGameProcesses.delete(pid)
+          getServiceEmitter('LaunchService').emit('minecraft-exit', { pid })
+          return
+        }
         if (method === 'launch') {
           const launchOpts = { ...args[0] }
+          const targetInst = instanceStateRaw.instances.find((i) => i.path === launchOpts.gameDirectory)
+            || instanceStateRaw.all[launchOpts.gameDirectory]
+            || instanceStateRaw.instances[0]
+          const runtime = targetInst?.runtime || { minecraft: '1.21.4' }
+          const versionId = getTargetVersionId(runtime, launchOpts.version || targetInst?.version || '')
+          launchOpts.version = versionId
+          launchOpts.minecraftVersion = runtime.minecraft || '1.21.4'
+
+          if (!syncedNativeVersions.has(versionId)) {
+            getServiceEmitter('LaunchService').emit('launch-progress', {
+              message: `Syncing version metadata for ${versionId}...`,
+              progress: 10,
+            })
+            await installVersionForInstance(runtime, targetInst?.path || launchOpts.gameDirectory || '', versionId)
+          }
+
           const selectedUserId = localStorage.getItem('selectedUserId') || ''
           const profile = userStateRaw.users[selectedUserId] || Object.values(userStateRaw.users)[0]
           if (profile) {
@@ -1967,12 +2048,36 @@ export function installAndroidBridge(): void {
             launchOpts.accountUsername = activeGameProfile?.name || profile.username
             launchOpts.accountProfileId = activeGameProfile?.id || profile.selectedProfile
             launchOpts.accountAccessToken = secret?.accessToken || '0'
+            launchOpts.accountClientToken = secret?.clientToken || '0'
             launchOpts.accountAuthority = profile.authority
             launchOpts.isMicrosoft = profile.authority === AUTHORITY_MICROSOFT
           }
+
           const nativeRes = await tryNativeCall(serviceKey, 'launch', [launchOpts], 60000)
-          if (nativeRes.handled) return nativeRes.value
-          return { ok: false, code: 'ANDROID_WEB_PREVIEW', message: 'Amethyst native runtime is only available inside the Android APK build.' }
+          if (!nativeRes.handled) {
+            throw new Error('Amethyst native runtime is only available inside the Android APK build.')
+          }
+          if (nativeRes.value?.ok === false) {
+            throw new Error(nativeRes.value.message || 'Failed to start Minecraft runtime.')
+          }
+
+          const pid = Number(nativeRes.value?.pid || Date.now())
+          const launchId = String(launchOpts.operationId || `android-${pid}`)
+          activeGameProcesses.set(pid, {
+            pid,
+            launchId,
+            options: launchOpts,
+            side: 'client',
+            ready: false,
+          })
+          getServiceEmitter('LaunchService').emit('minecraft-start', {
+            pid,
+            launchId,
+            operationId: launchOpts.operationId,
+            options: launchOpts,
+            side: 'client',
+          })
+          return pid
         }
         return undefined
       }
