@@ -1840,12 +1840,30 @@ export function installAndroidBridge(): void {
         return undefined
       }
 
-      case 'LocalSkinService':
+      case 'AgentService': {
+        if (method === 'getProviderSettings') {
+          return { configured: false, mode: 'builtin', endpoint: '', model: 'Frost Agent', apiKey: '' }
+        }
+        if (method === 'getConversation') {
+          return { key: String(args[0] || ''), messages: [], context: {} }
+        }
+        if (method === 'listConversations') return []
+        return undefined
+      }
+
+      case 'LocalSkinService': {
+        if (method === 'getState') {
+          return { skins: [], equippedSkinIds: {} }
+        }
+        if (method === 'getCustomSkins') return []
+        return undefined
+      }
+
       case 'ProjectMappingService':
       case 'BackupService':
       case 'MinecraftFriendsService':
       case 'RemoteServerService': {
-        if (method === 'getCustomSkins' || method === 'getBackups' || method === 'listServers' || method === 'lookupBatch') {
+        if (method === 'getBackups' || method === 'listServers' || method === 'lookupBatch') {
           return []
         }
         return undefined

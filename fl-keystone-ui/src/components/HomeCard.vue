@@ -202,10 +202,6 @@ const highlighted = computed(() => globalDragover.value && dragover.value > 0)
   box-shadow: 0 20px 48px -4px rgba(0, 0, 0, 0.60), 0 0 36px rgba(56, 189, 248, 0.55), 0 0 64px rgba(56, 189, 248, 0.25), inset 0 1px 2px 0 rgba(255, 255, 255, 0.4), inset 0 0 20px rgba(56, 189, 248, 0.16) !important;
 }
 
-:global(html[data-motion-tier='ultra']) .home-card:hover {
-  transform: perspective(900px) rotateX(var(--glass-tilt-x, 0deg)) rotateY(var(--glass-tilt-y, 0deg)) translate3d(0, -4px, 0) !important;
-}
-
 .home-card-avatar {
   transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
@@ -233,5 +229,11 @@ const highlighted = computed(() => globalDragover.value && dragover.value > 0)
   .btn {
     display: block;
   }
+}
+</style>
+
+<style>
+html[data-motion-tier='ultra'] .home-card:hover {
+  transform: perspective(900px) rotateX(var(--glass-tilt-x, 0deg)) rotateY(var(--glass-tilt-y, 0deg)) translate3d(0, -4px, 0) !important;
 }
 </style>

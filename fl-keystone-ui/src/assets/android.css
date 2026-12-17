@@ -47,6 +47,15 @@ html[data-fl-target='android'] .frost-route-progress {
 
 html[data-fl-target='android'] .frost-auth-gate {
   top: 0 !important;
+  background: rgba(3, 7, 18, 0.86) !important;
+}
+
+html[data-fl-target='android'].dark .frost-auth-card {
+  background: rgba(11, 18, 34, 0.96) !important;
+}
+
+html[data-fl-target='android']:not(.dark) .frost-auth-card {
+  background: rgba(255, 255, 255, 0.96) !important;
 }
 
 /* Disable expensive SVG / CSS filter passes on Jett wind stage for 60fps Android WebView */

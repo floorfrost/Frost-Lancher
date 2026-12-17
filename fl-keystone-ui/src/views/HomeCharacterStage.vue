@@ -2826,56 +2826,6 @@ onUnmounted(() => {
   }
 }
 
-:global(html[data-motion-tier='lite']) .character-canvas,
-:global(html[data-motion-tier='lite']) .updraft-wind-ring,
-:global(html[data-motion-tier='lite']) .divine-aura-glow,
-:global(html[data-motion-tier='lite']) .sun-solar-core,
-:global(html[data-motion-tier='lite']) .slayer-fire-aura-core,
-:global(html[data-motion-tier='lite']) .slayer-fire-shockwave,
-:global(html[data-motion-tier='lite']) .frost-aura-core,
-:global(html[data-motion-tier='lite']) .ender-aura-core,
-:global(html[data-motion-tier='lite']) .ender-rift-ring {
-  filter: none !important;
-}
-
-:global(html[data-motion-tier='lite']) .screen-fire-mote,
-:global(html[data-motion-tier='lite']) .screen-frost-mote,
-:global(html[data-motion-tier='lite']) .screen-ender-mote,
-:global(html[data-motion-tier='lite']) .air-particle,
-:global(html[data-motion-tier='lite']) .fire-spark,
-:global(html[data-motion-tier='lite']) .frost-spark,
-:global(html[data-motion-tier='lite']) .ender-spark,
-:global(html[data-motion-tier='lite']) .bokeh-orb {
-  display: none !important;
-}
-
-:global(html[data-render-paused='true']) .updraft-wind-ring,
-:global(html[data-render-paused='true']) .wind-stream,
-:global(html[data-render-paused='true']) .air-particle,
-:global(html[data-render-paused='true']) .divine-aura-glow,
-:global(html[data-render-paused='true']) .sun-solar-core,
-:global(html[data-render-paused='true']) .slayer-fire-aura-core,
-:global(html[data-render-paused='true']) .slayer-fire-shockwave,
-:global(html[data-render-paused='true']) .flame-stream,
-:global(html[data-render-paused='true']) .fire-spark,
-:global(html[data-render-paused='true']) .screen-fire-mote,
-:global(html[data-render-paused='true']) .frost-aura-core,
-:global(html[data-render-paused='true']) .frost-nova-ring,
-:global(html[data-render-paused='true']) .frost-rune-outer,
-:global(html[data-render-paused='true']) .frost-rune-inner,
-:global(html[data-render-paused='true']) .frost-tendril,
-:global(html[data-render-paused='true']) .frost-spark,
-:global(html[data-render-paused='true']) .screen-frost-mote,
-:global(html[data-render-paused='true']) .ender-aura-core,
-:global(html[data-render-paused='true']) .ender-rift-ring,
-:global(html[data-render-paused='true']) .ender-rune-outer,
-:global(html[data-render-paused='true']) .ender-rune-inner,
-:global(html[data-render-paused='true']) .ender-tendril,
-:global(html[data-render-paused='true']) .ender-spark,
-:global(html[data-render-paused='true']) .screen-ender-mote {
-  animation-play-state: paused !important;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .home-character-stage-wrapper,
   .character-canvas,
@@ -2906,5 +2856,57 @@ onUnmounted(() => {
     animation: none !important;
     transition: none !important;
   }
+}
+</style>
+
+<style>
+html[data-motion-tier='lite'] .character-canvas,
+html[data-motion-tier='lite'] .updraft-wind-ring,
+html[data-motion-tier='lite'] .divine-aura-glow,
+html[data-motion-tier='lite'] .sun-solar-core,
+html[data-motion-tier='lite'] .slayer-fire-aura-core,
+html[data-motion-tier='lite'] .slayer-fire-shockwave,
+html[data-motion-tier='lite'] .frost-aura-core,
+html[data-motion-tier='lite'] .ender-aura-core,
+html[data-motion-tier='lite'] .ender-rift-ring {
+  filter: none !important;
+}
+
+html[data-motion-tier='lite'] .screen-fire-mote,
+html[data-motion-tier='lite'] .screen-frost-mote,
+html[data-motion-tier='lite'] .screen-ender-mote,
+html[data-motion-tier='lite'] .air-particle,
+html[data-motion-tier='lite'] .fire-spark,
+html[data-motion-tier='lite'] .frost-spark,
+html[data-motion-tier='lite'] .ender-spark,
+html[data-motion-tier='lite'] .bokeh-orb {
+  display: none !important;
+}
+
+html[data-render-paused='true'] .updraft-wind-ring,
+html[data-render-paused='true'] .wind-stream,
+html[data-render-paused='true'] .air-particle,
+html[data-render-paused='true'] .divine-aura-glow,
+html[data-render-paused='true'] .sun-solar-core,
+html[data-render-paused='true'] .slayer-fire-aura-core,
+html[data-render-paused='true'] .slayer-fire-shockwave,
+html[data-render-paused='true'] .flame-stream,
+html[data-render-paused='true'] .fire-spark,
+html[data-render-paused='true'] .screen-fire-mote,
+html[data-render-paused='true'] .frost-aura-core,
+html[data-render-paused='true'] .frost-nova-ring,
+html[data-render-paused='true'] .frost-rune-outer,
+html[data-render-paused='true'] .frost-rune-inner,
+html[data-render-paused='true'] .frost-tendril,
+html[data-render-paused='true'] .frost-spark,
+html[data-render-paused='true'] .screen-frost-mote,
+html[data-render-paused='true'] .ender-aura-core,
+html[data-render-paused='true'] .ender-rift-ring,
+html[data-render-paused='true'] .ender-rune-outer,
+html[data-render-paused='true'] .ender-rune-inner,
+html[data-render-paused='true'] .ender-tendril,
+html[data-render-paused='true'] .ender-spark,
+html[data-render-paused='true'] .screen-ender-mote {
+  animation-play-state: paused !important;
 }
 </style>

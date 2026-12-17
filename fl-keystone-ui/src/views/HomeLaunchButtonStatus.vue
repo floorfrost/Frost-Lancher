@@ -131,12 +131,6 @@ function onMouseLeave() {
   transform: scale(0.97);
 }
 
-:global(html[data-motion-tier='lite']) .frost-glass-status-pill,
-:global(html[data-motion-tier='lite']) .frost-glass-task-pill {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
-
 .frost-glass-task-pill {
   padding: 6px 16px;
   background: var(--frost-pill-bg);
@@ -145,5 +139,13 @@ function onMouseLeave() {
   border: 1px solid var(--frost-glass-border);
   border-radius: 12px;
   box-shadow: var(--frost-glass-shadow);
+}
+</style>
+
+<style>
+html[data-motion-tier='lite'] .frost-glass-status-pill,
+html[data-motion-tier='lite'] .frost-glass-task-pill {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 </style>

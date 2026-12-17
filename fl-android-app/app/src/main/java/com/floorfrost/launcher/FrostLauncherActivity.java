@@ -5,8 +5,10 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
-import android.view.View;
+import android.util.Log;
+import android.webkit.ConsoleMessage;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -39,8 +41,8 @@ public class FrostLauncherActivity extends AppCompatActivity {
 
         webView = new WebView(this);
         webView.setBackgroundColor(Color.parseColor("#070C1D"));
-        webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
-        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        webView.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
+        WebView.setWebContentsDebuggingEnabled(true);
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -67,9 +69,24 @@ public class FrostLauncherActivity extends AppCompatActivity {
             ) {
                 Uri url = request.getUrl();
                 if ("appassets.androidplatform.net".equals(url.getHost())) {
-                    return assetLoader.shouldInterceptRequest(url);
+                    WebResourceResponse resp = assetLoader.shouldInterceptRequest(url);
+                    if (resp != null) {
+                        String path = url.getPath();
+                        if (path != null && (path.endsWith(".js") || path.endsWith(".mjs"))) {
+                            resp.setMimeType("application/javascript");
+                        } else if (path != null && path.endsWith(".css")) {
+                            resp.setMimeType("text/css");
+                        }
+                    }
+                    return resp;
                 }
                 return super.shouldInterceptRequest(view, request);
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                Log.e("FrostWebView", "WebResourceError: " + request.getUrl() + " -> " + error.getDescription());
+                super.onReceivedError(view, request, error);
             }
 
             @Override
@@ -89,7 +106,13 @@ public class FrostLauncherActivity extends AppCompatActivity {
                 return true;
             }
         });
-        webView.setWebChromeClient(new WebChromeClient());
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onConsoleMessage(ConsoleMessage consoleMessage) {
+                Log.d("FrostWebView", consoleMessage.messageLevel() + ": " + consoleMessage.message());
+                return super.onConsoleMessage(consoleMessage);
+            }
+        });
 
         bridge = new FrostWebBridge(this, webView, store);
         webView.addJavascriptInterface(bridge, "FrostAndroid");

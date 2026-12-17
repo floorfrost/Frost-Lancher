@@ -752,20 +752,6 @@ onUnmounted(() => {
   }
 }
 
-:global(html[data-motion-tier='lite']) .snow-particles-emitter,
-:global(html[data-motion-tier='lite']) .frost-btn--launch::after,
-:global(html[data-motion-tier='lite']) .frost-launch-charging-ring {
-  display: none !important;
-}
-
-:global(html[data-render-paused='true']) .frost-btn--launch::after,
-:global(html[data-render-paused='true']) .snow-flake,
-:global(html[data-render-paused='true']) .snow-glint,
-:global(html[data-render-paused='true']) .snow-reflection-beam,
-:global(html[data-render-paused='true']) .frost-launch-charging-ring {
-  animation-play-state: paused !important;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .frost-launch-shockwave,
   .frost-launch-charging-ring,
@@ -776,5 +762,21 @@ onUnmounted(() => {
   .snow-reflection-beam {
     animation: none !important;
   }
+}
+</style>
+
+<style>
+html[data-motion-tier='lite'] .snow-particles-emitter,
+html[data-motion-tier='lite'] .frost-btn--launch::after,
+html[data-motion-tier='lite'] .frost-launch-charging-ring {
+  display: none !important;
+}
+
+html[data-render-paused='true'] .frost-btn--launch::after,
+html[data-render-paused='true'] .snow-flake,
+html[data-render-paused='true'] .snow-glint,
+html[data-render-paused='true'] .snow-reflection-beam,
+html[data-render-paused='true'] .frost-launch-charging-ring {
+  animation-play-state: paused !important;
 }
 </style>

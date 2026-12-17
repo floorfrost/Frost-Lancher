@@ -204,8 +204,10 @@ const { t } = useI18n()
   border-color: rgba(56, 189, 248, 0.6);
   transform: scale(1.08);
 }
+</style>
 
-:global(html[data-motion-tier='lite']) .frost-card-item {
+<style>
+html[data-motion-tier='lite'] .frost-card-item {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
