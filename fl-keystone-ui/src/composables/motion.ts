@@ -1,5 +1,6 @@
 import { useLocalStorage, useMediaQuery } from '@vueuse/core'
 import { computed, watchEffect, type ComputedRef } from 'vue'
+import { IS_ANDROID } from './platformTarget'
 import { useRenderPause } from './renderPause'
 
 export type MotionPreset = 'auto' | 'ultra' | 'balanced' | 'lite'
@@ -71,6 +72,9 @@ export function resolveMotionTier(
  * Computes canvas particle & WebGL pixel-ratio budgets per resolved motion tier.
  */
 export function getMotionParticleBudget(tier: ResolvedMotionTier): MotionParticleBudget {
+  if (IS_ANDROID) {
+    return { count: 0, fps: 18, maxDpr: 1 }
+  }
   switch (tier) {
     case 'lite':
       return { count: 10, fps: 18, maxDpr: 1 }
@@ -102,18 +106,19 @@ export function useMotionSettings() {
   const { shouldPauseRender, hasRunningGame, isDocumentHidden } = useRenderPause()
 
   const preset = computed<MotionPreset>({
-    get: () => normalizePreset(storedMotionPreset.value),
+    get: () => (IS_ANDROID ? 'lite' : normalizePreset(storedMotionPreset.value)),
     set: (val) => {
+      if (IS_ANDROID) return
       storedMotionPreset.value = normalizePreset(val)
     },
   })
 
   const hardwareTier = computed<ResolvedMotionTier>(() =>
-    detectHardwareMotionTier({ prefersReducedMotion: prefersReduced.value }),
+    IS_ANDROID ? 'lite' : detectHardwareMotionTier({ prefersReducedMotion: prefersReduced.value }),
   )
 
   const effectiveTier = computed<ResolvedMotionTier>(() =>
-    resolveMotionTier(preset.value, { prefersReducedMotion: prefersReduced.value }),
+    IS_ANDROID ? 'lite' : resolveMotionTier(preset.value, { prefersReducedMotion: prefersReduced.value }),
   )
 
   const particleBudget: ComputedRef<MotionParticleBudget> = computed(() =>

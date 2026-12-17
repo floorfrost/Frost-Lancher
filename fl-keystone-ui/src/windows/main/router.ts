@@ -2,6 +2,7 @@ import Home from '@/views/Home.vue'
 import HomeActions from '@/views/HomeActions.vue'
 import HomeExtension from '@/views/HomeExtension.vue'
 import HomeLayout from '@/views/HomeLayout.vue'
+import { IS_ANDROID } from '@/composables/platformTarget'
 import { createRouter, createWebHashHistory } from 'vue-router'
 
 export const router = createRouter({
@@ -120,11 +121,20 @@ export const router = createRouter({
       component: () => import('@/views/Me.vue'),
       meta: { workspaceSidePanel: true },
     },
-    {
-      path: '/multiplayer',
-      component: () => import('@/views/MultiplayerDesktop.vue'),
-      meta: { workspaceSidePanel: true },
-    },
+    ...(IS_ANDROID
+      ? [
+          {
+            path: '/multiplayer',
+            redirect: '/',
+          },
+        ]
+      : [
+          {
+            path: '/multiplayer',
+            component: () => import('@/views/MultiplayerDesktop.vue'),
+            meta: { workspaceSidePanel: true },
+          },
+        ]),
     {
       path: '/update-notes',
       component: () => import('@/views/UpdateNotes.vue'),

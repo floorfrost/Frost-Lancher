@@ -1,0 +1,106 @@
+/* ══════════════════════════════════════════════════════════════════════════════
+   FROST LAUNCHER — ANDROID / MOBILE PERFORMANCE & RESPONSIVE OVERRIDES
+   Loaded only in Android builds (VITE_FL_TARGET=android) to keep frame times flat
+   and adapt desktop layouts for portrait/landscape phones & tablets.
+   ══════════════════════════════════════════════════════════════════════════════ */
+
+html[data-fl-target='android'] {
+  --surface-blur: 0px !important;
+  --blur-card: 0px !important;
+  --app-bar-blur: 0px !important;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html[data-fl-target='android'] body {
+  touch-action: manipulation;
+  overscroll-behavior: none;
+}
+
+/* Eliminate all drag regions & heavy GPU blur / glow filters on mobile WebView */
+html[data-fl-target='android'] .moveable {
+  -webkit-app-region: no-drag !important;
+}
+
+html[data-fl-target='android'] .header::before,
+html[data-fl-target='android'] .frost-search-pill,
+html[data-fl-target='android'] .frost-auth-gate,
+html[data-fl-target='android'] .frost-auth-card,
+html[data-fl-target='android'] .tabs > div[role='tablist'],
+html[data-fl-target='android'] .sidebar,
+html[data-fl-target='android'] .sidebar-horizontal,
+html[data-fl-target='android'] .sidebar-notch,
+html[data-fl-target='android'] .v-system-bar {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html[data-fl-target='android'] .frost-auth-emblem,
+html[data-fl-target='android'] .frost-task-badge--running {
+  animation: none !important;
+}
+
+html[data-fl-target='android'] .frost-route-progress {
+  top: 0 !important;
+  box-shadow: none !important;
+}
+
+html[data-fl-target='android'] .frost-auth-gate {
+  top: 0 !important;
+}
+
+/* Disable expensive SVG / CSS filter passes on Jett wind stage for 60fps Android WebView */
+html[data-fl-target='android'] .updraft-wind-ring,
+html[data-fl-target='android'] .air-particle {
+  filter: none !important;
+  box-shadow: none !important;
+}
+
+/* Keep the Jett center stage centered and cleanly scaled on mobile viewports */
+@media (max-width: 767px) {
+  html[data-fl-target='android'] .home-character-stage-wrapper {
+    transform: scale(0.84);
+    transform-origin: center center;
+  }
+
+  html[data-fl-target='android'] .focus-center-stage-container {
+    transform: translateY(-2.5rem) scale(0.84) !important;
+  }
+
+  html[data-fl-target='android'] .home-metadata-box {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  html[data-fl-target='android'] .header-primary-row {
+    flex-wrap: wrap;
+    row-gap: 0.35rem;
+    padding-left: 0.75rem !important;
+    padding-right: 0.5rem !important;
+  }
+
+  html[data-fl-target='android'] .home-title {
+    font-size: 1.5rem !important;
+  }
+
+  html[data-fl-target='android'] .footer {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-left: 0.75rem !important;
+    margin-right: 0.75rem !important;
+  }
+
+  html[data-fl-target='android'] .sidebar-horizontal {
+    margin: 0.25rem 0.5rem !important;
+    padding-left: 0.35rem !important;
+    padding-right: 0.35rem !important;
+    overflow-x: auto;
+  }
+}
+
+@media (max-height: 520px) {
+  html[data-fl-target='android'] .home-character-stage-wrapper {
+    transform: scale(0.76);
+    transform-origin: center center;
+  }
+}

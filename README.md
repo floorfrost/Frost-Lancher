@@ -13,7 +13,10 @@
     <img src="https://img.shields.io/badge/Official%20Site-floorfrost.xo.je-blue?style=for-the-badge" alt="Official Website">
   </a>
   <a href="https://github.com/floorfrost/Frost-Lancher/releases/latest/download/Frost-Launcher-Setup.exe">
-    <img src="https://img.shields.io/badge/⬇️%20Direct%20Download-Frost--Launcher--Setup.exe-0078D7?style=for-the-badge&logo=windows&logoColor=white" alt="Direct Download .exe">
+    <img src="https://img.shields.io/badge/⬇️%20PC%20Download-Frost--Launcher--Setup.exe-0078D7?style=for-the-badge&logo=windows&logoColor=white" alt="Download PC (.exe)">
+  </a>
+  <a href="https://github.com/floorfrost/Frost-Lancher/releases/latest/download/Frost-Launcher-Android.apk">
+    <img src="https://img.shields.io/badge/📱%20Android%20Download-Frost--Launcher--Android.apk-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download Android (.apk)">
   </a>
   <a href="https://www.youtube.com/@FloorFrost">
     <img src="https://img.shields.io/badge/YouTube-Floor%20Frost-red?style=for-the-badge&logo=youtube" alt="YouTube">
@@ -29,14 +32,18 @@
 
 <p align="center">
   <a href="https://github.com/floorfrost/Frost-Lancher/releases/latest/download/Frost-Launcher-Setup.exe">
-    <img src="https://img.shields.io/badge/📥%20Direct%20Download%20(.exe)-Latest%20Release-success?style=for-the-badge&logo=windows&logoColor=white" alt="Direct Download .exe">
+    <img src="https://img.shields.io/badge/💻%20Download%20for%20PC%20(.exe)-Windows-success?style=for-the-badge&logo=windows&logoColor=white" alt="Download PC .exe">
+  </a>
+  <a href="https://github.com/floorfrost/Frost-Lancher/releases/latest/download/Frost-Launcher-Android.apk">
+    <img src="https://img.shields.io/badge/📱%20Download%20for%20Mobile%20(.apk)-Android-0284c7?style=for-the-badge&logo=android&logoColor=white" alt="Download Android .apk">
   </a>
 </p>
 
 ### 🎮 How to Install & Play:
-1. **[Click here to directly download Frost Launcher (.exe)](https://github.com/floorfrost/Frost-Lancher/releases/latest/download/Frost-Launcher-Setup.exe)** (or view all versions on the **[Releases Page](https://github.com/floorfrost/Frost-Lancher/releases/latest)**).
-2. Run `Frost-Launcher-Setup.exe` on your Windows PC to install Frost Launcher.
-3. **Automatic Downloads & Setup**: As soon as you open Frost Launcher, it automatically initializes and starts downloading all required core assets, Java runtime, and launcher dependencies. Everything is configured out of the box!
+* **Windows PC:** **[Download Frost Launcher (.exe)](https://github.com/floorfrost/Frost-Lancher/releases/latest/download/Frost-Launcher-Setup.exe)** and run `Frost-Launcher-Setup.exe`.
+* **Android Mobile:** **[Download Frost Launcher (.apk)](https://github.com/floorfrost/Frost-Lancher/releases/latest/download/Frost-Launcher-Android.apk)** and install `Frost-Launcher-Android.apk` (Java Edition powered by Amethyst runtime; see [`fl-android-app`](fl-android-app/README.md)).
+* **View All Releases:** Visit the **[GitHub Releases Page](https://github.com/floorfrost/Frost-Lancher/releases/latest)**.
+* **Automatic Downloads & Setup**: As soon as you open Frost Launcher, it automatically initializes and starts downloading all required core assets, Java runtime, and launcher dependencies. Everything is configured out of the box!
 
 ---
 

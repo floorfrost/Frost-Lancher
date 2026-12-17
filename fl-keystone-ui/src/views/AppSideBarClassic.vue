@@ -110,6 +110,7 @@
 
     <div v-roving-tabindex role="group" class="sidebar__section">
       <AppSideBarItem
+        v-if="!IS_ANDROID"
         data-testid="nav-multiplayer"
         v-shared-tooltip.right="() => t('multiplayer.togetherName')"
         clickable
@@ -260,6 +261,7 @@
       </v-btn>
 
       <v-btn
+        v-if="!IS_ANDROID"
         data-testid="nav-multiplayer"
         v-shared-tooltip.bottom="t('multiplayer.togetherName')"
         icon
@@ -323,6 +325,7 @@ import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import { useAgentChatEntry, useAgentChatStatus } from '@/composables/agentChat'
 import { useDragAutoScroll } from '@/composables/dragAutoScroll'
 import { kMultiplayerEntry } from '@/composables/multiplayerEntry'
+import { IS_ANDROID } from '@/composables/platformTarget'
 import { kInstances } from '@/composables/instances'
 import { kSettingsState } from '@/composables/setting'
 import { useInjectSidebarSettings } from '@/composables/sidebarSettings'

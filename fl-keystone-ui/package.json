@@ -16,6 +16,7 @@
     },
     "scripts": {
         "build": "vite build --emptyOutDir && node ./scripts/verify-bundle.mjs",
+        "build:android": "vite build --mode android --emptyOutDir && node ./scripts/verify-bundle.mjs ./dist-android/assets",
         "verify-bundle": "node ./scripts/verify-bundle.mjs",
         "check": "vue-tsc --noEmit --project ./tsconfig.json",
         "dev": "vite",

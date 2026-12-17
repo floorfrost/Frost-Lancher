@@ -1,6 +1,6 @@
 <template>
   <div>
-    <SettingCard class="mb-4" :title="t('setting.motionQuality')" icon="animation">
+    <SettingCard v-if="!IS_ANDROID" class="mb-4" :title="t('setting.motionQuality')" icon="animation">
       <template #header-action>
         <v-chip
           size="small"
@@ -312,6 +312,7 @@ import { kSettingsState } from '@/composables/setting'
 import { useInjectSidebarSettings } from '@/composables/sidebarSettings'
 import { kTheme } from '@/composables/theme'
 import { MotionPreset, useMotionSettings } from '@/composables/motion'
+import { IS_ANDROID } from '@/composables/platformTarget'
 import { injection } from '@/util/inject'
 import { Ref, computed, watch, ref } from 'vue'
 import { useI18n } from 'vue-i18n'

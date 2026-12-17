@@ -1,5 +1,6 @@
 import { injection } from '@/util/inject'
 import { kEnvironment } from './environment'
+import { IS_ANDROID } from './platformTarget'
 import { kSettingsState } from './setting'
 
 export function useWindowStyle() {
@@ -12,8 +13,8 @@ export function useWindowStyle() {
   windowController.on('minimize', (v) => {
     maximized.value = v
   })
-  const hideWindowControl = computed(() => env.value?.os === 'osx' || (env.value?.os === 'linux' && state.value?.linuxTitlebar))
-  const shouldShiftBackControl = computed(() => env.value?.os === 'osx')
+  const hideWindowControl = computed(() => IS_ANDROID || env.value?.os === 'osx' || (env.value?.os === 'linux' && state.value?.linuxTitlebar))
+  const shouldShiftBackControl = computed(() => !IS_ANDROID && env.value?.os === 'osx')
   return {
     shouldShiftBackControl,
     hideWindowControl,

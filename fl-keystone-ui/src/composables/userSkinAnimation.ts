@@ -1,5 +1,6 @@
 import { computed } from 'vue'
 import { useLocalStorage } from '@vueuse/core'
+import { IS_ANDROID } from './platformTarget'
 
 export type SkinAnimationType = 'jett' | 'gojo' | 'slayer' | 'frost' | 'ender'
 
@@ -61,7 +62,23 @@ export const SKIN_ANIMATION_OPTIONS: SkinAnimationOption[] = [
   },
 ]
 
+const JETT_OPTION = SKIN_ANIMATION_OPTIONS.find((opt) => opt.id === 'jett')!
+
 export function useSkinAnimation() {
+  if (IS_ANDROID) {
+    const lockedAnimation = computed<SkinAnimationType>({
+      get: (): SkinAnimationType => 'jett',
+      set: () => {},
+    })
+    const activeAnimationOption = computed(() => JETT_OPTION)
+    return {
+      selectedAnimation: lockedAnimation,
+      activeAnimationOption,
+      setAnimation: (_type: SkinAnimationType) => {},
+      options: [JETT_OPTION],
+    }
+  }
+
   const selectedAnimation = useLocalStorage<SkinAnimationType>('characterStageAnimation', 'slayer')
 
   const activeAnimationOption = computed(() =>

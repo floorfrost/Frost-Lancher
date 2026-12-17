@@ -1,4 +1,7 @@
 /* eslint-disable vue/one-component-per-file */
+import '@/platform/androidBridge'
+import '@/assets/android.css'
+import { IS_ANDROID } from '@/composables/platformTarget'
 import TextComponent from '@/components/TextComponent'
 import { kServiceFactory, useServiceFactory } from '@/composables'
 import { kDialogModel, useDialogModel } from '@/composables/dialog'
@@ -146,7 +149,7 @@ app.config.warnHandler = (msg, vm, trace) => {
   const level = msg.indexOf('TypeError') !== -1 ? 4 : 3
   console.warn(msg)
 
-  if (level === 4) {
+  if (level === 4 && !IS_ANDROID) {
     void flushRendererTelemetry().finally(() => {
       window.location.reload()
     })
@@ -169,7 +172,7 @@ app.config.errorHandler = (err: any, vm, info) => {
   const tracked = trackRendererException(err)
   console.error(err)
 
-  if (level === 4) {
+  if (level === 4 && !IS_ANDROID) {
     void tracked.then(flushRendererTelemetry).finally(() => {
       window.location.reload()
     })

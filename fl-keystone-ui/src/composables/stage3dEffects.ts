@@ -1,4 +1,5 @@
 import { SkinAnimationType } from '@/composables/userSkinAnimation'
+import { IS_ANDROID } from '@/composables/platformTarget'
 import {
   AdditiveBlending,
   BoxGeometry,
@@ -589,7 +590,8 @@ export class Stage3DEffects {
 
   public rebuildForStance(stance: SkinAnimationType) {
     this.stance = stance
-    this.config = STANCE_3D_CONFIG[stance] || STANCE_3D_CONFIG.slayer
+    const baseConfig = STANCE_3D_CONFIG[stance] || STANCE_3D_CONFIG.slayer
+    this.config = IS_ANDROID ? { ...baseConfig, count: Math.min(baseConfig.count, 12) } : baseConfig
     this.clearChildren()
 
     this.buildParticles(this.config)

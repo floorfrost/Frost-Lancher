@@ -126,6 +126,7 @@
 
         <!-- Multiplayer -->
         <AppSideBarNotchItem
+          v-if="!IS_ANDROID"
           data-testid="nav-multiplayer"
           icon="hub"
           :icon-size="iconSize"
@@ -189,6 +190,7 @@ import { useAgentChatEntry, useAgentChatStatus } from '@/composables/agentChat'
 import { useDialog } from '@/composables/dialog'
 import { useInstanceGroup } from '@/composables/instanceGroup'
 import { kMultiplayerEntry } from '@/composables/multiplayerEntry'
+import { IS_ANDROID } from '@/composables/platformTarget'
 import { AddInstanceDialogKey } from '@/composables/instanceTemplates'
 import { kInstances } from '@/composables/instances'
 import { kSettingsState } from '@/composables/setting'

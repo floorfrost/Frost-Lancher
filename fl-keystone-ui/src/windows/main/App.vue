@@ -1,7 +1,7 @@
 <template>
   <v-app v-if="!showSetup" class="w-full min-w-full h-full max-h-screen overflow-hidden select-none" :class="{ 'dark': isDark }">
     <AppBackground />
-    <AppFrostParticles />
+    <AppFrostParticles v-if="!IS_ANDROID" />
     <div v-if="!isBigPicture" class="w-full h-full absolute left-0 header-overlay" :style="{
       height: headerHeight + 70 + 'px',
       'background-image': `linear-gradient(${appBarColor} 0%, color-mix(in srgb, ${appBarColor}, transparent) 65%, transparent 100%)`
@@ -16,7 +16,7 @@
       <AppSideBarNotch v-else />
       <main class="relative flex min-h-0 max-h-full flex-1 flex-col overflow-x-hidden overflow-y-auto" :class="mainClasses">
         <router-view v-slot="{ Component }">
-          <transition name="frost-page-zoom">
+          <transition :name="IS_ANDROID ? '' : 'frost-page-zoom'">
             <component :is="Component" class="z-2" />
           </transition>
         </router-view>
@@ -81,6 +81,7 @@
 <script lang=ts setup>
 import '@/assets/common.css'
 import '@/assets/frost-motion.css'
+import { IS_ANDROID } from '@/composables/platformTarget'
 import { useSyncMotionRootAttributes } from '@/composables/motion'
 import AppFrostParticles from '@/components/AppFrostParticles.vue'
 import AppFrostAuthGate from '@/components/AppFrostAuthGate.vue'

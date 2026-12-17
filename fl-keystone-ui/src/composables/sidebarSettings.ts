@@ -1,6 +1,7 @@
 import { InjectionKey, Ref } from 'vue'
 import { useLocalStorage } from '@vueuse/core'
 import { injection } from '@/util/inject'
+import { IS_ANDROID } from './platformTarget'
 
 export type SidebarPosition = 'left' | 'right' | 'top' | 'bottom'
 export type SidebarStyle = 'classic' | 'notch'
@@ -19,7 +20,10 @@ export interface SidebarSettings {
 export const kSidebarSettings: InjectionKey<SidebarSettings> = Symbol('SidebarSettings')
 
 export function useSidebarSettings(): SidebarSettings {
-  const position = useLocalStorage<SidebarPosition>('sidebar_position', 'left', { writeDefaults: false })
+  const defaultPosition: SidebarPosition = IS_ANDROID && typeof window !== 'undefined' && window.innerWidth < 768
+    ? 'bottom'
+    : 'left'
+  const position = useLocalStorage<SidebarPosition>('sidebar_position', defaultPosition, { writeDefaults: false })
   const style = useLocalStorage<SidebarStyle>('sidebar_style', 'classic', { writeDefaults: false })
   const align = useLocalStorage<SidebarAlign>('sidebar_align', 'center', { writeDefaults: false })
   const scale = useLocalStorage('sidebar_scale', 100, { writeDefaults: false })

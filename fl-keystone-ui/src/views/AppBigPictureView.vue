@@ -308,6 +308,7 @@ import { useRouter } from 'vue-router'
 import { BaseServiceKey, LaunchServiceKey, BedrockServiceKey, TaskState } from '@xmcl/runtime-api'
 import { useService } from '@/composables/service'
 import { useBigPicture } from '@/composables/bigPicture'
+import { IS_ANDROID } from '@/composables/platformTarget'
 import { useGamepad } from '@/composables/gamepad'
 import { kUserContext } from '@/composables/user'
 import { kInstance } from '@/composables/instance'
@@ -476,7 +477,7 @@ const tabs = computed(() => {
     { id: 'library', label: 'bigPicture.library', icon: 'sports_esports' },
     { id: 'discover', label: 'bigPicture.discover', icon: 'explore' },
   ]
-  if (!isBedrock.value) {
+  if (!IS_ANDROID && !isBedrock.value) {
     list.push({ id: 'multiplayer', label: 'bigPicture.multiplayer', icon: 'hub' })
   }
   list.push({ id: 'settings', label: 'bigPicture.settings', icon: 'settings' })

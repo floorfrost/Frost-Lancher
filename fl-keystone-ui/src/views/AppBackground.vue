@@ -3,13 +3,13 @@
     <div
       v-if="!effectiveVideo || !videoReady"
       class="absolute z-0 h-full w-full bg-cover bg-center"
-      :style="{ backgroundImage: `url(${bgPoster})`, filter: `blur(${blur}px)` }"
+      :style="{ backgroundImage: `url(${bgPoster})`, filter: IS_ANDROID ? undefined : `blur(${blur}px)` }"
     />
     <transition
       name="fade-transition"
     >
       <video
-        v-if="effectiveVideo"
+        v-if="!IS_ANDROID && effectiveVideo"
         ref="videoRef"
         :key="`video-${effectiveVideo}`"
         class="absolute z-0 h-full w-full object-cover"
@@ -24,19 +24,19 @@
         @error="onVideoError"
       />
       <Particles
-        v-else-if="backgroundType === BackgroundType.PARTICLE"
+        v-else-if="!IS_ANDROID && backgroundType === BackgroundType.PARTICLE"
         :color="isDark ? '#dedede' : '#0284c7'"
         class="absolute z-0 h-full w-full"
         :style="{ filter: `blur(${blur}px)` }"
         :click-mode="particleMode"
       />
       <Halo
-        v-else-if="backgroundType === BackgroundType.HALO"
+        v-else-if="!IS_ANDROID && backgroundType === BackgroundType.HALO"
         class="absolute z-0 h-full w-full"
         :style="{ filter: `blur(${blur}px)` }"
       />
       <Aurora
-        v-else-if="backgroundType === BackgroundType.AURORA"
+        v-else-if="!IS_ANDROID && backgroundType === BackgroundType.AURORA"
         class="absolute z-0 h-full w-full"
         :style="{ filter: `blur(${blur}px)` }"
       />
@@ -45,7 +45,7 @@
         :key="backgroundImage.url"
         :src="backgroundImage.url"
         class="absolute z-0 h-full w-full"
-        :style="{ filter: `blur(${blur}px)`, 'object-fit': backgroundImageFit }"
+        :style="{ filter: IS_ANDROID ? undefined : `blur(${blur}px)`, 'object-fit': backgroundImageFit }"
       >
     </transition>
 
@@ -66,12 +66,12 @@
   </div>
 </template>
 <script lang="ts" setup>
-import defaultBgVideo from '@/assets/bg1.mp4'
 import bgPoster from '@/assets/bg_fallback.jpg'
 import Aurora from '@/components/Aurora.vue'
 import Halo from '@/components/Halo.vue'
 import Particles from '@/components/Particles.vue'
 import { injection } from '@/util/inject'
+import { IS_ANDROID } from '@/composables/platformTarget'
 import { kTheme, BackgroundType } from '@/composables/theme'
 import { useRenderPause } from '@/composables/renderPause'
 import { kCustomCss } from '@/composables/customCss'
@@ -86,7 +86,15 @@ const videoRef = ref(null as null | HTMLVideoElement)
 const videoReady = ref(false)
 const isMuted = computed(() => volume.value <= 0)
 
+const defaultBgVideo = ref('')
+if (!IS_ANDROID) {
+  void import('@/assets/bg1.mp4').then((m) => {
+    defaultBgVideo.value = m.default
+  })
+}
+
 const effectiveVideo = computed(() => {
+  if (IS_ANDROID) return ''
   if (customBackgroundVideo.value) return customBackgroundVideo.value
   if (backgroundImage.value?.type === 'image' && backgroundType.value === BackgroundType.IMAGE) {
     return ''
@@ -102,7 +110,7 @@ const effectiveVideo = computed(() => {
   if (backgroundType.value === BackgroundType.VIDEO && backgroundImage.value?.type === 'video' && backgroundImage.value.url) {
     return backgroundImage.value.url
   }
-  return defaultBgVideo
+  return defaultBgVideo.value
 })
 
 function syncVideoPlayback() {

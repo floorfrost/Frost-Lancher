@@ -81,6 +81,7 @@
 
       <!-- Animation selection row -->
       <div
+        v-if="!IS_ANDROID"
         class="animation-row relative z-10 border-t px-3 py-2.5"
         style="border-color: rgba(var(--v-theme-on-surface), 0.08);"
       >
@@ -301,6 +302,7 @@ import { kMinecraftFriends } from '@/composables/minecraftFriends'
 import { kUserContext } from '@/composables/user'
 import { UserSkinModel, UserSkinRenderPaused, useUserSkin } from '@/composables/userSkin'
 import { useSkinAnimation } from '@/composables/userSkinAnimation'
+import { IS_ANDROID } from '@/composables/platformTarget'
 import { useUserSkinLibrary } from '@/composables/userSkinLibrary'
 import { vGlassGlow } from '@/directives/glassGlow'
 import { injection } from '@/util/inject'

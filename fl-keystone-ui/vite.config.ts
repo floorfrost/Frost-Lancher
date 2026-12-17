@@ -11,17 +11,24 @@ import vuetify from 'vite-plugin-vuetify'
 const devPort = Number(process.env.XMCL_DEV_PORT ?? 3000)
 const rootDir = import.meta.dirname
 
-// Multi-page renderer — one html entry per launcher window (main /
-// app / browser / logger / migration / multiplayer). All html files in
-// `src/` are picked up automatically.
-const entries = readdirSync(join(rootDir, './src'))
-  .filter((f) => f.endsWith('.html'))
-  .map((f) => join(rootDir, './src', f))
-
 /**
  * Vite shared config, assign alias and root dir
  */
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const isAndroid = mode === 'android' || process.env.VITE_FL_TARGET === 'android'
+  // Multi-page renderer — one html entry per launcher window (main /
+  // app / browser / logger / migration / multiplayer). On Android we only bundle
+  // the main single-page launcher entry (`index.html`).
+  const entries = isAndroid
+    ? [join(rootDir, './src/index.html')]
+    : readdirSync(join(rootDir, './src'))
+      .filter((f) => f.endsWith('.html'))
+      .map((f) => join(rootDir, './src', f))
+
+  return {
+  define: isAndroid
+    ? { 'import.meta.env.VITE_FL_TARGET': JSON.stringify('android') }
+    : undefined,
   server: {
     port: devPort,
   },
@@ -39,12 +46,12 @@ export default defineConfig({
       external: ['electron'],
     },
     minify: 'terser',
-    sourcemap: true,
+    sourcemap: !isAndroid,
     terserOptions: {
       keep_classnames: true,
       keep_fnames: true,
     },
-    outDir: resolve(rootDir, './dist'),
+    outDir: resolve(rootDir, isAndroid ? './dist-android' : './dist'),
     assetsInlineLimit: 0,
   },
   resolve: {
@@ -96,6 +103,20 @@ export default defineConfig({
     },
   },
   plugins: [
+    ...(isAndroid
+      ? [
+          {
+            name: 'frost-android-html-trim',
+            transformIndexHtml(html: string) {
+              return html
+                .replace('<meta name="viewport" content="width=device-width, initial-scale=1.0">', '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">')
+                .replace(/<script async src="http:\/\/launcher\/flights"><\/script>\r?\n?/g, '')
+                .replace(/backdrop-filter:\s*blur\([^)]+\)[^;]*;/g, '')
+                .replace(/-webkit-backdrop-filter:\s*blur\([^)]+\)[^;]*;/g, '')
+            },
+          },
+        ]
+      : []),
     vue(),
     vuetify({ autoImport: true }),
     UnoCSS(),
@@ -129,4 +150,5 @@ export default defineConfig({
       },
     }),
   ],
+}
 })

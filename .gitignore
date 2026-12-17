@@ -1,6 +1,8 @@
 .DS_Store
 */dist/**/*
 **/dist/
+*/dist-android/**/*
+**/dist-android/
 *.gen
 coverage
 node_modules/

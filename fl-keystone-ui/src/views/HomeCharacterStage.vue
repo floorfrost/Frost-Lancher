@@ -44,11 +44,12 @@
     <div
       v-else-if="selectedAnimation === 'jett'"
       class="jett-wind-field pointer-events-none absolute inset-0 flex items-center justify-center overflow-visible"
+      :class="{ 'is-android-jett': IS_ANDROID }"
       aria-hidden="true"
     >
       <!-- Expanding Wind Rings (Jett Updraft Ground Gust) -->
       <div class="updraft-wind-ring ring-1" />
-      <div class="updraft-wind-ring ring-2" />
+      <div v-if="!IS_ANDROID" class="updraft-wind-ring ring-2" />
 
       <!-- Swirling Wind Ribbons SVG -->
       <svg class="wind-ribbons-svg" viewBox="0 0 520 480" fill="none">
@@ -65,7 +66,7 @@
             <stop offset="80%" stop-color="#e0f2fe" stop-opacity="0.9" />
             <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
           </linearGradient>
-          <filter id="windGlow" x="-30%" y="-30%" width="160%" height="160%">
+          <filter v-if="!IS_ANDROID" id="windGlow" x="-30%" y="-30%" width="160%" height="160%">
             <feGaussianBlur stdDeviation="4" result="blur" />
             <feComposite in="SourceGraphic" in2="blur" operator="over" />
           </filter>
@@ -78,7 +79,7 @@
           stroke-width="3.5"
           stroke-linecap="round"
           class="wind-stream stream-1"
-          filter="url(#windGlow)"
+          :filter="IS_ANDROID ? undefined : 'url(#windGlow)'"
         />
 
         <!-- Updraft Spiral 2 (Right to Center Swirl around shoulders & head) -->
@@ -88,7 +89,7 @@
           stroke-width="3"
           stroke-linecap="round"
           class="wind-stream stream-2"
-          filter="url(#windGlow)"
+          :filter="IS_ANDROID ? undefined : 'url(#windGlow)'"
         />
 
         <!-- Tight Inner Wind Helix (Encircling waist & legs) -->
@@ -98,7 +99,7 @@
           stroke-width="2.5"
           stroke-linecap="round"
           class="wind-stream stream-inner"
-          filter="url(#windGlow)"
+          :filter="IS_ANDROID ? undefined : 'url(#windGlow)'"
         />
 
         <!-- Vertical Air Draft Streaks rising from stage -->
@@ -126,14 +127,16 @@
       </svg>
 
       <!-- Updraft Air Particles -->
-      <div class="air-particle p1" />
-      <div class="air-particle p2" />
-      <div class="air-particle p3" />
-      <div class="air-particle p4" />
-      <div class="air-particle p5" />
-      <div class="air-particle p6" />
-      <div class="air-particle p7" />
-      <div class="air-particle p8" />
+      <template v-if="!IS_ANDROID">
+        <div class="air-particle p1" />
+        <div class="air-particle p2" />
+        <div class="air-particle p3" />
+        <div class="air-particle p4" />
+        <div class="air-particle p5" />
+        <div class="air-particle p6" />
+        <div class="air-particle p7" />
+        <div class="air-particle p8" />
+      </template>
     </div>
 
     <!-- Demon Slayer Hinokami Kagura Fire & Rage Field -->
@@ -506,8 +509,9 @@
       </div>
     </Teleport>
 
-    <!-- GTA 5 Style Circular Animation Switching Wheel (Opened on right click) -->
+    <!-- GTA 5 Style Circular Animation Switching Wheel (Opened on right click; disabled on Android) -->
     <HomeAnimationRadialWheel
+      v-if="!IS_ANDROID"
       v-model="showRadialWheel"
       :selected="selectedAnimation"
       @select="onSelectAnimationFromWheel"
@@ -550,6 +554,7 @@ import { attachCapeToSkinViewer, type CapeAnimationHandle } from '@/composables/
 import { useFrostCosmetics } from '@/composables/frostCosmetics'
 import { getCappedDevicePixelRatio } from '@/composables/renderPause'
 import { useMotionSettings } from '@/composables/motion'
+import { IS_ANDROID } from '@/composables/platformTarget'
 import { SkinAnimationType, useSkinAnimation } from '@/composables/userSkinAnimation'
 import steveSkin from '@/assets/steve_skin.png'
 import HomeAnimationRadialWheel from './HomeAnimationRadialWheel.vue'
@@ -1584,7 +1589,7 @@ function applyAnimation() {
 
   detachPlayerArtifacts()
 
-  const stance = selectedAnimation.value
+  const stance: SkinAnimationType = IS_ANDROID ? 'jett' : selectedAnimation.value
   if (stance === 'gojo') {
     customAnim = new GojoFloatingAnimation()
   } else if (stance === 'slayer') {
@@ -1659,11 +1664,13 @@ function onClick() {
 }
 
 function onContextMenu(e: MouseEvent) {
+  if (IS_ANDROID) return
   e.preventDefault()
   showRadialWheel.value = true
 }
 
 function onSelectAnimationFromWheel(type: SkinAnimationType) {
+  if (IS_ANDROID) return
   selectedAnimation.value = type
 }
 
@@ -1706,8 +1713,10 @@ watch([activeSkinUrl, activeSlim, activeCapeUrl], async () => {
 onMounted(() => {
   initViewer()
   window.addEventListener('resize', handleResize)
-  window.addEventListener('mousemove', onWindowMouseMove, { passive: true })
-  document.addEventListener('mouseleave', onWindowMouseLeave)
+  if (!IS_ANDROID) {
+    window.addEventListener('mousemove', onWindowMouseMove, { passive: true })
+    document.addEventListener('mouseleave', onWindowMouseLeave)
+  }
 })
 
 onUnmounted(() => {

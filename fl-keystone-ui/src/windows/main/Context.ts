@@ -80,6 +80,7 @@ import { vuetify } from '@/vuetify'
 import { provide, watchEffect } from 'vue'
 import { useFirebaseRoomHost } from '@/composables/firebaseRoomHost'
 import { useFirebaseRelayCoordinator, useFirebaseRelayHost } from '@/composables/firebaseRelayHost'
+import { IS_ANDROID } from '@/composables/platformTarget'
 import { useTogetherMultiplayer } from './multiplayerTogether'
 
 export default defineComponent({
@@ -104,10 +105,12 @@ export default defineComponent({
     })
     const instance = useInstance(instances.selectedInstance, instances.instances)
     const settings = useSettingsState()
-    useFirebaseRoomHost()
-    useFirebaseRelayHost()
+    if (!IS_ANDROID) {
+      useFirebaseRoomHost()
+      useFirebaseRelayHost()
+    }
     const multiplayerTransport = computed(() => settings.state.value?.multiplayerTransport ?? 'webrtc')
-    const togetherMultiplayer = typeof multiplayerNetworkDiagnostics !== 'undefined'
+    const togetherMultiplayer = !IS_ANDROID && typeof multiplayerNetworkDiagnostics !== 'undefined'
       ? useTogetherMultiplayer(multiplayerTransport)
       : undefined
     if (togetherMultiplayer) {
