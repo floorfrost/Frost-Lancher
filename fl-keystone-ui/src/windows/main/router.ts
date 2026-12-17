@@ -127,6 +127,14 @@ export const router = createRouter({
             path: '/multiplayer',
             redirect: '/',
           },
+          {
+            path: '/frost-ai',
+            component: () => import('@/views/android/AndroidFrostAiView.vue'),
+          },
+          {
+            path: '/update-logs',
+            component: () => import('@/views/android/AndroidUpdateLogsView.vue'),
+          },
         ]
       : [
           {

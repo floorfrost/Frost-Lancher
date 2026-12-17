@@ -1693,14 +1693,16 @@ watch(particleBudget, (budget) => {
 })
 
 watch([activeSkinUrl, activeSlim, activeCapeUrl], async () => {
-  if (viewer) {
-    await viewer.loadSkin(activeSkinUrl.value, { model: activeSlim.value ? 'slim' : 'default' })
+  if (viewer && !stageDisposed) {
+    const activeViewer = viewer
+    await activeViewer.loadSkin(activeSkinUrl.value, { model: activeSlim.value ? 'slim' : 'default' })
+    if (stageDisposed || viewer !== activeViewer) return
     capeAnimHandle?.stop()
-    capeAnimHandle = attachCapeToSkinViewer(viewer, activeCapeUrl.value, {
+    capeAnimHandle = attachCapeToSkinViewer(activeViewer, activeCapeUrl.value, {
       isDisposed: () => stageDisposed,
       isPaused: () => stageRenderPaused.value,
     })
-    viewer.playerObject.traverse((obj) => {
+    activeViewer.playerObject.traverse((obj) => {
       if ((obj as any).isMesh) {
         obj.frustumCulled = false
       }

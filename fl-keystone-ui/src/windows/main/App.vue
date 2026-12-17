@@ -1,7 +1,9 @@
 <template>
   <v-app v-if="!showSetup" class="w-full min-w-full h-full max-h-screen overflow-hidden select-none" :class="{ 'dark': isDark }">
+    <AndroidShell v-if="IS_ANDROID" />
+    <template v-else>
     <AppBackground />
-    <AppFrostParticles v-if="!IS_ANDROID" />
+    <AppFrostParticles />
     <div v-if="!isBigPicture" class="w-full h-full absolute left-0 header-overlay" :style="{
       height: headerHeight + 70 + 'px',
       'background-image': `linear-gradient(${appBarColor} 0%, color-mix(in srgb, ${appBarColor}, transparent) 65%, transparent 100%)`
@@ -22,6 +24,7 @@
         </router-view>
       </main>
     </div>
+    </template>
     <AppContextMenu />
     <AppNotifier />
     <AppInGameOverlay v-model="inGameOverlayShown" />
@@ -84,6 +87,7 @@ import '@/assets/frost-motion.css'
 import { IS_ANDROID } from '@/composables/platformTarget'
 import { useSyncMotionRootAttributes } from '@/composables/motion'
 import AppFrostParticles from '@/components/AppFrostParticles.vue'
+const AndroidShell = defineAsyncComponent(() => import('@/components/android/AndroidShell.vue'))
 import AppFrostAuthGate from '@/components/AppFrostAuthGate.vue'
 import AppImageDialog from '@/components/AppImageDialog.vue'
 import InstanceScreenshots from '@/views/InstanceScreenshots.vue'

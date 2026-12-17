@@ -45,13 +45,96 @@ html[data-fl-target='android'] .frost-route-progress {
   box-shadow: none !important;
 }
 
-html[data-fl-target='android'] .frost-auth-gate {
-  top: 0 !important;
-  background: rgba(3, 7, 18, 0.86) !important;
+html[data-fl-target='android'] {
+  --stitch-bg: #0f1418;
+  --stitch-surface-lowest: #090f13;
+  --stitch-card: #171c20;
+  --stitch-card-hover: #1b2024;
+  --stitch-card-high: #252b2f;
+  --stitch-card-highest: #30353a;
+  --stitch-border: #3e4850;
+  --stitch-outline: #87929b;
+  --stitch-primary: #29b6f6;
+  --stitch-primary-ink: #002436;
+  --stitch-ice: #81cfff;
+  --stitch-secondary-pill: #244d65;
+  --stitch-secondary-ink: #c6e7ff;
+  --stitch-text: #dee3e8;
+  --stitch-text-muted: #bdc8d1;
+  --stitch-success: #34d399;
+  --stitch-success-ink: #003824;
+  --stitch-warning: #ffb95a;
+  --stitch-warning-ink: #462a00;
+  background-color: #0f1418 !important;
+  color: #dee3e8 !important;
+  color-scheme: dark;
 }
 
+html[data-fl-target='android'] body,
+html[data-fl-target='android'] #app,
+html[data-fl-target='android'] .v-application,
+html[data-fl-target='android'] .v-application__wrap {
+  background-color: #0f1418 !important;
+  color: #dee3e8 !important;
+}
+
+html[data-fl-target='android'] button {
+  border-style: solid;
+  border-width: 0;
+}
+
+html[data-fl-target='android'] button.border {
+  border-width: 1px;
+}
+
+html[data-fl-target='android'] button.border-2 {
+  border-width: 2px;
+}
+
+html[data-fl-target='android'] .frost-auth-gate {
+  top: 0 !important;
+  background: rgba(9, 15, 19, 0.94) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-fl-target='android'] .frost-auth-card,
 html[data-fl-target='android'].dark .frost-auth-card {
-  background: rgba(11, 18, 34, 0.96) !important;
+  background: #171c20 !important;
+  border: 1px solid #3e4850 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55) !important;
+}
+
+html[data-fl-target='android'] .v-dialog > .v-overlay__content > .v-card,
+html[data-fl-target='android'] .v-overlay__content .surface-card,
+html[data-fl-target='android'] .v-overlay__content .v-card {
+  background-color: #171c20 !important;
+  border-color: #3e4850 !important;
+  color: #dee3e8 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-fl-target='android'] .stitch-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+html[data-fl-target='android'] .stitch-no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+html[data-fl-target='android'] .material-symbols-outlined-fill {
+  font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+}
+
+html[data-fl-target='android'] .android-home-stage .home-character-stage-wrapper {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
 }
 
 html[data-fl-target='android']:not(.dark) .frost-auth-card {

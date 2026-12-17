@@ -617,7 +617,7 @@ export function installAndroidBridge(): void {
     },
     async () => {
       const nativeRes = await tryNativeCall('InstanceService', 'getSharedInstancesState', [], 15000)
-      if (nativeRes.handled && Array.isArray(nativeRes.value?.instances)) {
+      if (nativeRes.handled && Array.isArray(nativeRes.value?.instances) && nativeRes.value.instances.length > 0) {
         const list = nativeRes.value.instances as Instance[]
         instanceStateRaw.instances = list.map((i) => ({ ...i }))
         instanceStateRaw.all = Object.fromEntries(list.map((i) => [i.path, { ...i }]))
@@ -1856,6 +1856,57 @@ export function installAndroidBridge(): void {
           return { skins: [], equippedSkinIds: {} }
         }
         if (method === 'getCustomSkins') return []
+        return undefined
+      }
+
+      case 'ServerStatusService': {
+        if (method === 'pingServer') {
+          const opts = args[0] || {}
+          const host = String(opts.host || '').trim()
+          const port = Number(opts.port) || 25565
+          const nativeRes = await tryNativeCall(serviceKey, method, [{ host, port }], 8000)
+          if (nativeRes.handled && nativeRes.value) {
+            return nativeRes.value
+          }
+          const offlineFallback = {
+            version: { name: '', protocol: -1 },
+            players: { max: -1, online: -1 },
+            description: '',
+            favicon: '',
+            ping: -1,
+          }
+          if (!host) return offlineFallback
+          const startedAt = Date.now()
+          try {
+            const addr = port !== 25565 ? `${host}:${port}` : host
+            const res = await fetch(`https://api.mcstatus.io/v2/status/java/${encodeURIComponent(addr)}`)
+            if (!res.ok) return offlineFallback
+            const data = await res.json()
+            if (!data?.online) return offlineFallback
+            const elapsed = Math.max(12, Math.min(999, Date.now() - startedAt))
+            return {
+              version: {
+                name: String(data.version?.name_clean || data.version?.name_raw || ''),
+                protocol: Number(data.version?.protocol ?? -1),
+              },
+              players: {
+                max: Number(data.players?.max ?? 0),
+                online: Number(data.players?.online ?? 0),
+                sample: Array.isArray(data.players?.list)
+                  ? data.players.list.slice(0, 12).map((p: any) => ({
+                      name: String(p.name_clean || p.name_raw || ''),
+                      id: String(p.uuid || ''),
+                    }))
+                  : undefined,
+              },
+              description: String(data.motd?.clean || data.motd?.raw || ''),
+              favicon: typeof data.icon === 'string' ? data.icon : '',
+              ping: Number.isFinite(data.latency) ? Math.round(data.latency) : elapsed,
+            }
+          } catch {
+            return offlineFallback
+          }
+        }
         return undefined
       }
 

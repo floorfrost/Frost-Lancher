@@ -205,7 +205,7 @@ export interface CapeAnimationHandle {
  * Loads a PNG or animated GIF cape onto a SkinViewer instance and returns a cleanup handle.
  */
 export function attachCapeToSkinViewer(
-  viewer: SkinViewer,
+  viewer: SkinViewer | undefined,
   url: string | undefined,
   options?: {
     isDisposed?: () => boolean
@@ -221,6 +221,10 @@ export function attachCapeToSkinViewer(
       clearTimeout(timer)
       timer = undefined
     }
+  }
+
+  if (!viewer || options?.isDisposed?.()) {
+    return { stop }
   }
 
   if (!url) {
