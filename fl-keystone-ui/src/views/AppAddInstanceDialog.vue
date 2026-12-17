@@ -1,5 +1,26 @@
 <template>
   <v-dialog
+    v-if="IS_ANDROID"
+    v-model="isShown"
+    data-testid="add-instance-dialog"
+    width="100%"
+    max-width="440"
+    :persistent="true"
+    transition="fade-transition"
+    content-class="elevation-0 px-3"
+  >
+    <AndroidCreateGameContent
+      v-if="isShown"
+      :loading="loading"
+      :error-text="error ? errorText : ''"
+      @create="onCreate"
+      @quit="quit"
+      @import-file="onImportModpack"
+      @import-url="openUrlDialog"
+    />
+  </v-dialog>
+  <v-dialog
+    v-else
     v-model="isShown"
     data-testid="add-instance-dialog"
     width="900"
@@ -206,6 +227,8 @@
 import StepConfig from '@/components/StepConfig.vue'
 import StepServer from '@/components/StepServer.vue'
 import StepperFooter from '@/components/StepperFooter.vue'
+import AndroidCreateGameContent from '@/components/android/AndroidCreateGameContent.vue'
+import { IS_ANDROID } from '@/composables/platformTarget'
 import { useService } from '@/composables'
 import { kInstance } from '@/composables/instance'
 import { kInstanceVersionInstall } from '@/composables/instanceVersionInstall'

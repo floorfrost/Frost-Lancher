@@ -107,6 +107,7 @@ const STORAGE_KEYS = {
   users: 'frost_android_users_v1',
   userSecrets: 'frost_android_user_secrets_v1',
   yggdrasilServices: 'frost_android_yggdrasil_v1',
+  localVersions: 'frost_android_local_versions_v1',
   selectedInstance: 'selectedInstancePath',
   modsPrefix: 'frost_android_mods_v1:',
   resourcePacksPrefix: 'frost_android_rp_v1:',
@@ -696,33 +697,38 @@ export function installAndroidBridge(): void {
   const javaState = createSharedStateWrapper(javaStateRaw, 'JavaState', () => {}, undefined, JavaState.prototype)
 
   const localVersionsRaw = new LocalVersions()
-  localVersionsRaw.local = [
-    {
-      id: '1.21.4-fabric-0.16.10',
-      minecraft: '1.21.4',
-      fabric: '0.16.10',
-      forge: '',
-      neoForged: '',
-      quilt: '',
-      optifine: '',
-      labyMod: '',
-      folder: '/frost/versions/1.21.4-fabric-0.16.10',
-      pathChain: ['/frost/versions/1.21.4-fabric-0.16.10', '/frost/versions/1.21.4'],
-      inheritances: ['1.21.4-fabric-0.16.10', '1.21.4'],
-      libraries: [],
-      arguments: { game: [], jvm: [] },
-      mainClass: 'net.fabricmc.loader.impl.launch.knot.KnotClient',
-      minimumLauncherVersion: 21,
-      releaseTime: '2024-12-03T10:00:00Z',
-      time: '2024-12-03T10:00:00Z',
-      type: 'release',
-      assets: '19',
-    } as any,
-  ]
+  const savedLocalVersions = loadJson<VersionHeader[]>(STORAGE_KEYS.localVersions)
+  localVersionsRaw.local = savedLocalVersions?.length
+    ? savedLocalVersions
+    : [
+        {
+          id: '1.21.4-fabric-0.16.10',
+          minecraft: '1.21.4',
+          fabric: '0.16.10',
+          forge: '',
+          neoForged: '',
+          quilt: '',
+          optifine: '',
+          labyMod: '',
+          folder: '/frost/versions/1.21.4-fabric-0.16.10',
+          pathChain: ['/frost/versions/1.21.4-fabric-0.16.10', '/frost/versions/1.21.4'],
+          inheritances: ['1.21.4-fabric-0.16.10', '1.21.4'],
+          libraries: [],
+          arguments: { game: [], jvm: [] },
+          mainClass: 'net.fabricmc.loader.impl.launch.knot.KnotClient',
+          minimumLauncherVersion: 21,
+          releaseTime: '2024-12-03T10:00:00Z',
+          time: '2024-12-03T10:00:00Z',
+          type: 'release',
+          assets: '19',
+        } as any,
+      ]
   const localVersionsState = createSharedStateWrapper(
     localVersionsRaw,
     'LocalVersions',
-    () => {},
+    () => {
+      saveJson(STORAGE_KEYS.localVersions, localVersionsRaw.local)
+    },
     undefined,
     LocalVersions.prototype,
   )
@@ -825,7 +831,7 @@ export function installAndroidBridge(): void {
   async function fetchMinecraftVersions() {
     if (cachedMcVersions) return cachedMcVersions
     try {
-      const res = await fetch('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json')
+      const res = await androidFetch('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json')
       if (res.ok) {
         cachedMcVersions = await res.json()
         return cachedMcVersions
@@ -844,14 +850,129 @@ export function installAndroidBridge(): void {
           url: '',
         },
         {
+          id: '1.21.1',
+          type: 'release',
+          time: '2024-08-08T10:00:00Z',
+          releaseTime: '2024-08-08T10:00:00Z',
+          url: '',
+        },
+        {
           id: '1.20.4',
           type: 'release',
           time: '2023-12-07T10:00:00Z',
           releaseTime: '2023-12-07T10:00:00Z',
           url: '',
         },
+        {
+          id: '1.20.1',
+          type: 'release',
+          time: '2023-06-12T10:00:00Z',
+          releaseTime: '2023-06-12T10:00:00Z',
+          url: '',
+        },
       ],
     }
+  }
+
+  let cachedFabricVersions: { gameVersions: string[]; loaderVersions: any[] } | undefined
+  async function fetchFabricVersions() {
+    if (cachedFabricVersions) return cachedFabricVersions
+    try {
+      const res = await androidFetch('https://meta.fabricmc.net/v2/versions')
+      if (res.ok) {
+        const data = await res.json()
+        cachedFabricVersions = {
+          gameVersions: Array.isArray(data.game) ? data.game.map((g: any) => String(g.version)) : [],
+          loaderVersions: Array.isArray(data.loader) ? data.loader : [],
+        }
+        return cachedFabricVersions
+      }
+    } catch {
+      // fallback below
+    }
+    return {
+      gameVersions: ['1.21.4', '1.21.1', '1.20.4', '1.20.1'],
+      loaderVersions: [{ separator: '.', build: 16, maven: 'net.fabricmc:fabric-loader:0.16.10', version: '0.16.10', stable: true }],
+    }
+  }
+
+  let cachedQuiltVersions: { gameVersions: string[]; loaderVersions: any[] } | undefined
+  async function fetchQuiltVersions() {
+    if (cachedQuiltVersions) return cachedQuiltVersions
+    try {
+      const [gRes, lRes] = await Promise.all([
+        androidFetch('https://meta.quiltmc.org/v3/versions/game'),
+        androidFetch('https://meta.quiltmc.org/v3/versions/loader'),
+      ])
+      if (gRes.ok && lRes.ok) {
+        const games = await gRes.json()
+        const loaders = await lRes.json()
+        cachedQuiltVersions = {
+          gameVersions: Array.isArray(games) ? games.map((g: any) => String(g.version)) : [],
+          loaderVersions: Array.isArray(loaders) ? loaders : [],
+        }
+        return cachedQuiltVersions
+      }
+    } catch {
+      // fallback below
+    }
+    return {
+      gameVersions: ['1.21.4', '1.21.1', '1.20.4'],
+      loaderVersions: [{ separator: '.', build: 27, maven: 'org.quiltmc:quilt-loader:0.27.1', version: '0.27.1' }],
+    }
+  }
+
+  const neoForgeCache = new Map<string, string[]>()
+  async function fetchNeoForgedVersions(mcVersion: string) {
+    if (!mcVersion) return []
+    if (neoForgeCache.has(mcVersion)) return neoForgeCache.get(mcVersion)!
+    try {
+      const res = await androidFetch('https://maven.neoforged.net/api/maven/versions/releases/net/neoforged/neoforged')
+      if (res.ok) {
+        const json = await res.json()
+        const parts = mcVersion.split('.')
+        const prefix = parts.length >= 2 && parts[0] === '1'
+          ? `${parts[1]}.${parts[2] ?? '0'}.`
+          : `${mcVersion}.`
+        const matched = (Array.isArray(json.versions) ? json.versions : [])
+          .filter((v: string) => typeof v === 'string' && v.startsWith(prefix))
+          .reverse()
+        neoForgeCache.set(mcVersion, matched)
+        return matched
+      }
+    } catch {
+      // ignore offline error
+    }
+    return []
+  }
+
+  let cachedForgePromos: Record<string, string> | undefined
+  async function fetchForgeVersions(mcVersion: string) {
+    if (!mcVersion) return []
+    try {
+      if (!cachedForgePromos) {
+        const res = await androidFetch('https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json')
+        if (res.ok) {
+          const data = await res.json()
+          cachedForgePromos = data?.promos || {}
+        }
+      }
+      if (cachedForgePromos) {
+        const list: any[] = []
+        const latest = cachedForgePromos[`${mcVersion}-latest`]
+        const recommended = cachedForgePromos[`${mcVersion}-recommended`]
+        if (recommended) {
+          list.push({ version: recommended, mcversion: mcVersion, type: 'recommended' })
+        }
+        if (latest && latest !== recommended) {
+          list.push({ version: latest, mcversion: mcVersion, type: 'latest' })
+        }
+        return list
+      }
+    } catch {
+      // ignore offline error
+    }
+    return []
   }
 
   const parseXErrReason = (xErr: number): Extract<UserException['exception'], { type: 'userExchangeXboxTokenFailed' }>['reason'] | undefined => {
@@ -1294,6 +1415,20 @@ export function installAndroidBridge(): void {
     const mcVersion = runtime.minecraft || '1.21.4'
     let versionJsonStr = ''
     try {
+      const mcManifest = await fetchMinecraftVersions()
+      const vanillaEntry = Array.isArray(mcManifest?.versions)
+        ? mcManifest.versions.find((v: any) => v.id === mcVersion)
+        : undefined
+      if (vanillaEntry?.url) {
+        const vResp = await androidFetch(vanillaEntry.url)
+        if (vResp.ok) {
+          const vanillaJson = await vResp.text()
+          await tryNativeCall('VersionInstallService', 'installVersionJson', [{ id: mcVersion, json: vanillaJson }], 30000)
+          if (!runtime.fabricLoader && !runtime.quiltLoader && !runtime.forge && !runtime.neoForged) {
+            versionJsonStr = vanillaJson
+          }
+        }
+      }
       if (runtime.fabricLoader) {
         const resp = await androidFetch(`https://meta.fabricmc.net/v2/versions/loader/${encodeURIComponent(mcVersion)}/${encodeURIComponent(runtime.fabricLoader)}/profile/json`)
         if (resp.ok) versionJsonStr = await resp.text()
@@ -1317,7 +1452,7 @@ export function installAndroidBridge(): void {
       optifine: runtime.optifine || '',
       labyMod: runtime.labyMod || '',
       folder: `/frost/versions/${versionId}`,
-      pathChain: [`/frost/versions/${versionId}`, `/frost/versions/${mcVersion}`],
+      pathChain: versionId === mcVersion ? [`/frost/versions/${versionId}`] : [`/frost/versions/${versionId}`, `/frost/versions/${mcVersion}`],
       inheritances: versionId === mcVersion ? [versionId] : [versionId, mcVersion],
       libraries: [],
       arguments: { game: [], jvm: [] },
@@ -1800,9 +1935,11 @@ export function installAndroidBridge(): void {
       case 'VersionMetadataService': {
         if (method === 'getLatestMinecraftRelease') return '1.21.4'
         if (method === 'getMinecraftVersions') return fetchMinecraftVersions()
-        if (method === 'getFabricVersions') return { gameVersions: ['1.21.4', '1.21.1', '1.20.4', '1.20.1'], loaderVersions: [] }
-        if (method === 'getQuiltVersions') return { gameVersions: ['1.21.4', '1.20.4'], loaderVersions: [] }
-        if (method === 'getForgeVersions' || method === 'getNeoForgedVersions' || method === 'getOptifineVersions') return []
+        if (method === 'getFabricVersions') return fetchFabricVersions()
+        if (method === 'getQuiltVersions') return fetchQuiltVersions()
+        if (method === 'getNeoForgedVersions') return fetchNeoForgedVersions(String(args[0] || ''))
+        if (method === 'getForgeVersions') return fetchForgeVersions(String(args[0] || ''))
+        if (method === 'getOptifineVersions') return []
         return undefined
       }
 

@@ -1450,13 +1450,17 @@ function updateCameraFraming() {
   const isSlayer = selectedAnimation.value === 'slayer'
   // Consistent character height units across all animations so the skin model scale matches Gojo and Jett
   const charHeightUnits = 32
-  const targetCharHeightPx = 340
+  const targetCharHeightPx = IS_ANDROID
+    ? Math.max(128, Math.min(176, Math.round(height * 0.54)))
+    : 340
 
   const visibleHeight = (charHeightUnits / targetCharHeightPx) * height
   const distance = visibleHeight / (2 * Math.tan(rad))
 
-  // Center camera with character's martial crouch stance in Demon Slayer
-  const targetY = isSlayer ? -3.8 : (selectedAnimation.value === 'gojo' ? -2.5 : -2)
+  // Center camera smoothly on mobile so the full character + Jett aura fit inside the hero card
+  const targetY = IS_ANDROID
+    ? -2.2
+    : (isSlayer ? -3.8 : (selectedAnimation.value === 'gojo' ? -2.5 : -2))
 
   viewer.camera.fov = fov
   viewer.camera.near = 0.1
@@ -1842,6 +1846,16 @@ onUnmounted(() => {
   width: 500px;
   height: 520px;
   overflow: visible;
+}
+
+.is-android-jett .wind-ribbons-svg {
+  width: 240px;
+  height: 250px;
+}
+
+.is-android-jett .updraft-wind-ring {
+  width: 150px;
+  height: 32px;
 }
 
 .wind-stream {

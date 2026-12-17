@@ -5,8 +5,8 @@
       data-testid="android-home-hero-card"
       class="w-full rounded-xl bg-[#171C20] border border-[#3E4850] overflow-hidden flex flex-col shadow-lg"
     >
-      <!-- 3D Character Viewport (Locked to Jett Animation) -->
-      <div class="android-home-stage relative w-full aspect-[5/6] max-h-88 bg-[#090F13] flex items-center justify-center overflow-hidden">
+      <!-- 3D Character Viewport (Locked to Jett Animation, Sized to Fit Cleanly) -->
+      <div class="android-home-stage relative w-full h-[272px] bg-[#090F13] flex items-center justify-center overflow-hidden">
         <!-- Top Subtle Badges -->
         <div class="absolute top-3 inset-x-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
           <span class="px-2.5 py-1 rounded-full bg-[#244D65]/90 border border-[#29B6F6]/30 text-[#C6E7FF] text-[11px] font-semibold inline-flex items-center gap-1">
@@ -14,14 +14,13 @@
             <span>Jett Stage</span>
           </span>
           <button
-            v-if="instances.length > 1"
             type="button"
-            data-testid="android-home-switch-instance-btn"
-            class="pointer-events-auto px-2.5 py-1 rounded-full bg-[#171C20]/90 border border-[#3E4850] text-[#DEE3E8] text-[11px] font-medium inline-flex items-center gap-1 active:bg-[#252B2F]"
-            @click="showInstancePicker = true"
+            data-testid="android-home-instance-settings-chip"
+            class="pointer-events-auto w-8 h-8 rounded-full bg-[#171C20]/90 border border-[#3E4850] text-[#BDC8D1] inline-flex items-center justify-center active:bg-[#252B2F]"
+            aria-label="Instance Settings"
+            @click="router.push('/setting')"
           >
-            <span>Switch ({{ instances.length }})</span>
-            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">swap_horiz</span>
+            <span class="material-symbols-outlined text-[17px]" aria-hidden="true">tune</span>
           </button>
         </div>
 
@@ -29,13 +28,13 @@
 
         <!-- Bottom Scrim Matching Stitch Gradient -->
         <div
-          class="absolute inset-x-0 bottom-0 h-28 z-10 pointer-events-none"
+          class="absolute inset-x-0 bottom-0 h-20 z-10 pointer-events-none"
           style="background: linear-gradient(to top, #171c20 0%, rgba(23, 28, 32, 0.72) 55%, transparent 100%)"
         />
       </div>
 
-      <!-- Instance Details & Primary Launch CTA -->
-      <div class="px-4 pb-4 -mt-9 relative z-20 flex flex-col gap-3">
+      <!-- Instance Details & Primary Launch + Version Controls -->
+      <div class="px-4 pb-4 -mt-6 relative z-20 flex flex-col gap-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <span class="px-2.5 py-0.5 rounded-full bg-[#244D65] text-[#C6E7FF] text-[11px] font-semibold">
@@ -70,29 +69,43 @@
           <span class="truncate">{{ launchStatusText }}</span>
         </div>
 
-        <!-- Primary Launch Pill + Settings Square Button -->
-        <div class="flex items-center gap-2.5 pt-0.5">
+        <!-- Primary Launch Pill + Version Selector + Add New Version (+) -->
+        <div class="flex items-center gap-2 pt-0.5">
           <button
             type="button"
             data-testid="android-launch-btn"
             :disabled="launchLoading"
-            class="flex-1 h-12 px-5 rounded-full bg-[#29B6F6] text-[#002436] font-bold text-[15px] inline-flex items-center justify-center gap-2 shadow-md active:opacity-90 disabled:opacity-60 transition-opacity"
+            class="flex-1 min-w-0 h-12 px-4 rounded-full bg-[#29B6F6] text-[#002436] font-bold text-[15px] inline-flex items-center justify-center gap-1.5 shadow-md active:opacity-90 disabled:opacity-60 transition-opacity"
             @click="onLaunchClick"
           >
             <span class="material-symbols-outlined text-[20px] material-symbols-outlined-fill" aria-hidden="true">
               {{ launchLoading ? 'hourglass_top' : (launchIcon || 'play_arrow') }}
             </span>
-            <span>{{ launchLoading ? 'Launching...' : (launchButtonLabel) }}</span>
+            <span class="truncate">{{ launchLoading ? 'Launching...' : launchButtonLabel }}</span>
           </button>
 
+          <!-- Created Versions Selector beside Launch -->
           <button
             type="button"
-            data-testid="android-instance-setting-btn"
-            class="w-12 h-12 rounded-xl bg-[#252B2F] border border-[#3E4850] text-[#DEE3E8] inline-flex items-center justify-center flex-shrink-0 active:bg-[#30353A]"
-            aria-label="Instance Settings"
-            @click="router.push('/setting')"
+            data-testid="android-home-version-btn"
+            class="h-12 max-w-[144px] px-3 rounded-xl bg-[#252B2F] border border-[#3E4850] text-[#DEE3E8] inline-flex items-center gap-1.5 flex-shrink-0 active:bg-[#30353A]"
+            aria-label="Select Version"
+            @click="showVersionSheet = true"
           >
-            <span class="material-symbols-outlined text-[21px]" aria-hidden="true">settings</span>
+            <span class="material-symbols-outlined text-[18px] text-[#81CFFF] flex-shrink-0" aria-hidden="true">deployed_code</span>
+            <span class="text-[12px] font-mono font-bold truncate">{{ runtime.minecraft || '1.21.4' }}</span>
+            <span class="material-symbols-outlined text-[16px] text-[#BDC8D1] flex-shrink-0" aria-hidden="true">expand_more</span>
+          </button>
+
+          <!-- Download / Create New Version (+) -->
+          <button
+            type="button"
+            data-testid="android-home-add-version-btn"
+            class="w-12 h-12 rounded-xl bg-[#244D65] border border-[#29B6F6]/45 text-[#C6E7FF] inline-flex items-center justify-center flex-shrink-0 active:bg-[#29B6F6] active:text-[#002436]"
+            aria-label="Create New Version"
+            @click="openCreateNewVersion"
+          >
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">add</span>
           </button>
         </div>
       </div>
@@ -151,36 +164,95 @@
       </div>
     </section>
 
-    <!-- Instance Picker Sheet -->
-    <v-dialog v-model="showInstancePicker" max-width="400">
-      <div class="rounded-xl bg-[#171C20] border border-[#3E4850] p-4 flex flex-col gap-3 text-[#DEE3E8]">
-        <div class="flex items-center justify-between">
-          <h3 class="text-[16px] font-bold">Select Instance</h3>
+    <!-- Versions & Created Profiles Sheet -->
+    <v-dialog v-model="showVersionSheet" width="100%" max-width="420" content-class="elevation-0 px-3">
+      <div
+        data-testid="android-version-sheet"
+        class="rounded-2xl bg-[#171C20] border border-[#3E4850] overflow-hidden flex flex-col max-h-[82vh] text-[#DEE3E8] shadow-2xl"
+      >
+        <div class="px-4 py-3.5 bg-[#090F13] border-b border-[#3E4850] flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="material-symbols-outlined text-[20px] text-[#29B6F6]">deployed_code</span>
+            <h3 class="text-[16px] font-bold truncate">Versions &amp; Games</h3>
+          </div>
           <button
             type="button"
             class="w-8 h-8 rounded-full bg-[#252B2F] inline-flex items-center justify-center text-[#BDC8D1]"
-            @click="showInstancePicker = false"
+            @click="showVersionSheet = false"
           >
             <span class="material-symbols-outlined text-[18px]">close</span>
           </button>
         </div>
 
-        <div class="flex flex-col gap-2 max-h-72 overflow-y-auto stitch-no-scrollbar">
-          <button
-            v-for="inst in instances"
-            :key="inst.path"
-            type="button"
-            class="w-full rounded-lg p-3 border text-left flex items-center justify-between gap-2 transition-colors"
-            :class="inst.path === selectedInstance
-              ? 'bg-[#244D65]/60 border-[#29B6F6] text-[#DEE3E8]'
-              : 'bg-[#252B2F] border-[#3E4850] text-[#BDC8D1]'"
-            @click="selectInstance(inst.path)"
-          >
-            <div class="min-w-0">
-              <div class="font-semibold text-[14px] text-[#DEE3E8] truncate">{{ inst.name || `Minecraft ${inst.runtime.minecraft}` }}</div>
-              <div class="text-[12px] font-mono text-[#81CFFF] truncate">{{ formatRuntime(inst.runtime) }}</div>
+        <div class="p-4 flex-1 overflow-y-auto stitch-no-scrollbar flex flex-col gap-3">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-[#87929B]">
+            Created Versions ({{ instances.length }})
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <button
+              v-for="inst in instances"
+              :key="inst.path"
+              type="button"
+              :data-testid="`android-version-item-${inst.runtime.minecraft}`"
+              class="w-full rounded-xl p-3 border text-left flex items-center justify-between gap-2.5 transition-colors"
+              :class="inst.path === selectedInstance
+                ? 'bg-[#244D65]/60 border-[#29B6F6] text-[#DEE3E8]'
+                : 'bg-[#252B2F] border-[#3E4850] text-[#BDC8D1]'"
+              @click="selectInstance(inst.path)"
+            >
+              <div class="min-w-0 flex flex-col gap-0.5">
+                <div class="font-semibold text-[14px] text-[#DEE3E8] truncate">
+                  {{ inst.name || `Minecraft ${inst.runtime.minecraft}` }}
+                </div>
+                <div class="text-[12px] font-mono text-[#81CFFF] truncate">
+                  {{ formatRuntime(inst.runtime) }}
+                </div>
+              </div>
+              <span
+                v-if="inst.path === selectedInstance"
+                class="material-symbols-outlined text-[20px] text-[#29B6F6] flex-shrink-0"
+              >
+                check_circle
+              </span>
+            </button>
+          </div>
+
+          <template v-if="extraLocalVersions.length > 0">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-[#87929B] pt-1">
+              Downloaded Versions
             </div>
-            <span v-if="inst.path === selectedInstance" class="material-symbols-outlined text-[20px] text-[#29B6F6]">check_circle</span>
+            <div class="flex flex-col gap-2">
+              <button
+                v-for="ver in extraLocalVersions"
+                :key="ver.id"
+                type="button"
+                class="w-full rounded-xl p-3 border border-[#3E4850] bg-[#252B2F] text-left flex items-center justify-between gap-2.5"
+                @click="applyLocalVersionToCurrent(ver)"
+              >
+                <div class="min-w-0">
+                  <div class="font-mono font-semibold text-[13px] text-[#DEE3E8] truncate">{{ ver.id }}</div>
+                  <div class="text-[11px] text-[#87929B]">MC {{ ver.minecraft }}</div>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-[#244D65] text-[#C6E7FF] text-[11px] font-bold flex-shrink-0">
+                  Use
+                </span>
+              </button>
+            </div>
+          </template>
+
+          <!-- Plus (+) Action at the Very Bottom of the Version List -->
+          <button
+            type="button"
+            data-testid="android-version-list-add-btn"
+            class="w-full rounded-xl p-3.5 border border-dashed border-[#29B6F6]/70 bg-[#244D65]/35 text-[#81CFFF] flex items-center justify-center gap-2.5 active:bg-[#244D65]/65 mt-1"
+            @click="openCreateNewVersion"
+          >
+            <span class="material-symbols-outlined text-[22px] text-[#29B6F6]">add_circle</span>
+            <div class="text-left">
+              <div class="text-[13px] font-bold text-[#DEE3E8]">Create / Download New Version</div>
+              <div class="text-[11px] text-[#BDC8D1]">Install Vanilla, Fabric, Forge, or NeoForge</div>
+            </div>
           </button>
         </div>
       </div>
@@ -192,6 +264,8 @@
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import HomeCharacterStage from '@/views/HomeCharacterStage.vue'
+import { useService } from '@/composables'
+import { useDialog } from '@/composables/dialog'
 import {
   formatAndroidRuntime,
   getAndroidLoaderLabel,
@@ -199,20 +273,40 @@ import {
 } from '@/composables/androidShellState'
 import { kInstance } from '@/composables/instance'
 import { kInstances } from '@/composables/instances'
+import { AddInstanceDialogKey } from '@/composables/instanceTemplates'
 import { useLaunchButton } from '@/composables/launchButton'
 import { kUserContext } from '@/composables/user'
 import { useUserMenuControl } from '@/composables/userMenu'
+import { kLocalVersions } from '@/composables/versionLocal'
 import { injection } from '@/util/inject'
 import type { RuntimeVersions } from '@xmcl/instance'
+import { InstanceServiceKey, type VersionHeader } from '@xmcl/runtime-api'
 
 const router = useRouter()
-const { instance, name, runtime } = injection(kInstance)
+const { instance, name, runtime, path } = injection(kInstance)
 const { instances, selectedInstance } = injection(kInstances)
+const { versions: localVersions } = injection(kLocalVersions)
 const { userProfile, gameProfile, users } = injection(kUserContext)
 const { show: showUserMenu } = useUserMenuControl()
+const { show: showCreateInstanceDialog } = useDialog(AddInstanceDialogKey)
+const { editInstance } = useService(InstanceServiceKey)
 const { onClick: triggerLaunch, loading: launchLoading, text: rawLaunchText, icon: launchIcon } = useLaunchButton()
 
-const showInstancePicker = ref(false)
+const showVersionSheet = ref(false)
+
+const extraLocalVersions = computed(() => {
+  const instanceVersionIds = new Set(
+    instances.value.map((i) => {
+      const r = i.runtime
+      if (r.fabricLoader) return `${r.minecraft}-fabric-${r.fabricLoader}`
+      if (r.neoForged) return `${r.minecraft}-neoforge-${r.neoForged}`
+      if (r.forge) return `${r.minecraft}-forge-${r.forge}`
+      if (r.quiltLoader) return `${r.minecraft}-quilt-${r.quiltLoader}`
+      return r.minecraft
+    }),
+  )
+  return localVersions.value.filter((v) => !instanceVersionIds.has(v.id))
+})
 
 function formatRuntime(rt: RuntimeVersions): string {
   return formatAndroidRuntime(rt)
@@ -279,8 +373,31 @@ function onLaunchClick() {
   void triggerLaunch()
 }
 
-function selectInstance(path: string) {
-  selectedInstance.value = path
-  showInstancePicker.value = false
+function selectInstance(targetPath: string) {
+  selectedInstance.value = targetPath
+  showVersionSheet.value = false
+}
+
+async function applyLocalVersionToCurrent(ver: VersionHeader) {
+  if (!path.value) return
+  await editInstance({
+    instancePath: path.value,
+    version: ver.id,
+    runtime: {
+      minecraft: ver.minecraft,
+      fabricLoader: ver.fabric || '',
+      forge: ver.forge || '',
+      neoForged: ver.neoForged || '',
+      quiltLoader: ver.quilt || '',
+      optifine: ver.optifine || '',
+      labyMod: ver.labyMod || '',
+    },
+  })
+  showVersionSheet.value = false
+}
+
+function openCreateNewVersion() {
+  showVersionSheet.value = false
+  showCreateInstanceDialog()
 }
 </script>

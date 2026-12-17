@@ -1,0 +1,455 @@
+<template>
+  <div
+    data-testid="android-create-game-sheet"
+    class="rounded-2xl bg-[#171C20] border border-[#3E4850] overflow-hidden flex flex-col max-h-[86vh] w-full text-[#DEE3E8] shadow-2xl"
+  >
+    <!-- Sticky Header -->
+    <div class="px-4 py-3.5 bg-[#090F13] border-b border-[#3E4850] flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-[#244D65] text-[#81CFFF] inline-flex items-center justify-center flex-shrink-0">
+          <span class="material-symbols-outlined text-[19px]">add</span>
+        </div>
+        <div class="min-w-0">
+          <h2 class="text-[16px] font-bold text-[#DEE3E8] truncate">Create Game &amp; Version</h2>
+          <p class="text-[11px] text-[#87929B] truncate">Download Minecraft or pick a modloader</p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        data-testid="android-create-game-close"
+        :disabled="loading"
+        class="w-8 h-8 rounded-full bg-[#252B2F] inline-flex items-center justify-center text-[#BDC8D1] disabled:opacity-50"
+        aria-label="Close"
+        @click="$emit('quit')"
+      >
+        <span class="material-symbols-outlined text-[18px]">close</span>
+      </button>
+    </div>
+
+    <!-- Scrollable Form Body -->
+    <div class="p-4 flex-1 overflow-y-auto stitch-no-scrollbar flex flex-col gap-4">
+      <!-- Game / Instance Name -->
+      <label class="flex flex-col gap-1.5">
+        <span class="text-[12px] font-semibold text-[#BDC8D1]">Game / Profile Name</span>
+        <input
+          v-model="data.name"
+          data-testid="android-create-name-input"
+          type="text"
+          :disabled="loading"
+          :placeholder="placeHolderName || `Minecraft ${data.runtime.minecraft || '1.21.4'}`"
+          class="w-full h-11 rounded-lg bg-[#252B2F] border border-[#3E4850] px-3.5 text-[14px] text-[#DEE3E8] placeholder-[#87929B] focus:outline-none focus:border-[#29B6F6]"
+        >
+      </label>
+
+      <!-- Minecraft Version Selection -->
+      <div class="flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[12px] font-semibold text-[#BDC8D1]">Minecraft Version</span>
+          <div class="flex items-center gap-1">
+            <button
+              v-for="mode in (['release', 'all'] as const)"
+              :key="mode"
+              type="button"
+              class="h-6 px-2.5 rounded-full text-[11px] font-semibold border transition-colors"
+              :class="versionFilterMode === mode
+                ? 'bg-[#244D65] border-[#29B6F6] text-[#C6E7FF]'
+                : 'bg-[#252B2F] border-[#3E4850] text-[#87929B]'"
+              @click="versionFilterMode = mode"
+            >
+              {{ mode === 'release' ? 'Releases' : 'All' }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Popular Picks -->
+        <div class="flex items-center gap-1.5 overflow-x-auto stitch-no-scrollbar pb-0.5">
+          <button
+            v-for="verId in popularVersions"
+            :key="verId"
+            type="button"
+            class="h-7 px-2.5 rounded-full text-[11px] font-mono font-semibold whitespace-nowrap border transition-colors"
+            :class="data.runtime.minecraft === verId
+              ? 'bg-[#29B6F6] border-[#29B6F6] text-[#002436]'
+              : 'bg-[#252B2F] border-[#3E4850] text-[#81CFFF]'"
+            @click="selectMinecraftVersion(verId)"
+          >
+            {{ verId }}
+          </button>
+        </div>
+
+        <!-- Version Search + Select Dropdown -->
+        <div class="grid grid-cols-1 gap-2">
+          <div class="relative">
+            <span class="material-symbols-outlined text-[18px] text-[#87929B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+            <input
+              v-model="versionSearch"
+              type="search"
+              placeholder="Filter version (e.g. 1.21.4, 1.20.1, 24w...)"
+              class="w-full h-10 rounded-lg bg-[#252B2F] border border-[#3E4850] pl-9 pr-3 text-[13px] text-[#DEE3E8] placeholder-[#87929B] focus:outline-none focus:border-[#29B6F6]"
+            >
+          </div>
+
+          <div
+            data-testid="android-create-mc-list"
+            class="max-h-36 overflow-y-auto stitch-no-scrollbar rounded-lg border border-[#3E4850] bg-[#090F13] divide-y divide-[#3E4850]/50"
+          >
+            <button
+              v-for="ver in visibleMinecraftVersions"
+              :key="ver.id"
+              type="button"
+              :data-testid="`android-mc-ver-${ver.id}`"
+              class="w-full px-3 py-2 flex items-center justify-between gap-2 text-left transition-colors"
+              :class="data.runtime.minecraft === ver.id
+                ? 'bg-[#244D65]/65 text-[#DEE3E8]'
+                : 'bg-transparent text-[#BDC8D1] active:bg-[#252B2F]'"
+              @click="selectMinecraftVersion(ver.id)"
+            >
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="font-mono text-[13px] font-bold text-[#DEE3E8]">{{ ver.id }}</span>
+                <span
+                  class="px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase"
+                  :class="ver.type === 'release'
+                    ? 'bg-[#34D399]/15 text-[#34D399]'
+                    : 'bg-[#FFB95A]/15 text-[#FFB95A]'"
+                >
+                  {{ ver.type }}
+                </span>
+              </div>
+              <span v-if="data.runtime.minecraft === ver.id" class="material-symbols-outlined text-[18px] text-[#29B6F6]">
+                check_circle
+              </span>
+            </button>
+
+            <div v-if="mcLoading && visibleMinecraftVersions.length === 0" class="p-3 text-center text-[12px] text-[#87929B]">
+              Loading Minecraft versions...
+            </div>
+            <div v-else-if="visibleMinecraftVersions.length === 0" class="p-3 text-center text-[12px] text-[#87929B]">
+              No matching Minecraft versions.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modloader Selection -->
+      <div class="flex flex-col gap-2">
+        <span class="text-[12px] font-semibold text-[#BDC8D1]">Modloader</span>
+        <div class="grid grid-cols-3 gap-2">
+          <button
+            v-for="loader in loaderChoices"
+            :key="loader.id"
+            type="button"
+            :data-testid="`android-loader-chip-${loader.id}`"
+            class="h-10 px-2.5 rounded-lg text-[12px] font-bold border inline-flex items-center justify-center gap-1.5 transition-colors"
+            :class="selectedLoader === loader.id
+              ? 'bg-[#29B6F6] border-[#29B6F6] text-[#002436]'
+              : 'bg-[#252B2F] border-[#3E4850] text-[#BDC8D1]'"
+            @click="selectLoader(loader.id)"
+          >
+            <span>{{ loader.label }}</span>
+          </button>
+        </div>
+
+        <!-- Loader Version Picker -->
+        <div v-if="selectedLoader !== 'vanilla'" class="flex flex-col gap-1">
+          <div class="flex items-center justify-between text-[11px] text-[#87929B]">
+            <span>{{ selectedLoaderLabel }} Build Version</span>
+            <span v-if="activeLoaderLoading" class="text-[#81CFFF]">Fetching...</span>
+          </div>
+
+          <select
+            v-if="activeLoaderOptions.length > 0"
+            v-model="activeLoaderVersion"
+            data-testid="android-loader-version-select"
+            class="w-full h-10 rounded-lg bg-[#252B2F] border border-[#3E4850] px-3 text-[13px] font-mono text-[#DEE3E8] focus:outline-none focus:border-[#29B6F6]"
+          >
+            <option
+              v-for="opt in activeLoaderOptions"
+              :key="opt"
+              :value="opt"
+              class="bg-[#171C20] text-[#DEE3E8]"
+            >
+              {{ opt }}
+            </option>
+          </select>
+
+          <div
+            v-else-if="!activeLoaderLoading"
+            class="px-3 py-2 rounded-lg bg-[#FFB95A]/10 border border-[#FFB95A]/30 text-[11px] text-[#FFB95A]"
+          >
+            No {{ selectedLoaderLabel }} build found for Minecraft {{ data.runtime.minecraft }}.
+          </div>
+        </div>
+      </div>
+
+      <!-- Memory Presets -->
+      <div class="flex flex-col gap-1.5">
+        <span class="text-[12px] font-semibold text-[#BDC8D1]">RAM Allocation</span>
+        <div class="grid grid-cols-4 gap-1.5">
+          <button
+            v-for="preset in memoryPresets"
+            :key="preset.label"
+            type="button"
+            class="h-9 rounded-lg text-[11px] font-mono font-bold border transition-colors"
+            :class="selectedMemoryMb === preset.value
+              ? 'bg-[#244D65] border-[#29B6F6] text-[#C6E7FF]'
+              : 'bg-[#252B2F] border-[#3E4850] text-[#BDC8D1]'"
+            @click="applyMemoryPreset(preset.value)"
+          >
+            {{ preset.label }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Optional Modpack Import Shortcuts -->
+      <div class="flex items-center justify-between gap-2 pt-1 border-t border-[#3E4850]/70">
+        <span class="text-[11px] text-[#87929B]">Have a modpack?</span>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            class="h-8 px-2.5 rounded-full bg-[#252B2F] border border-[#3E4850] text-[11px] font-semibold text-[#C6E7FF] inline-flex items-center gap-1"
+            @click="$emit('import-file')"
+          >
+            <span class="material-symbols-outlined text-[14px]">folder_zip</span>
+            <span>.mrpack / .zip</span>
+          </button>
+          <button
+            type="button"
+            class="h-8 px-2.5 rounded-full bg-[#252B2F] border border-[#3E4850] text-[11px] font-semibold text-[#C6E7FF] inline-flex items-center gap-1"
+            @click="$emit('import-url')"
+          >
+            <span class="material-symbols-outlined text-[14px]">link</span>
+            <span>URL</span>
+          </button>
+        </div>
+      </div>
+
+      <div
+        v-if="errorText"
+        class="px-3 py-2 rounded-lg bg-[#EF4444]/15 border border-[#EF4444]/40 text-[12px] text-[#FCA5A5]"
+      >
+        {{ errorText }}
+      </div>
+    </div>
+
+    <!-- Sticky Action Footer -->
+    <div class="px-4 py-3 bg-[#090F13] border-t border-[#3E4850] flex items-center gap-2.5">
+      <button
+        type="button"
+        :disabled="loading"
+        class="h-11 px-4 rounded-full bg-[#252B2F] border border-[#3E4850] text-[13px] font-semibold text-[#BDC8D1] disabled:opacity-50"
+        @click="$emit('quit')"
+      >
+        Cancel
+      </button>
+      <button
+        type="button"
+        data-testid="android-create-submit-btn"
+        :disabled="loading || !data.runtime.minecraft"
+        class="flex-1 h-11 px-5 rounded-full bg-[#29B6F6] text-[#002436] text-[14px] font-bold inline-flex items-center justify-center gap-1.5 shadow-md disabled:opacity-50 active:opacity-90"
+        @click="$emit('create')"
+      >
+        <span class="material-symbols-outlined text-[19px]">
+          {{ loading ? 'hourglass_top' : 'download' }}
+        </span>
+        <span>{{ loading ? 'Creating...' : 'Create & Download' }}</span>
+      </button>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { kInstanceCreation } from '@/composables/instanceCreation'
+import {
+  useFabricVersions,
+  useForgeVersions,
+  useMinecraftVersions,
+  useNeoForgedVersions,
+  useQuiltVersions,
+} from '@/composables/version'
+import { injection } from '@/util/inject'
+
+type LoaderKind = 'vanilla' | 'fabric' | 'neoforge' | 'forge' | 'quilt'
+
+defineProps<{
+  loading: boolean
+  errorText?: string
+}>()
+
+defineEmits<{
+  (e: 'create'): void
+  (e: 'quit'): void
+  (e: 'import-file'): void
+  (e: 'import-url'): void
+}>()
+
+const { data, placeHolderName } = injection(kInstanceCreation)
+
+const versionFilterMode = ref<'release' | 'all'>('release')
+const versionSearch = ref('')
+const selectedMemoryMb = ref(0)
+
+const popularVersions = ['1.21.4', '1.21.1', '1.20.4', '1.20.1', '1.19.4', '1.16.5', '1.12.2']
+
+const loaderChoices: Array<{ id: LoaderKind; label: string }> = [
+  { id: 'vanilla', label: 'Vanilla' },
+  { id: 'fabric', label: 'Fabric' },
+  { id: 'neoforge', label: 'NeoForge' },
+  { id: 'forge', label: 'Forge' },
+  { id: 'quilt', label: 'Quilt' },
+]
+
+const memoryPresets = [
+  { label: 'Auto', value: 0 },
+  { label: '2 GB', value: 2048 },
+  { label: '3 GB', value: 3072 },
+  { label: '4 GB', value: 4096 },
+]
+
+const mcRef = computed(() => data.runtime.minecraft || '1.21.4')
+const { versions: allMcVersions, isValidating: mcLoading } = useMinecraftVersions()
+const { versions: fabricVersions, isValidating: fabricLoading } = useFabricVersions(mcRef)
+const { versions: quiltVersions, isValidating: quiltLoading } = useQuiltVersions(mcRef)
+const { versions: neoforgeVersions, isValidating: neoforgeLoading } = useNeoForgedVersions(mcRef)
+const { versions: forgeVersions, isValidating: forgeLoading } = useForgeVersions(mcRef)
+
+// Ensure default MC version is selected on mount
+watch(
+  () => data.runtime.minecraft,
+  (val) => {
+    if (!val) {
+      data.runtime.minecraft = '1.21.4'
+    }
+  },
+  { immediate: true },
+)
+
+const selectedLoader = ref<LoaderKind>(
+  data.runtime.fabricLoader
+    ? 'fabric'
+    : data.runtime.neoForged
+      ? 'neoforge'
+      : data.runtime.forge
+        ? 'forge'
+        : data.runtime.quiltLoader
+          ? 'quilt'
+          : 'vanilla',
+)
+
+const visibleMinecraftVersions = computed(() => {
+  const q = versionSearch.value.trim().toLowerCase()
+  const base = allMcVersions.value.length > 0
+    ? allMcVersions.value
+    : popularVersions.map((id) => ({ id, type: 'release', time: '', releaseTime: '', url: '' }))
+  return base
+    .filter((v) => {
+      if (versionFilterMode.value === 'release' && v.type !== 'release') return false
+      if (!q) return true
+      return v.id.toLowerCase().includes(q)
+    })
+    .slice(0, 60)
+})
+
+const selectedLoaderLabel = computed(() =>
+  loaderChoices.find((l) => l.id === selectedLoader.value)?.label || 'Loader',
+)
+
+const activeLoaderLoading = computed(() => {
+  switch (selectedLoader.value) {
+    case 'fabric':
+      return fabricLoading.value
+    case 'quilt':
+      return quiltLoading.value
+    case 'neoforge':
+      return neoforgeLoading.value
+    case 'forge':
+      return forgeLoading.value
+    default:
+      return false
+  }
+})
+
+const activeLoaderOptions = computed<string[]>(() => {
+  switch (selectedLoader.value) {
+    case 'fabric':
+      return fabricVersions.value.map((v) => v.version)
+    case 'quilt':
+      return quiltVersions.value.map((v) => v.version)
+    case 'neoforge':
+      return neoforgeVersions.value
+    case 'forge':
+      return (forgeVersions.value ?? []).map((v) => v.version)
+    default:
+      return []
+  }
+})
+
+const activeLoaderVersion = computed({
+  get() {
+    switch (selectedLoader.value) {
+      case 'fabric':
+        return data.runtime.fabricLoader
+      case 'quilt':
+        return data.runtime.quiltLoader
+      case 'neoforge':
+        return data.runtime.neoForged
+      case 'forge':
+        return data.runtime.forge
+      default:
+        return ''
+    }
+  },
+  set(v: string) {
+    data.runtime.fabricLoader = selectedLoader.value === 'fabric' ? v : ''
+    data.runtime.quiltLoader = selectedLoader.value === 'quilt' ? v : ''
+    data.runtime.neoForged = selectedLoader.value === 'neoforge' ? v : ''
+    data.runtime.forge = selectedLoader.value === 'forge' ? v : ''
+  },
+})
+
+function syncDefaultLoaderBuild() {
+  if (selectedLoader.value === 'vanilla') {
+    data.runtime.fabricLoader = ''
+    data.runtime.quiltLoader = ''
+    data.runtime.neoForged = ''
+    data.runtime.forge = ''
+    return
+  }
+  const opts = activeLoaderOptions.value
+  if (opts.length === 0) {
+    activeLoaderVersion.value = ''
+    return
+  }
+  if (!activeLoaderVersion.value || !opts.includes(activeLoaderVersion.value)) {
+    activeLoaderVersion.value = opts[0]
+  }
+}
+
+watch([selectedLoader, activeLoaderOptions], () => {
+  syncDefaultLoaderBuild()
+})
+
+function selectMinecraftVersion(id: string) {
+  data.runtime.minecraft = id
+  data.version = ''
+}
+
+function selectLoader(id: LoaderKind) {
+  selectedLoader.value = id
+  syncDefaultLoaderBuild()
+}
+
+function applyMemoryPreset(mb: number) {
+  selectedMemoryMb.value = mb
+  if (mb <= 0) {
+    data.assignMemory = undefined
+    data.maxMemory = 0
+    data.minMemory = 0
+  } else {
+    data.assignMemory = true
+    data.maxMemory = mb
+    data.minMemory = Math.min(1024, mb)
+  }
+}
+</script>
