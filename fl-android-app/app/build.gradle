@@ -10,7 +10,7 @@ android {
         applicationId 'com.floorfrost.launcher'
         minSdk 26
         targetSdk 34
-        versionCode 1
+        versionCode 10000001
         versionName '0.78.8-android'
     }
 

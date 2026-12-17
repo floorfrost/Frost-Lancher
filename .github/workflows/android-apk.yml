@@ -65,7 +65,17 @@ jobs:
           name: jre8-pojav
 
       - name: Apply Frost Launcher overlay onto Amethyst
-        run: node fl-android-app/scripts/apply-amethyst-overlay.mjs _amethyst
+        env:
+          FROST_BUILD_NUMBER: ${{ github.run_number }}
+          FROST_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          FROST_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          FROST_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
+            echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "${{ runner.temp }}/frost-release.keystore"
+            export FROST_KEYSTORE_PATH="${{ runner.temp }}/frost-release.keystore"
+          fi
+          node fl-android-app/scripts/apply-amethyst-overlay.mjs _amethyst
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -73,19 +83,63 @@ jobs:
           validate-wrappers: false
           gradle-version: '9.6.1'
 
-      - name: Prepare Amethyst language list and build APK
+      - name: Prepare Amethyst language list and build signed APK
         working-directory: _amethyst
+        env:
+          FROST_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          FROST_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          FROST_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           ./scripts/languagelist_updater.sh
-          gradle :app_pojavlauncher:assembleDebug --stacktrace
+          gradle :app_pojavlauncher:assembleRelease --stacktrace
           mkdir -p ../out
-          cp app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk ../out/Frost-Launcher-Android.apk
+
+          RAW_APK="app_pojavlauncher/build/outputs/apk/release/app_pojavlauncher-release.apk"
+          if [ ! -f "$RAW_APK" ]; then
+            RAW_APK="app_pojavlauncher/build/outputs/apk/release/app_pojavlauncher-release-unsigned.apk"
+          fi
+          test -f "$RAW_APK"
+
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if [ ! -d "$SDK_ROOT/build-tools" ]; then
+            echo "Android SDK build-tools directory not found under $SDK_ROOT" >&2
+            exit 1
+          fi
+          BUILD_TOOLS_DIR=$(ls -1 "$SDK_ROOT/build-tools" | sort -V | tail -n 1)
+          ZIPALIGN="$SDK_ROOT/build-tools/$BUILD_TOOLS_DIR/zipalign"
+          APKSIGNER="$SDK_ROOT/build-tools/$BUILD_TOOLS_DIR/apksigner"
+
+          "$ZIPALIGN" -p -f 4 "$RAW_APK" ../out/Frost-Launcher-Android-aligned.apk
+
+          KS_PATH="app_pojavlauncher/frost-release.keystore"
+          KS_PASS="${FROST_KEYSTORE_PASSWORD:-frostlauncher}"
+          KEY_ALIAS="${FROST_KEY_ALIAS:-frostlauncher}"
+          KEY_PASS="${FROST_KEY_PASSWORD:-$KS_PASS}"
+
+          "$APKSIGNER" sign \
+            --ks "$KS_PATH" \
+            --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass "pass:$KS_PASS" \
+            --key-pass "pass:$KEY_PASS" \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out ../out/Frost-Launcher-Android.apk \
+            ../out/Frost-Launcher-Android-aligned.apk
+
+          rm -f ../out/Frost-Launcher-Android-aligned.apk ../out/Frost-Launcher-Android.apk.idsig
+          "$APKSIGNER" verify --verbose --print-certs ../out/Frost-Launcher-Android.apk
+          "$ZIPALIGN" -c 4 ../out/Frost-Launcher-Android.apk
+          ls -lh ../out/Frost-Launcher-Android.apk
+          sha256sum ../out/Frost-Launcher-Android.apk > ../out/Frost-Launcher-Android.apk.sha256
 
       - name: Upload Frost Launcher Android APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: Frost-Launcher-Android
-          path: out/Frost-Launcher-Android.apk
+          path: |
+            out/Frost-Launcher-Android.apk
+            out/Frost-Launcher-Android.apk.sha256
 
       - name: Read launcher version
         id: vars
@@ -101,6 +155,8 @@ jobs:
           name: Frost Launcher ${{ steps.vars.outputs.tag }}
           draft: false
           prerelease: false
-          files: out/Frost-Launcher-Android.apk
+          files: |
+            out/Frost-Launcher-Android.apk
+            out/Frost-Launcher-Android.apk.sha256
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

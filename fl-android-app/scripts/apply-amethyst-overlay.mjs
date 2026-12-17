@@ -61,7 +61,34 @@ if (existsSync(frostIcon)) {
   }
 }
 
-// 4. Patch app_pojavlauncher/build.gradle to add WebViewAssetLoader/CustomTabs + Frost branding
+// 4. Stage release keystore, clean orphan monochrome icon, and patch app_pojavlauncher/build.gradle
+const { copyFileSync: copyFile, existsSync: pathExists, rmSync: removePath } = await import('node:fs')
+const { dirname: overlayDirname, resolve: overlayResolve } = await import('node:path')
+const { fileURLToPath: overlayFileURLToPath } = await import('node:url')
+
+const overlayScriptDir = overlayDirname(overlayFileURLToPath(import.meta.url))
+const keystoreSrc = process.env.FROST_KEYSTORE_PATH || overlayResolve(overlayScriptDir, '..', 'frost-community.keystore')
+if (!pathExists(keystoreSrc)) {
+  throw new Error(`Missing Android release keystore at ${keystoreSrc}`)
+}
+const keystoreDest = join(amethystRoot, 'app_pojavlauncher', 'frost-release.keystore')
+copyFile(keystoreSrc, keystoreDest)
+
+const amResDir = join(amethystRoot, 'app_pojavlauncher', 'src', 'main', 'res')
+const orphanMonochrome = join(amResDir, 'drawable', 'ic_launcher_monochrome.webp')
+if (!pathExists(join(amResDir, 'mipmap-anydpi-v26')) && pathExists(orphanMonochrome)) {
+  removePath(orphanMonochrome, { force: true })
+}
+
+let pkgVersion = '0.78.8'
+const rootPkgPath = overlayResolve(overlayScriptDir, '..', '..', 'package.json')
+if (pathExists(rootPkgPath)) {
+  pkgVersion = JSON.parse(readFileSync(rootPkgPath, 'utf8')).version || pkgVersion
+}
+const frostBuildNumber = Math.max(1, Number.parseInt(process.env.FROST_BUILD_NUMBER || '1', 10) || 1)
+const frostVersionCode = 10000000 + frostBuildNumber
+const frostVersionName = `${pkgVersion}-android.${frostBuildNumber}`
+
 const buildGradlePath = join(amethystRoot, 'app_pojavlauncher', 'build.gradle')
 let buildGradle = readFileSync(buildGradlePath, 'utf8')
 if (!buildGradle.includes('androidx.webkit:webkit')) {
@@ -70,6 +97,28 @@ if (!buildGradle.includes('androidx.webkit:webkit')) {
     `dependencies {\n    implementation 'androidx.appcompat:appcompat:1.7.0'\n    implementation 'androidx.webkit:webkit:1.12.1'\n    implementation 'androidx.browser:browser:1.8.0'`,
   )
 }
+const releaseSigningReplacement = [
+  'customRelease {',
+  '            storeFile file("frost-release.keystore")',
+  '            storePassword (System.getenv("FROST_KEYSTORE_PASSWORD") ?: "frostlauncher")',
+  '            keyAlias (System.getenv("FROST_KEY_ALIAS") ?: "frostlauncher")',
+  '            keyPassword (System.getenv("FROST_KEY_PASSWORD") ?: (System.getenv("FROST_KEYSTORE_PASSWORD") ?: "frostlauncher"))',
+  '        }',
+].join('\n')
+buildGradle = buildGradle
+  .replace(/customRelease\s*\{[\s\S]*?\r?\n\s*\}/, releaseSigningReplacement)
+  .replace(/versionCode\s+\d+/, `versionCode ${frostVersionCode}`)
+  .replace(/versionName\s+getVersionName\(\)/, `versionName "${frostVersionName}"`)
+  .replace(/\/\/\s*debuggable\s*=\s*true/g, 'debuggable false')
+if (!buildGradle.includes('abiFilters')) {
+  buildGradle = buildGradle.replace(
+    `versionName "${frostVersionName}"`,
+    `versionName "${frostVersionName}"\n        ndk {\n            abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64'\n        }`,
+  )
+}
+if (buildGradle.includes('aamc_upload.jks')) {
+  throw new Error('Failed to replace Amethyst customRelease signingConfig in build.gradle')
+}
 buildGradle = buildGradle
   .replace(/org\.angelauramc\.amethyst/g, 'com.floorfrost.launcher')
   .replace(/resValue "string", "app_name", "Amethyst \(Debug\)"/g, 'resValue "string", "app_name", "Frost Launcher (Debug)"')
@@ -77,6 +126,7 @@ buildGradle = buildGradle
   .replace(/resValue "string", "app_name", "Amethyst"/g, 'resValue "string", "app_name", "Frost Launcher"')
   .replace(/resValue "string", "app_short_name", "Amethyst"/g, 'resValue "string", "app_short_name", "Frost Launcher"')
 writeFileSync(buildGradlePath, buildGradle, 'utf8')
+console.log(`Configured Frost Android release build: v${frostVersionName} (versionCode ${frostVersionCode})`)
 
 // 5. Register FrostLauncherActivity in Amethyst AndroidManifest.xml
 const manifestPath = join(amethystRoot, 'app_pojavlauncher', 'src', 'main', 'AndroidManifest.xml')
