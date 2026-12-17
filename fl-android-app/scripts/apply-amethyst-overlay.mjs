@@ -80,6 +80,21 @@ if (!pathExists(join(amResDir, 'mipmap-anydpi-v26')) && pathExists(orphanMonochr
   removePath(orphanMonochrome, { force: true })
 }
 
+const amAssetsComponentsDir = join(amethystRoot, 'app_pojavlauncher', 'src', 'main', 'assets', 'components')
+for (const unusedRel of [
+  'jre/bin-x86.tar.xz',
+  'jre/bin-x86_64.tar.xz',
+  'lwjgl-3.3.3-natives/x86',
+  'lwjgl-3.3.3-natives/x86_64',
+  'lwjgl-3.4.1-natives/x86',
+  'lwjgl-3.4.1-natives/x86_64',
+]) {
+  const fullUnused = join(amAssetsComponentsDir, unusedRel)
+  if (pathExists(fullUnused)) {
+    removePath(fullUnused, { recursive: true, force: true })
+  }
+}
+
 let pkgVersion = '0.78.8'
 const rootPkgPath = overlayResolve(overlayScriptDir, '..', '..', 'package.json')
 if (pathExists(rootPkgPath)) {
@@ -113,7 +128,7 @@ buildGradle = buildGradle
 if (!buildGradle.includes('abiFilters')) {
   buildGradle = buildGradle.replace(
     `versionName "${frostVersionName}"`,
-    `versionName "${frostVersionName}"\n        ndk {\n            abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64'\n        }`,
+    `versionName "${frostVersionName}"\n        ndk {\n            abiFilters 'arm64-v8a', 'armeabi-v7a'\n        }`,
   )
 }
 if (buildGradle.includes('aamc_upload.jks')) {
