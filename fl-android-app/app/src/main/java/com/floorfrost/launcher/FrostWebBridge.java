@@ -68,6 +68,22 @@ public final class FrostWebBridge {
                 }
             }
         });
+        FrostAmethystLauncher.setInstallEventListener((message, progress) -> {
+            try {
+                emitToJs("service:VersionInstallService:install-progress", new JSONObject()
+                        .put("message", message)
+                        .put("progress", progress)
+                        .toString());
+            } catch (JSONException ignored) {
+            }
+        });
+    }
+
+    public void notifyReturnedFromGame() {
+        try {
+            emitToJs("service:LaunchService:minecraft-exit", new JSONObject().put("pid", android.os.Process.myPid()).toString());
+        } catch (JSONException ignored) {
+        }
     }
 
     @JavascriptInterface
@@ -155,6 +171,18 @@ public final class FrostWebBridge {
                 return handleInstanceInstallService(method, args);
             case "ModpackService":
                 return handleModpackService(method, args);
+            case "InstanceOptionsService":
+                if ("getGameOptions".equals(method)) {
+                    return store.getGameOptions(args.optString(0, ""));
+                }
+                if ("editGameSetting".equals(method) || "editGameOptions".equals(method)) {
+                    JSONObject opts = args.optJSONObject(0);
+                    if (opts != null) {
+                        store.editGameSetting(opts.optString("instancePath", opts.optString("path", "")), opts);
+                    }
+                    return null;
+                }
+                return unhandled();
             case "UserService":
                 if ("syncAccount".equals(method)) {
                     FrostAmethystLauncher.syncAccount(activity, args.optJSONObject(0));
@@ -174,6 +202,14 @@ public final class FrostWebBridge {
                         return true;
                     }
                     return false;
+                }
+                if ("installVersion".equals(method)) {
+                    JSONObject opts = args.optJSONObject(0);
+                    return FrostAmethystLauncher.installVersion(activity, opts != null ? opts : new JSONObject());
+                }
+                if ("isVersionInstalled".equals(method)) {
+                    String verId = args.optString(0, "");
+                    return FrostAmethystLauncher.isVersionInstalled(verId);
                 }
                 return unhandled();
             case "JavaService":
@@ -468,6 +504,7 @@ public final class FrostWebBridge {
 
     public void shutdown() {
         FrostAmethystLauncher.setLaunchEventListener(null);
+        FrostAmethystLauncher.setInstallEventListener(null);
         executor.shutdownNow();
     }
 }

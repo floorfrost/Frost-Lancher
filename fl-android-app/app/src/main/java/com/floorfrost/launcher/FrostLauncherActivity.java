@@ -145,6 +145,9 @@ public class FrostLauncherActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         FrostAmethystLauncher.setCurrentActivity(this);
+        if (bridge != null && FrostAmethystLauncher.consumeReturningFromGame()) {
+            bridge.notifyReturnedFromGame();
+        }
         if (webView != null) {
             webView.onResume();
         }

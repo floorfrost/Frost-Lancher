@@ -1,5 +1,31 @@
 export type PerformanceProfile = 'performance' | 'balanced' | 'quality'
 
+export const ANDROID_LOWEST_GRAPHICS_SETTINGS = Object.freeze({
+  renderDistance: 2,
+  simulationDistance: 5,
+  graphicsMode: 0, // Fast
+  fancyGraphics: false,
+  ao: 0, // Smooth lighting off
+  particles: 2, // Minimal (animations off)
+  renderClouds: false, // Clouds off
+  entityShadows: false,
+  mipmapLevels: 0, // Lowest texture filtering
+  biomeBlendRadius: 0,
+  entityDistanceScaling: 0.5,
+  bobView: false,
+  fovEffectScale: 0,
+  screenEffectScale: 0,
+  damageTiltStrength: 0,
+  glintSpeed: 0,
+  glintStrength: 0,
+  menuBackgroundBlurriness: 0,
+  enableVsync: false,
+  maxFps: 60,
+  attackIndicator: 0,
+  snooperEnabled: false,
+  pauseOnLostFocus: false,
+})
+
 export interface ProfileDetails {
   name: string
   renderDistance: number
@@ -117,6 +143,24 @@ export async function applyInstanceOptimizationProfile(options: ApplyOptimizatio
       biomeBlendRadius: config.biomeBlendRadius,
       entityDistanceScaling: config.entityDistanceScaling,
       bobView: config.bobView,
+    })
+  } catch {
+    // Gracefully handle any file access errors
+  }
+}
+
+/**
+ * Apply the absolute lowest graphics defaults for Android instances
+ * (minimum chunks, no animations, fast/lowest graphics & textures).
+ */
+export async function applyAndroidLowestGraphicsProfile(options: {
+  instancePath: string
+  editGameSetting: (options: any) => Promise<void>
+}): Promise<void> {
+  try {
+    await options.editGameSetting({
+      instancePath: options.instancePath,
+      ...ANDROID_LOWEST_GRAPHICS_SETTINGS,
     })
   } catch {
     // Gracefully handle any file access errors

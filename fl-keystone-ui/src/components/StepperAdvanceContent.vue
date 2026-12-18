@@ -7,7 +7,8 @@
       auto-select-latest-on-click
     />
 
-    <!-- Performance & Quality Profile (Mandatory) -->
+    <!-- Performance & Quality Profile (Desktop only; Android locks to lowest defaults) -->
+    <template v-if="!IS_ANDROID">
     <v-list-subheader class="my-4 flex items-center justify-between">
       <div class="flex items-center gap-2">
         <v-icon size="small" color="primary">tune</v-icon>
@@ -119,6 +120,7 @@
         </v-chip>
       </div>
     </div>
+    </template>
 
     <!-- Advanced Settings -->
     <v-list-subheader data-testid="add-instance-advanced" class="my-4">
@@ -230,6 +232,7 @@ import {
 import { kInstanceCreation } from '../composables/instanceCreation'
 import { kJavaContext } from '../composables/java'
 import { kLocalVersions } from '@/composables/versionLocal'
+import { IS_ANDROID } from '@/composables/platformTarget'
 import { injection } from '@/util/inject'
 import { computed } from 'vue'
 import { vSharedTooltip } from '@/directives/sharedTooltip'

@@ -297,6 +297,7 @@ import {
   formatAndroidRuntime,
   getAndroidLoaderLabel,
   getAndroidLoaderShortName,
+  requestAndroidLoginPrompt,
 } from '@/composables/androidShellState'
 import { kInstance } from '@/composables/instance'
 import { kInstances } from '@/composables/instances'
@@ -305,7 +306,6 @@ import { kJavaContext } from '@/composables/java'
 import { AddInstanceDialogKey } from '@/composables/instanceTemplates'
 import { useLaunchButton } from '@/composables/launchButton'
 import { kUserContext } from '@/composables/user'
-import { useUserMenuControl } from '@/composables/userMenu'
 import { kLocalVersions } from '@/composables/versionLocal'
 import { getErrorMessage } from '@/util/error'
 import { injection } from '@/util/inject'
@@ -317,7 +317,6 @@ const { instance, name, runtime, path } = injection(kInstance)
 const { instances, selectedInstance } = injection(kInstances)
 const { versions: localVersions } = injection(kLocalVersions)
 const { userProfile, gameProfile, users } = injection(kUserContext)
-const { show: showUserMenu } = useUserMenuControl()
 const { show: showCreateInstanceDialog } = useDialog(AddInstanceDialogKey)
 const { editInstance } = useService(InstanceServiceKey)
 const launchService = useService(LaunchServiceKey)
@@ -341,11 +340,17 @@ const onNativeError = (payload: any) => {
   nativeProgressMsg.value = ''
   nativeErrorMsg.value = String(payload?.message || 'Failed to launch Minecraft.')
 }
+const onMinecraftExit = () => {
+  localLaunchPending.value = false
+  nativeProgressMsg.value = ''
+}
 launchService.on('launch-progress' as any, onNativeProgress)
 launchService.on('launch-error' as any, onNativeError)
+launchService.on('minecraft-exit' as any, onMinecraftExit)
 onBeforeUnmount(() => {
   launchService.removeListener('launch-progress' as any, onNativeProgress)
   launchService.removeListener('launch-error' as any, onNativeError)
+  launchService.removeListener('minecraft-exit' as any, onMinecraftExit)
 })
 
 const launchLoading = computed(() => localLaunchPending.value || activeLaunching.value)
@@ -428,7 +433,7 @@ const formattedLastPlayed = computed(() => {
 
 function handleAccountTap() {
   if (users.value.length === 0) {
-    showUserMenu('login')
+    void requestAndroidLoginPrompt()
   } else {
     void router.push('/me')
   }
@@ -445,11 +450,11 @@ function getSelectedVersionId(): string {
 }
 
 async function onLaunchClick() {
-  if (users.value.length === 0) {
-    showUserMenu('login')
-    return
-  }
   if (localLaunchPending.value || activeLaunching.value) return
+  if (users.value.length === 0) {
+    const signedIn = await requestAndroidLoginPrompt()
+    if (!signedIn || users.value.length === 0) return
+  }
   dismissLaunchError()
   const targetVersion = getSelectedVersionId()
   nativeProgressMsg.value = `Preparing Minecraft ${targetVersion}...`

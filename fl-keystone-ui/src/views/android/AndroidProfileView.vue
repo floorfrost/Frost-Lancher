@@ -215,7 +215,7 @@
         <button
           type="button"
           class="px-3 py-1.5 rounded-full bg-[#29B6F6] text-[#002436] text-[11px] font-bold flex-shrink-0"
-          @click="openLoginDialog()"
+          @click="openLoginDialog(AUTHORITY_MICROSOFT)"
         >
           Sign In
         </button>
@@ -299,7 +299,7 @@
             :key="prov.id"
             type="button"
             class="h-10 rounded-lg bg-[#252B2F] border border-[#3E4850] px-3 text-[12px] font-semibold text-[#DEE3E8] inline-flex items-center justify-center gap-1.5 active:bg-[#30353A]"
-            @click="openLoginDialog()"
+            @click="openLoginDialog(prov.service)"
           >
             <span class="material-symbols-outlined text-[16px] text-[#29B6F6]">{{ prov.icon }}</span>
             <span>{{ prov.label }}</span>
@@ -322,7 +322,7 @@ import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import UserSkinLibraryDialog from '@/components/UserSkinLibraryDialog.vue'
 import { useService } from '@/composables'
 import { useDialog } from '@/composables/dialog'
-import { formatAndroidRuntime } from '@/composables/androidShellState'
+import { formatAndroidRuntime, requestAndroidLoginPrompt } from '@/composables/androidShellState'
 import { kInstances } from '@/composables/instances'
 import { AddInstanceDialogKey } from '@/composables/instanceTemplates'
 import { kMinecraftFriends } from '@/composables/minecraftFriends'
@@ -399,8 +399,15 @@ function openAccountSheet() {
   accountsDialogOpen.value = true
 }
 
-function openLoginDialog() {
+function openLoginDialog(authority?: string) {
   accountsDialogOpen.value = false
+  if (authority === AUTHORITY_MICROSOFT || authority === AUTHORITY_DEV) {
+    void requestAndroidLoginPrompt()
+    return
+  }
+  if (authority) {
+    localStorage.setItem('loginLastAuthAuthority', authority)
+  }
   showUserMenu('login')
 }
 

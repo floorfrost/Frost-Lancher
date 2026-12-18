@@ -94,9 +94,9 @@ jobs:
           gradle :app_pojavlauncher:assembleRelease --stacktrace
           mkdir -p ../out
 
-          RAW_APK="app_pojavlauncher/build/outputs/apk/release/app_pojavlauncher-release.apk"
+          RAW_APK="app_pojavlauncher/build/outputs/apk/release/app_pojavlauncher-release-unsigned.apk"
           if [ ! -f "$RAW_APK" ]; then
-            RAW_APK="app_pojavlauncher/build/outputs/apk/release/app_pojavlauncher-release-unsigned.apk"
+            RAW_APK="app_pojavlauncher/build/outputs/apk/release/app_pojavlauncher-release.apk"
           fi
           test -f "$RAW_APK"
 
@@ -121,6 +121,7 @@ jobs:
             --ks-key-alias "$KEY_ALIAS" \
             --ks-pass "pass:$KS_PASS" \
             --key-pass "pass:$KEY_PASS" \
+            --min-sdk-version 21 \
             --v1-signing-enabled true \
             --v2-signing-enabled true \
             --v3-signing-enabled true \

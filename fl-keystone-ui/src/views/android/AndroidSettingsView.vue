@@ -103,19 +103,9 @@
       </div>
     </section>
 
-    <!-- Performance & Links -->
+    <!-- Updates & Account Actions -->
     <section class="rounded-xl bg-[#171C20] border border-[#3E4850] p-4 flex flex-col gap-2.5">
-      <div class="flex items-center justify-between py-1">
-        <div>
-          <div class="text-[13px] font-semibold text-[#DEE3E8]">Mobile Motion Quality</div>
-          <div class="text-[11px] text-[#87929B]">Locked to Lite for smooth Android performance</div>
-        </div>
-        <span class="px-2.5 py-0.5 rounded-full bg-[#34D399]/15 text-[#34D399] text-[11px] font-bold">
-          Lite Active
-        </span>
-      </div>
-
-      <div class="border-t border-[#3E4850] pt-2.5 flex flex-col gap-2">
+      <div class="flex flex-col gap-2">
         <button
           type="button"
           class="w-full rounded-lg bg-[#252B2F] border border-[#3E4850] px-3.5 py-2.5 flex items-center justify-between"

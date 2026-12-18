@@ -83,11 +83,8 @@ if (!pathExists(join(amResDir, 'mipmap-anydpi-v26')) && pathExists(orphanMonochr
 const amAssetsComponentsDir = join(amethystRoot, 'app_pojavlauncher', 'src', 'main', 'assets', 'components')
 for (const unusedRel of [
   'jre/bin-x86.tar.xz',
-  'jre/bin-x86_64.tar.xz',
   'lwjgl-3.3.3-natives/x86',
-  'lwjgl-3.3.3-natives/x86_64',
   'lwjgl-3.4.1-natives/x86',
-  'lwjgl-3.4.1-natives/x86_64',
 ]) {
   const fullUnused = join(amAssetsComponentsDir, unusedRel)
   if (pathExists(fullUnused)) {
@@ -122,13 +119,14 @@ const releaseSigningReplacement = [
 ].join('\n')
 buildGradle = buildGradle
   .replace(/customRelease\s*\{[\s\S]*?\r?\n\s*\}/, releaseSigningReplacement)
+  .replace(/^\s*signingConfig\s+signingConfigs\.customRelease\s*\r?\n/m, '            // Release APK is zipaligned first and signed once with apksigner in CI\n')
   .replace(/versionCode\s+\d+/, `versionCode ${frostVersionCode}`)
   .replace(/versionName\s+getVersionName\(\)/, `versionName "${frostVersionName}"`)
   .replace(/\/\/\s*debuggable\s*=\s*true/g, 'debuggable false')
 if (!buildGradle.includes('abiFilters')) {
   buildGradle = buildGradle.replace(
     `versionName "${frostVersionName}"`,
-    `versionName "${frostVersionName}"\n        ndk {\n            abiFilters 'arm64-v8a', 'armeabi-v7a'\n        }`,
+    `versionName "${frostVersionName}"\n        ndk {\n            abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64'\n        }`,
   )
 }
 if (buildGradle.includes('aamc_upload.jks')) {

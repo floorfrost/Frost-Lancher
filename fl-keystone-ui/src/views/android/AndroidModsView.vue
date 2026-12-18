@@ -456,10 +456,11 @@ import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useDebounceFn } from '@vueuse/core'
 import { useService } from '@/composables'
-import { AndroidMarketKind, useAndroidShellState } from '@/composables/androidShellState'
+import { AndroidMarketKind, requestAndroidLoginPrompt, useAndroidShellState } from '@/composables/androidShellState'
 import { CurseforgeBuiltinClassId } from '@/composables/curseforge'
 import { kInstance } from '@/composables/instance'
 import { kInstanceLaunch } from '@/composables/instanceLaunch'
+import { kUserContext } from '@/composables/user'
 import { kInstanceModsContext } from '@/composables/instanceMods'
 import { useMarketInstall } from '@/composables/marketInstall'
 import { useModpackInstaller } from '@/composables/modpackInstaller'
@@ -492,6 +493,7 @@ interface MarketResultItem {
 const router = useRouter()
 const { path, runtime } = injection(kInstance)
 const { launch } = injection(kInstanceLaunch)
+const { users } = injection(kUserContext)
 const { mods, enable: enableMods, disable: disableMods, revalidate: revalidateMods } = injection(kInstanceModsContext)
 const { enabled: enabledPacks, disabled: disabledPacks, enable: enablePacks, disable: disablePacks, revalidate: revalidatePacks } = injection(kInstanceResourcePacks)
 const { shaderPack, shaderPacks, shaderMod, revalidate: revalidateShaders } = injection(kInstanceShaderPacks)
@@ -628,7 +630,11 @@ async function removeShader(shader: InstanceShaderFile) {
   await revalidateShaders()
 }
 
-function playWorld() {
+async function playWorld() {
+  if (users.value.length === 0) {
+    const signedIn = await requestAndroidLoginPrompt()
+    if (!signedIn || users.value.length === 0) return
+  }
   void launch('client')
 }
 

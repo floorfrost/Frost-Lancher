@@ -262,13 +262,12 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { useAndroidShellState } from '@/composables/androidShellState'
+import { requestAndroidLoginPrompt, useAndroidShellState } from '@/composables/androidShellState'
 import { kInstance } from '@/composables/instance'
 import { kInstanceLaunch } from '@/composables/instanceLaunch'
 import { useNotifier } from '@/composables/notifier'
 import { PublicServer, usePublicServers } from '@/composables/publicServers'
 import { kUserContext } from '@/composables/user'
-import { useUserMenuControl } from '@/composables/userMenu'
 import { injection } from '@/util/inject'
 
 const {
@@ -284,7 +283,6 @@ const {
 const { instance } = injection(kInstance)
 const { launch } = injection(kInstanceLaunch)
 const { users } = injection(kUserContext)
-const { show: showUserMenu } = useUserMenuControl()
 const { notify } = useNotifier()
 const { addServerNonce } = useAndroidShellState()
 
@@ -404,10 +402,10 @@ function saveCustomServer() {
   activeFilter.value = 'custom'
 }
 
-function joinServer(server: PublicServer) {
+async function joinServer(server: PublicServer) {
   if (users.value.length === 0) {
-    showUserMenu('login')
-    return
+    const signedIn = await requestAndroidLoginPrompt()
+    if (!signedIn || users.value.length === 0) return
   }
   if (!instance.value?.path) {
     notify({

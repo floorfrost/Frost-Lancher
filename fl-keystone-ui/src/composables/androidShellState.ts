@@ -8,6 +8,24 @@ const modsMode = ref<AndroidModsMode>('installed')
 const marketKind = ref<AndroidMarketKind>('mod')
 const addServerNonce = ref(0)
 const refreshUpdatesNonce = ref(0)
+const loginPromptOpen = ref(false)
+let pendingLoginWaiters: Array<(signedIn: boolean) => void> = []
+
+export function requestAndroidLoginPrompt(): Promise<boolean> {
+  loginPromptOpen.value = true
+  return new Promise<boolean>((resolve) => {
+    pendingLoginWaiters.push(resolve)
+  })
+}
+
+export function resolveAndroidLoginPrompt(signedIn: boolean): void {
+  loginPromptOpen.value = false
+  const waiters = pendingLoginWaiters
+  pendingLoginWaiters = []
+  for (const resolve of waiters) {
+    resolve(signedIn)
+  }
+}
 
 export function getAndroidLoaderLabel(rt: Partial<RuntimeVersions>): string {
   if (rt.fabricLoader) return `Fabric ${rt.fabricLoader}`
@@ -36,6 +54,9 @@ export function useAndroidShellState() {
     marketKind,
     addServerNonce,
     refreshUpdatesNonce,
+    loginPromptOpen,
+    requestAndroidLoginPrompt,
+    resolveAndroidLoginPrompt,
     triggerAddServer: () => {
       addServerNonce.value++
     },

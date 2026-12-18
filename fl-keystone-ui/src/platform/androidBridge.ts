@@ -41,7 +41,8 @@ import { HashAlgo, getCurseforgeFileDownloadUrls, type File as CurseforgeFile } 
 import type { ProjectVersion } from '@xmcl/modrinth'
 import { ResourceAction, ResourceDomain } from '@xmcl/resource'
 import { MicrosoftAuthenticator, YggdrasilError, YggdrasilThirdPartyClient, offline } from '@xmcl/user'
-import { IS_ANDROID } from '@/composables/platformTarget'
+import { IS_ANDROID, hasNativeAndroidBridge } from '@/composables/platformTarget'
+import { ANDROID_LOWEST_GRAPHICS_SETTINGS } from '@/composables/instanceOptimization'
 import { clientCurseforgeV1, clientModrinthV2 } from '@/util/clients'
 
 type Listener = (...args: any[]) => void
@@ -339,27 +340,7 @@ function createDefaultInstance(): Instance {
 
 function createDefaultUserState(): UserState {
   const state = new UserState()
-  const profileId = '0000000000003000a000000000000001'
-  const userId = 'frost-android-offline'
-  state.users = {
-    [userId]: {
-      id: userId,
-      username: 'FrostPlayer',
-      selectedProfile: profileId,
-      invalidated: false,
-      authority: AUTHORITY_DEV,
-      expiredAt: Number.MAX_SAFE_INTEGER,
-      profiles: {
-        [profileId]: {
-          id: profileId,
-          name: 'FrostPlayer',
-          textures: {
-            SKIN: { url: '' },
-          },
-        },
-      },
-    },
-  }
+  state.users = {}
   return state
 }
 
@@ -446,7 +427,8 @@ export function installAndroidBridge(): void {
   document.documentElement.dataset.motionTier = 'lite'
 
   const win = window as unknown as Record<string, any>
-  const nativeBridge: NativeFrostAndroid | undefined = win.FrostAndroid
+  if (win.__frostAndroidBridge && win.serviceChannels) return
+  const getNativeBridge = (): NativeFrostAndroid | undefined => win.FrostAndroid
 
   const pendingNative = new Map<string, PendingRequest>()
   const serviceEmitters = new Map<string, SimpleEmitter>()
@@ -528,7 +510,7 @@ export function installAndroidBridge(): void {
     args: any[],
     timeoutMs = 120000,
   ): Promise<{ handled: boolean; value?: any }> {
-    if (!nativeBridge?.callService) {
+    if (!getNativeBridge()?.callService) {
       return { handled: false }
     }
     const reqId = `req_${requestSeq++}`
@@ -556,7 +538,7 @@ export function installAndroidBridge(): void {
       })
 
       try {
-        nativeBridge.callService!(reqId, serviceKey, method, JSON.stringify(args))
+        getNativeBridge()!.callService!(reqId, serviceKey, method, JSON.stringify(args))
       } catch {
         window.clearTimeout(timer)
         pendingNative.delete(reqId)
@@ -567,7 +549,7 @@ export function installAndroidBridge(): void {
 
   const androidFetch: typeof fetch = async (input, init) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
-    if (nativeBridge?.callService) {
+    if (getNativeBridge()?.callService) {
       const headerEntries: Record<string, string> = {}
       if (init?.headers) {
         new Headers(init.headers).forEach((v, k) => {
@@ -623,10 +605,12 @@ export function installAndroidBridge(): void {
 
   const instanceStateRaw = new InstanceState()
   const savedInstances = loadJson<Instance[]>(STORAGE_KEYS.instances)
-  const initialInstances = savedInstances?.length ? savedInstances : [createDefaultInstance()]
+  const initialInstances = savedInstances?.length
+    ? savedInstances
+    : (hasNativeAndroidBridge() ? [] : [createDefaultInstance()])
   instanceStateRaw.instances = initialInstances.map((i) => ({ ...i }))
   instanceStateRaw.all = Object.fromEntries(initialInstances.map((i) => [i.path, { ...i }]))
-  if (!localStorage.getItem(STORAGE_KEYS.selectedInstance) && initialInstances[0]) {
+  if (!hasNativeAndroidBridge() && !localStorage.getItem(STORAGE_KEYS.selectedInstance) && initialInstances[0]) {
     localStorage.setItem(STORAGE_KEYS.selectedInstance, initialInstances[0].path)
   }
   const instancesState = createSharedStateWrapper(
@@ -637,7 +621,7 @@ export function installAndroidBridge(): void {
     },
     async () => {
       const nativeRes = await tryNativeCall('InstanceService', 'getSharedInstancesState', [], 15000)
-      if (nativeRes.handled && Array.isArray(nativeRes.value?.instances) && nativeRes.value.instances.length > 0) {
+      if (nativeRes.handled && Array.isArray(nativeRes.value?.instances)) {
         const list = nativeRes.value.instances as Instance[]
         instanceStateRaw.instances = list.map((i) => ({ ...i }))
         instanceStateRaw.all = Object.fromEntries(list.map((i) => [i.path, { ...i }]))
@@ -652,7 +636,19 @@ export function installAndroidBridge(): void {
   const savedUsers = loadJson<Record<string, UserProfile>>(STORAGE_KEYS.users)
   const userStateRaw = createDefaultUserState()
   if (savedUsers && Object.keys(savedUsers).length > 0) {
-    userStateRaw.users = savedUsers
+    const cleanedUsers = { ...savedUsers }
+    if (Object.keys(cleanedUsers).length === 1 && cleanedUsers['frost-android-offline']) {
+      delete cleanedUsers['frost-android-offline']
+      try {
+        if (localStorage.getItem('selectedUserId') === 'frost-android-offline') {
+          localStorage.removeItem('selectedUserId')
+        }
+      } catch {
+        // ignore storage errors
+      }
+      saveJson(STORAGE_KEYS.users, cleanedUsers)
+    }
+    userStateRaw.users = cleanedUsers
   }
   const userSecrets = loadJson<Record<string, { accessToken: string; refreshToken?: string; clientToken?: string }>>(
     STORAGE_KEYS.userSecrets,
@@ -717,31 +713,33 @@ export function installAndroidBridge(): void {
 
   const localVersionsRaw = new LocalVersions()
   const savedLocalVersions = loadJson<VersionHeader[]>(STORAGE_KEYS.localVersions)
-  localVersionsRaw.local = savedLocalVersions?.length
-    ? savedLocalVersions
-    : [
-        {
-          id: '1.21.4-fabric-0.16.10',
-          minecraft: '1.21.4',
-          fabric: '0.16.10',
-          forge: '',
-          neoForged: '',
-          quilt: '',
-          optifine: '',
-          labyMod: '',
-          folder: '/frost/versions/1.21.4-fabric-0.16.10',
-          pathChain: ['/frost/versions/1.21.4-fabric-0.16.10', '/frost/versions/1.21.4'],
-          inheritances: ['1.21.4-fabric-0.16.10', '1.21.4'],
-          libraries: [],
-          arguments: { game: [], jvm: [] },
-          mainClass: 'net.fabricmc.loader.impl.launch.knot.KnotClient',
-          minimumLauncherVersion: 21,
-          releaseTime: '2024-12-03T10:00:00Z',
-          time: '2024-12-03T10:00:00Z',
-          type: 'release',
-          assets: '19',
-        } as any,
-      ]
+  localVersionsRaw.local = hasNativeAndroidBridge()
+    ? (savedLocalVersions ?? [])
+    : (savedLocalVersions?.length
+      ? savedLocalVersions
+      : [
+          {
+            id: '1.21.4-fabric-0.16.10',
+            minecraft: '1.21.4',
+            fabric: '0.16.10',
+            forge: '',
+            neoForged: '',
+            quilt: '',
+            optifine: '',
+            labyMod: '',
+            folder: '/frost/versions/1.21.4-fabric-0.16.10',
+            pathChain: ['/frost/versions/1.21.4-fabric-0.16.10', '/frost/versions/1.21.4'],
+            inheritances: ['1.21.4-fabric-0.16.10', '1.21.4'],
+            libraries: [],
+            arguments: { game: [], jvm: [] },
+            mainClass: 'net.fabricmc.loader.impl.launch.knot.KnotClient',
+            minimumLauncherVersion: 21,
+            releaseTime: '2024-12-03T10:00:00Z',
+            time: '2024-12-03T10:00:00Z',
+            type: 'release',
+            assets: '19',
+          } as any,
+        ])
   const localVersionsState = createSharedStateWrapper(
     localVersionsRaw,
     'LocalVersions',
@@ -1158,7 +1156,7 @@ export function installAndroidBridge(): void {
       interval: dc.interval ?? 5,
       message: dc.message || '',
     })
-    nativeBridge?.openUrl?.(dc.verification_uri)
+    getNativeBridge()?.openUrl?.(dc.verification_uri)
 
     const deadline = Date.now() + (dc.expires_in || 600) * 1000
     let intervalMs = Math.max(3000, (dc.interval || 5) * 1000)
@@ -1303,7 +1301,7 @@ export function installAndroidBridge(): void {
       [{ path: instancePath, oldFiles, files }],
       180000,
     )
-    if (!nativeRes.handled && nativeBridge?.callService) {
+    if (!nativeRes.handled && getNativeBridge()?.callService) {
       throw new Error('Android native installer could not complete file download')
     }
 
@@ -1436,18 +1434,66 @@ export function installAndroidBridge(): void {
   const installVersionForInstance = async (runtime: PartialRuntimeVersions, instancePath = '', selectedVersion = '') => {
     const versionId = getTargetVersionId(runtime, selectedVersion)
     const mcVersion = runtime.minecraft || '1.21.4'
-    let versionJsonStr = ''
-    let vanillaOk = false
+    const installEmitter = getServiceEmitter('VersionInstallService')
+    installEmitter.emit('install-progress', {
+      message: `Preparing Minecraft ${mcVersion} metadata...`,
+      progress: 5,
+    })
+
+    let mcVersionUrl = ''
     try {
       const mcManifest = await fetchMinecraftVersions()
       const vanillaEntry = Array.isArray(mcManifest?.versions)
         ? mcManifest.versions.find((v: any) => v.id === mcVersion)
         : undefined
       if (vanillaEntry?.url) {
-        const vResp = await androidFetch(vanillaEntry.url)
+        mcVersionUrl = String(vanillaEntry.url)
+      }
+    } catch {
+      // Native installer fetches piston-meta directly as fallback
+    }
+
+    if (hasNativeAndroidBridge()) {
+      const nativeRes = await tryNativeCall(
+        'VersionInstallService',
+        'installVersion',
+        [
+          {
+            runtime,
+            versionId,
+            minecraftVersion: mcVersion,
+            mcVersionUrl,
+            gameDirectory: instancePath,
+          },
+        ],
+        1800000,
+      )
+      if (!nativeRes.handled) {
+        throw new Error('Android native version installer did not respond.')
+      }
+      if (nativeRes.value?.ok === false) {
+        throw new Error(nativeRes.value.message || `Failed to install version ${versionId}.`)
+      }
+      const installedId = String(nativeRes.value?.version || versionId)
+      syncedNativeVersions.add(installedId)
+      syncedNativeVersions.add(versionId)
+
+      const refreshed = await tryNativeCall('VersionService', 'getLocalVersions', [], 15000)
+      if (refreshed.handled && Array.isArray(refreshed.value?.local)) {
+        await localVersionsState.commit('localVersions', refreshed.value.local)
+      }
+      const matched = localVersionsRaw.local.find((v) => v.id === installedId)
+      return { version: installedId, localVersion: matched }
+    }
+
+    // Browser preview fallback (without Android WebView bridge)
+    let versionJsonStr = ''
+    let vanillaOk = false
+    try {
+      if (mcVersionUrl) {
+        const vResp = await androidFetch(mcVersionUrl)
         if (vResp.ok) {
           const vanillaJson = await vResp.text()
-          await tryNativeCall('VersionInstallService', 'installVersionJson', [{ id: mcVersion, json: vanillaJson }], 30000)
           vanillaOk = true
           if (!runtime.fabricLoader && !runtime.quiltLoader && !runtime.forge && !runtime.neoForged) {
             versionJsonStr = vanillaJson
@@ -1464,10 +1510,7 @@ export function installAndroidBridge(): void {
     } catch (err) {
       console.warn('[AndroidBridge] Failed to fetch version metadata for', versionId, err)
     }
-    if (versionJsonStr) {
-      await tryNativeCall('VersionInstallService', 'installVersionJson', [{ id: versionId, json: versionJsonStr }], 30000)
-      syncedNativeVersions.add(versionId)
-    } else if (vanillaOk && !runtime.fabricLoader && !runtime.quiltLoader && !runtime.forge && !runtime.neoForged) {
+    if (versionJsonStr || vanillaOk) {
       syncedNativeVersions.add(versionId)
     }
     const header: VersionHeader = {
@@ -1532,7 +1575,8 @@ export function installAndroidBridge(): void {
         }
         if (method === 'getNetworkStatus') return { pools: {}, downloadSpeed: 0 }
         if (method === 'handleUrl' && typeof args[0] === 'string') {
-          if (nativeBridge?.openUrl) nativeBridge.openUrl(args[0])
+          const nb = getNativeBridge()
+          if (nb?.openUrl) nb.openUrl(args[0])
           else window.open(args[0], '_blank')
           return true
         }
@@ -1565,19 +1609,39 @@ export function installAndroidBridge(): void {
             labyMod: option.runtime?.labyMod || '',
           }
           const resolvedVerId = getTargetVersionId(runtime, option.version || '')
+          let installedVerId = resolvedVerId
+          try {
+            const installRes = await installVersionForInstance(runtime, path, resolvedVerId)
+            if (installRes?.version) {
+              installedVerId = installRes.version
+            }
+          } catch (installErr) {
+            if (nativeRes.handled) {
+              await tryNativeCall(serviceKey, 'deleteInstance', [path], 15000).catch(() => {})
+            }
+            throw installErr
+          }
+
+          if (installedVerId !== resolvedVerId && nativeRes.handled) {
+            await tryNativeCall(serviceKey, 'editInstance', [{ instancePath: path, version: installedVerId }], 15000).catch(() => {})
+          }
+          await tryNativeCall('InstanceOptionsService', 'editGameSetting', [{
+            instancePath: path,
+            ...ANDROID_LOWEST_GRAPHICS_SETTINGS,
+          }], 10000).catch(() => {})
+
           const created: Instance = {
             ...base,
             ...option,
             name,
             path,
-            version: resolvedVerId,
+            version: installedVerId,
             edition: 'java',
             runtime,
             creationDate: Date.now(),
             lastAccessDate: Date.now(),
           }
           await instancesState.commit('instanceAdd', created)
-          await installVersionForInstance(runtime, path, resolvedVerId).catch(() => undefined)
           return path
         }
         if (method === 'editInstance') {
@@ -1617,9 +1681,30 @@ export function installAndroidBridge(): void {
       }
 
       case 'InstanceOptionsService': {
-        if (method === 'watch') return gameOptionsState
-        if (method === 'editGameOptions') {
+        if (method === 'watch') {
+          const instancePath = String(args[0] || '')
+          if (instancePath) {
+            const nativeRes = await tryNativeCall(serviceKey, 'getGameOptions', [instancePath], 10000)
+            if (nativeRes.handled && nativeRes.value && typeof nativeRes.value === 'object') {
+              await gameOptionsState.commit('gameOptionsSet', nativeRes.value)
+            }
+          }
+          return gameOptionsState
+        }
+        if (method === 'getGameOptions') {
+          const instancePath = String(args[0] || '')
+          const nativeRes = await tryNativeCall(serviceKey, 'getGameOptions', [instancePath], 10000)
+          if (nativeRes.handled && nativeRes.value) return nativeRes.value
+          return loadJson(`${STORAGE_KEYS.gameOptionsPrefix}${instancePath}`) || { ...ANDROID_LOWEST_GRAPHICS_SETTINGS }
+        }
+        if (method === 'editGameSetting' || method === 'editGameOptions') {
           const opts = args[0] || {}
+          if (opts.instancePath || opts.path) {
+            const targetPath = String(opts.instancePath || opts.path)
+            await tryNativeCall(serviceKey, 'editGameSetting', [{ ...opts, instancePath: targetPath }], 10000)
+            const prev = loadJson<Record<string, any>>(`${STORAGE_KEYS.gameOptionsPrefix}${targetPath}`) || {}
+            saveJson(`${STORAGE_KEYS.gameOptionsPrefix}${targetPath}`, { ...prev, ...opts })
+          }
           await gameOptionsState.commit('gameOptionsSet', opts)
           return
         }
@@ -1948,7 +2033,7 @@ export function installAndroidBridge(): void {
       case 'VersionService': {
         if (method === 'getLocalVersions') {
           const nativeRes = await tryNativeCall(serviceKey, method, args, 10000)
-          if (nativeRes.handled && Array.isArray(nativeRes.value?.local) && nativeRes.value.local.length > 0) {
+          if (nativeRes.handled && Array.isArray(nativeRes.value?.local)) {
             await localVersionsState.commit('localVersions', nativeRes.value.local)
           }
           return localVersionsState
@@ -1970,7 +2055,7 @@ export function installAndroidBridge(): void {
         }
         if (method === 'refreshVersions' || method === 'refreshVersion') {
           const nativeRes = await tryNativeCall(serviceKey, 'getLocalVersions', [], 10000)
-          if (nativeRes.handled && Array.isArray(nativeRes.value?.local) && nativeRes.value.local.length > 0) {
+          if (nativeRes.handled && Array.isArray(nativeRes.value?.local)) {
             await localVersionsState.commit('localVersions', nativeRes.value.local)
           }
           return
@@ -1991,7 +2076,10 @@ export function installAndroidBridge(): void {
       }
 
       case 'VersionMetadataService': {
-        if (method === 'getLatestMinecraftRelease') return '1.21.4'
+        if (method === 'getLatestMinecraftRelease') {
+          const manifest = await fetchMinecraftVersions()
+          return manifest?.latest?.release || '1.21.4'
+        }
         if (method === 'getMinecraftVersions') return fetchMinecraftVersions()
         if (method === 'getFabricVersions') return fetchFabricVersions()
         if (method === 'getQuiltVersions') return fetchQuiltVersions()
@@ -2030,14 +2118,7 @@ export function installAndroidBridge(): void {
           const versionId = getTargetVersionId(runtime, launchOpts.version || targetInst?.version || '')
           launchOpts.version = versionId
           launchOpts.minecraftVersion = runtime.minecraft || '1.21.4'
-
-          if (!syncedNativeVersions.has(versionId)) {
-            getServiceEmitter('LaunchService').emit('launch-progress', {
-              message: `Syncing version metadata for ${versionId}...`,
-              progress: 10,
-            })
-            await installVersionForInstance(runtime, targetInst?.path || launchOpts.gameDirectory || '', versionId)
-          }
+          launchOpts.runtime = runtime
 
           const selectedUserId = localStorage.getItem('selectedUserId') || ''
           const profile = userStateRaw.users[selectedUserId] || Object.values(userStateRaw.users)[0]
@@ -2053,7 +2134,7 @@ export function installAndroidBridge(): void {
             launchOpts.isMicrosoft = profile.authority === AUTHORITY_MICROSOFT
           }
 
-          const nativeRes = await tryNativeCall(serviceKey, 'launch', [launchOpts], 60000)
+          const nativeRes = await tryNativeCall(serviceKey, 'launch', [launchOpts], 180000)
           if (!nativeRes.handled) {
             throw new Error('Amethyst native runtime is only available inside the Android APK build.')
           }
@@ -2217,13 +2298,13 @@ export function installAndroidBridge(): void {
       },
       async show() {},
       async close() {
-        nativeBridge?.minimizeApp?.()
+        getNativeBridge()?.minimizeApp?.()
       },
       async hide() {
-        nativeBridge?.minimizeApp?.()
+        getNativeBridge()?.minimizeApp?.()
       },
       async minimize() {
-        nativeBridge?.minimizeApp?.()
+        getNativeBridge()?.minimizeApp?.()
       },
       maximize() {},
       flashFrame() {},

@@ -16,7 +16,8 @@ import {
   InstanceShaderPacksServiceKey,
   VersionMetadataServiceKey,
 } from '@xmcl/runtime-api'
-import { applyInstanceOptimizationProfile, type PerformanceProfile } from './instanceOptimization'
+import { applyAndroidLowestGraphicsProfile, applyInstanceOptimizationProfile, type PerformanceProfile } from './instanceOptimization'
+import { IS_ANDROID } from './platformTarget'
 import type { GameProfile } from '@xmcl/user'
 import { useLocalStorage } from '@vueuse/core'
 import { InjectionKey, Ref, reactive } from 'vue'
@@ -390,13 +391,20 @@ export function useInstanceCreation(gameProfile: Ref<GameProfile>, instances: Re
                 notify({ level: 'error', title: t('instances.linkFailed', { folder }) })
               }
             }
-            // Manual-create only: apply Performance, Quality, or Balanced profile
+            // Manual-create only: apply lowest graphics defaults on Android or selected profile on desktop
             if (isManual.value && data.edition !== 'bedrock') {
-              await applyInstanceOptimizationProfile({
-                instancePath: newPath,
-                profile: performanceProfile.value,
-                editGameSetting,
-              }).catch(() => {})
+              if (IS_ANDROID) {
+                await applyAndroidLowestGraphicsProfile({
+                  instancePath: newPath,
+                  editGameSetting,
+                }).catch(() => {})
+              } else {
+                await applyInstanceOptimizationProfile({
+                  instancePath: newPath,
+                  profile: performanceProfile.value,
+                  editGameSetting,
+                }).catch(() => {})
+              }
             }
             reset()
             return newPath

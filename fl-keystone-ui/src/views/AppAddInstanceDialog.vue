@@ -427,7 +427,7 @@ function quit() {
 }
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
-    hide()
+    quit()
   }
 })
 
@@ -531,12 +531,19 @@ const onCreate = async () => {
       return
     }
   }
-  const newPath = await create((newPath) => {
-    path.value = newPath
-    if (router.currentRoute.value.path !== '/') router.push('/')
-    hide()
+  const newPath = await create((createdPath) => {
+    path.value = createdPath
+    if (!IS_ANDROID) {
+      if (router.currentRoute.value.path !== '/') router.push('/')
+      hide()
+    }
   }).catch(() => undefined)
   if (!newPath) return
+  if (IS_ANDROID) {
+    if (router.currentRoute.value.path !== '/') router.push('/')
+    hide()
+    return
+  }
   if (isBedrock) {
     try {
       const instStatus = await getInstallation()

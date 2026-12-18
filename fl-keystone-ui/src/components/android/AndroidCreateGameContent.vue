@@ -68,7 +68,8 @@
             v-for="verId in popularVersions"
             :key="verId"
             type="button"
-            class="h-7 px-2.5 rounded-full text-[11px] font-mono font-semibold whitespace-nowrap border transition-colors"
+            :disabled="loading"
+            class="h-7 px-2.5 rounded-full text-[11px] font-mono font-semibold whitespace-nowrap border transition-colors disabled:opacity-50"
             :class="data.runtime.minecraft === verId
               ? 'bg-[#29B6F6] border-[#29B6F6] text-[#002436]'
               : 'bg-[#252B2F] border-[#3E4850] text-[#81CFFF]'"
@@ -98,6 +99,7 @@
               v-for="ver in visibleMinecraftVersions"
               :key="ver.id"
               type="button"
+              :disabled="loading"
               :data-testid="`android-mc-ver-${ver.id}`"
               class="w-full px-3 py-2 flex items-center justify-between gap-2 text-left transition-colors"
               :class="data.runtime.minecraft === ver.id
@@ -139,8 +141,9 @@
             v-for="loader in loaderChoices"
             :key="loader.id"
             type="button"
+            :disabled="loading"
             :data-testid="`android-loader-chip-${loader.id}`"
-            class="h-10 px-2.5 rounded-lg text-[12px] font-bold border inline-flex items-center justify-center gap-1.5 transition-colors"
+            class="h-10 px-2.5 rounded-lg text-[12px] font-bold border inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
             :class="selectedLoader === loader.id
               ? 'bg-[#29B6F6] border-[#29B6F6] text-[#002436]'
               : 'bg-[#252B2F] border-[#3E4850] text-[#BDC8D1]'"
@@ -160,6 +163,7 @@
           <select
             v-if="activeLoaderOptions.length > 0"
             v-model="activeLoaderVersion"
+            :disabled="loading"
             data-testid="android-loader-version-select"
             class="w-full h-10 rounded-lg bg-[#252B2F] border border-[#3E4850] px-3 text-[13px] font-mono text-[#DEE3E8] focus:outline-none focus:border-[#29B6F6]"
           >
@@ -190,7 +194,8 @@
             v-for="preset in memoryPresets"
             :key="preset.label"
             type="button"
-            class="h-9 rounded-lg text-[11px] font-mono font-bold border transition-colors"
+            :disabled="loading"
+            class="h-9 rounded-lg text-[11px] font-mono font-bold border transition-colors disabled:opacity-50"
             :class="selectedMemoryMb === preset.value
               ? 'bg-[#244D65] border-[#29B6F6] text-[#C6E7FF]'
               : 'bg-[#252B2F] border-[#3E4850] text-[#BDC8D1]'"
@@ -225,6 +230,26 @@
       </div>
 
       <div
+        v-if="loading"
+        data-testid="android-create-install-progress"
+        class="px-3.5 py-3 rounded-xl bg-[#090F13] border border-[#29B6F6]/45 flex flex-col gap-2"
+      >
+        <div class="flex items-center justify-between gap-2 text-[12px]">
+          <span class="font-semibold text-[#C6E7FF] truncate">{{ installStatusText }}</span>
+          <span class="font-mono font-bold text-[#29B6F6] tabular-nums flex-shrink-0">{{ installProgress }}%</span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-[#252B2F] overflow-hidden">
+          <div
+            class="h-full bg-[#29B6F6] transition-all duration-300"
+            :style="{ width: `${Math.max(5, Math.min(100, installProgress))}%` }"
+          />
+        </div>
+        <div class="text-[11px] text-[#87929B]">
+          Installing version files, libraries, and lowest graphics defaults...
+        </div>
+      </div>
+
+      <div
         v-if="errorText"
         class="px-3 py-2 rounded-lg bg-[#EF4444]/15 border border-[#EF4444]/40 text-[12px] text-[#FCA5A5]"
       >
@@ -252,14 +277,15 @@
         <span class="material-symbols-outlined text-[19px]">
           {{ loading ? 'hourglass_top' : 'download' }}
         </span>
-        <span>{{ loading ? 'Creating...' : 'Create & Download' }}</span>
+        <span>{{ loading ? 'Installing...' : 'Create & Download' }}</span>
       </button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { useService } from '@/composables'
 import { kInstanceCreation } from '@/composables/instanceCreation'
 import {
   useFabricVersions,
@@ -269,10 +295,11 @@ import {
   useQuiltVersions,
 } from '@/composables/version'
 import { injection } from '@/util/inject'
+import { VersionInstallServiceKey } from '@xmcl/runtime-api'
 
 type LoaderKind = 'vanilla' | 'fabric' | 'neoforge' | 'forge' | 'quilt'
 
-defineProps<{
+const props = defineProps<{
   loading: boolean
   errorText?: string
 }>()
@@ -285,12 +312,34 @@ defineEmits<{
 }>()
 
 const { data, placeHolderName } = injection(kInstanceCreation)
+const versionInstallService = useService(VersionInstallServiceKey) as unknown as {
+  on?: (event: string, listener: (payload: any) => void) => unknown
+  removeListener?: (event: string, listener: (payload: any) => void) => unknown
+}
 
 const versionFilterMode = ref<'release' | 'all'>('release')
 const versionSearch = ref('')
 const selectedMemoryMb = ref(0)
+const installStatusText = ref('Preparing version installation...')
+const installProgress = ref(5)
 
-const popularVersions = ['1.21.4', '1.21.1', '1.20.4', '1.20.1', '1.19.4', '1.16.5', '1.12.2']
+const onInstallProgress = (payload: any) => {
+  if (payload?.message) installStatusText.value = String(payload.message)
+  if (typeof payload?.progress === 'number') installProgress.value = payload.progress
+}
+versionInstallService.on?.('install-progress', onInstallProgress)
+onBeforeUnmount(() => {
+  versionInstallService.removeListener?.('install-progress', onInstallProgress)
+})
+
+watch(() => props.loading, (active) => {
+  if (active) {
+    installStatusText.value = `Installing ${data.runtime.minecraft || 'Minecraft'}...`
+    installProgress.value = 5
+  }
+})
+
+const basePopularVersions = ['1.21.4', '1.21.1', '1.20.4', '1.20.1', '1.19.4', '1.16.5', '1.12.2']
 
 const loaderChoices: Array<{ id: LoaderKind; label: string }> = [
   { id: 'vanilla', label: 'Vanilla' },
@@ -308,7 +357,15 @@ const memoryPresets = [
 ]
 
 const mcRef = computed(() => data.runtime.minecraft || '1.21.4')
-const { versions: allMcVersions, isValidating: mcLoading } = useMinecraftVersions()
+const { versions: allMcVersions, release: latestRelease, isValidating: mcLoading } = useMinecraftVersions()
+
+const popularVersions = computed(() => {
+  const latestId = latestRelease.value?.id
+  if (latestId && !basePopularVersions.includes(latestId)) {
+    return [latestId, ...basePopularVersions]
+  }
+  return basePopularVersions
+})
 const { versions: fabricVersions, isValidating: fabricLoading } = useFabricVersions(mcRef)
 const { versions: quiltVersions, isValidating: quiltLoading } = useQuiltVersions(mcRef)
 const { versions: neoforgeVersions, isValidating: neoforgeLoading } = useNeoForgedVersions(mcRef)
@@ -339,16 +396,16 @@ const selectedLoader = ref<LoaderKind>(
 
 const visibleMinecraftVersions = computed(() => {
   const q = versionSearch.value.trim().toLowerCase()
-  const base = allMcVersions.value.length > 0
+  const base: Array<{ id: string; type: string; time?: string; releaseTime?: string; url?: string }> = allMcVersions.value.length > 0
     ? allMcVersions.value
-    : popularVersions.map((id) => ({ id, type: 'release', time: '', releaseTime: '', url: '' }))
+    : popularVersions.value.map((id) => ({ id, type: 'release', time: '', releaseTime: '', url: '' }))
   return base
     .filter((v) => {
       if (versionFilterMode.value === 'release' && v.type !== 'release') return false
       if (!q) return true
       return v.id.toLowerCase().includes(q)
     })
-    .slice(0, 60)
+    .slice(0, 250)
 })
 
 const selectedLoaderLabel = computed(() =>

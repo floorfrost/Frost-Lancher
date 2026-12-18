@@ -1,6 +1,7 @@
 package com.floorfrost.launcher;
 
 import android.content.Context;
+import android.util.Log;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -17,6 +18,9 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Enumeration;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -67,9 +71,16 @@ public final class FrostInstanceStore {
         void onProgress(int completed, int total, String currentFile);
     }
     private void ensureDefaultInstance() {
-        if (instancesFile.exists()) return;
+        if (instancesFile.exists()) {
+            File defaultDir = new File(gameRoot, "instances/Frost-Android");
+            if (defaultDir.exists()) {
+                writeLowestGraphicsOptions(defaultDir, false);
+            }
+            return;
+        }
         File defaultDir = new File(gameRoot, "instances/Frost-Android");
         ensureInstanceDirs(defaultDir);
+        writeLowestGraphicsOptions(defaultDir, false);
 
         JSONArray arr = new JSONArray();
         try {
@@ -141,8 +152,14 @@ public final class FrostInstanceStore {
         String rawName = option.optString("name", "Frost-" + System.currentTimeMillis()).trim();
         if (rawName.isEmpty()) rawName = "Frost-" + System.currentTimeMillis();
         String safeSlug = rawName.replaceAll("[^a-zA-Z0-9._-]", "_");
+        if (safeSlug.isEmpty()) safeSlug = "Frost-" + System.currentTimeMillis();
         File dir = new File(gameRoot, "instances/" + safeSlug);
+        int suffix = 2;
+        while (findInstanceByPath(dir.getAbsolutePath()) != null) {
+            dir = new File(gameRoot, "instances/" + safeSlug + "-" + suffix++);
+        }
         ensureInstanceDirs(dir);
+        writeLowestGraphicsOptions(dir, true);
 
         long now = System.currentTimeMillis();
         JSONObject runtime = option.optJSONObject("runtime");
@@ -202,6 +219,150 @@ public final class FrostInstanceStore {
             }
         }
         writeString(instancesFile, next.toString(2));
+        if (targetPath != null && !targetPath.isEmpty()) {
+            try {
+                File instancesRoot = new File(gameRoot, "instances").getCanonicalFile();
+                File targetDir = new File(targetPath).getCanonicalFile();
+                if (targetDir.exists() && targetDir.getPath().startsWith(instancesRoot.getPath() + File.separator)) {
+                    deleteRecursive(targetDir);
+                }
+            } catch (IOException ignored) {
+            }
+        }
+    }
+
+    private static void deleteRecursive(File f) {
+        if (f == null || !f.exists()) return;
+        File[] children = f.listFiles();
+        if (children != null) {
+            for (File child : children) {
+                deleteRecursive(child);
+            }
+        }
+        //noinspection ResultOfMethodCallIgnored
+        f.delete();
+    }
+
+    /**
+     * Populates Minecraft's options.txt with the absolute lowest graphics profile
+     * (minimum chunks, animations off, fast graphics, zero mipmap/shadows/clouds).
+     */
+    public static void writeLowestGraphicsOptions(File gameDir, boolean forceApplyLowest) {
+        if (gameDir == null) return;
+        if (!gameDir.exists()) {
+            //noinspection ResultOfMethodCallIgnored
+            gameDir.mkdirs();
+        }
+        File optionsFile = new File(gameDir, "options.txt");
+        if (optionsFile.isFile() && !forceApplyLowest) {
+            return;
+        }
+        Map<String, String> merged = readOptionsMap(optionsFile);
+        merged.put("renderDistance", "2");
+        merged.put("simulationDistance", "5");
+        merged.put("graphicsMode", "0");
+        merged.put("fancyGraphics", "false");
+        merged.put("ao", "0");
+        merged.put("particles", "2");
+        merged.put("renderClouds", "false");
+        merged.put("entityShadows", "false");
+        merged.put("mipmapLevels", "0");
+        merged.put("biomeBlendRadius", "0");
+        merged.put("entityDistanceScaling", "0.5");
+        merged.put("bobView", "false");
+        merged.put("fovEffectScale", "0.0");
+        merged.put("screenEffectScale", "0.0");
+        merged.put("damageTiltStrength", "0.0");
+        merged.put("glintSpeed", "0.0");
+        merged.put("glintStrength", "0.0");
+        merged.put("menuBackgroundBlurriness", "0");
+        merged.put("enableVsync", "false");
+        merged.put("maxFps", "60");
+        merged.put("attackIndicator", "0");
+        merged.put("snooperEnabled", "false");
+        merged.put("pauseOnLostFocus", "false");
+        writeOptionsMap(optionsFile, merged);
+    }
+
+    public synchronized JSONObject getGameOptions(String instancePath) throws JSONException {
+        JSONObject out = new JSONObject();
+        if (instancePath == null || instancePath.isEmpty()) return out;
+        File optionsFile = new File(instancePath, "options.txt");
+        Map<String, String> map = readOptionsMap(optionsFile);
+        for (Map.Entry<String, String> entry : map.entrySet()) {
+            String v = entry.getValue();
+            if ("true".equals(v)) out.put(entry.getKey(), true);
+            else if ("false".equals(v)) out.put(entry.getKey(), false);
+            else if (v.matches("^-?\\d+$")) {
+                try {
+                    out.put(entry.getKey(), Long.parseLong(v));
+                } catch (NumberFormatException e) {
+                    out.put(entry.getKey(), v);
+                }
+            } else if (v.matches("^-?\\d+\\.\\d+$")) {
+                try {
+                    out.put(entry.getKey(), Double.parseDouble(v));
+                } catch (NumberFormatException e) {
+                    out.put(entry.getKey(), v);
+                }
+            } else if (v.startsWith("[") && v.endsWith("]")) {
+                try {
+                    out.put(entry.getKey(), new JSONArray(v));
+                } catch (JSONException e) {
+                    out.put(entry.getKey(), v);
+                }
+            } else {
+                out.put(entry.getKey(), v);
+            }
+        }
+        return out;
+    }
+
+    public synchronized void editGameSetting(String instancePath, JSONObject patch) {
+        if (instancePath == null || instancePath.isEmpty() || patch == null) return;
+        File dir = new File(instancePath);
+        if (!dir.exists()) {
+            //noinspection ResultOfMethodCallIgnored
+            dir.mkdirs();
+        }
+        File optionsFile = new File(dir, "options.txt");
+        Map<String, String> map = readOptionsMap(optionsFile);
+        Iterator<String> keys = patch.keys();
+        while (keys.hasNext()) {
+            String key = keys.next();
+            if ("instancePath".equals(key) || patch.isNull(key)) continue;
+            Object val = patch.opt(key);
+            if (val != null) {
+                map.put(key, String.valueOf(val));
+            }
+        }
+        writeOptionsMap(optionsFile, map);
+    }
+
+    private static Map<String, String> readOptionsMap(File optionsFile) {
+        Map<String, String> map = new LinkedHashMap<>();
+        String content = readString(optionsFile);
+        if (content == null || content.isEmpty()) return map;
+        String[] lines = content.split("\\r?\\n");
+        for (String line : lines) {
+            int idx = line.indexOf(':');
+            if (idx > 0) {
+                String k = line.substring(0, idx).trim();
+                String v = line.substring(idx + 1).trim();
+                if (!k.isEmpty()) {
+                    map.put(k, v);
+                }
+            }
+        }
+        return map;
+    }
+
+    private static void writeOptionsMap(File optionsFile, Map<String, String> map) {
+        StringBuilder sb = new StringBuilder();
+        for (Map.Entry<String, String> entry : map.entrySet()) {
+            sb.append(entry.getKey()).append(':').append(entry.getValue()).append('\n');
+        }
+        writeString(optionsFile, sb.toString());
     }
 
     public JSONObject scanResourceState(String instancePath, String subdir) throws JSONException {
@@ -293,17 +454,33 @@ public final class FrostInstanceStore {
                 if (!dir.isDirectory()) continue;
                 String id = dir.getName();
                 File jsonFile = new File(dir, id + ".json");
-                if (!jsonFile.isFile()) continue;
+                if (!jsonFile.isFile() || jsonFile.length() == 0) continue;
                 String raw = readString(jsonFile);
                 if (raw == null || raw.isEmpty()) continue;
                 try {
                     JSONObject parsed = new JSONObject(raw);
                     String inheritsFrom = parsed.optString("inheritsFrom", "");
                     String mc = !inheritsFrom.isEmpty() ? inheritsFrom : id;
+                    String jarId = parsed.optString("jar", mc);
+                    if (jarId.isEmpty()) jarId = mc;
+                    File baseJson = new File(versionsRoot, mc + File.separator + mc + ".json");
+                    File baseJar = new File(versionsRoot, jarId + File.separator + jarId + ".jar");
+                    if (!inheritsFrom.isEmpty() && (!baseJson.isFile() || baseJson.length() == 0)) {
+                        continue;
+                    }
+                    if (!baseJar.isFile() || baseJar.length() == 0) {
+                        continue;
+                    }
+
                     String fabric = id.contains("-fabric-") ? id.substring(id.indexOf("-fabric-") + 8) : "";
                     String quilt = id.contains("-quilt-") ? id.substring(id.indexOf("-quilt-") + 7) : "";
                     String forge = id.contains("-forge-") ? id.substring(id.indexOf("-forge-") + 7) : "";
-                    String neoForged = id.contains("-neoforge-") ? id.substring(id.indexOf("-neoforge-") + 10) : "";
+                    String neoForged = "";
+                    if (id.contains("-neoforge-")) {
+                        neoForged = id.substring(id.indexOf("-neoforge-") + 10);
+                    } else if (id.startsWith("neoforge-")) {
+                        neoForged = id.substring("neoforge-".length());
+                    }
 
                     JSONArray chain = new JSONArray().put(dir.getAbsolutePath());
                     JSONArray inheritances = new JSONArray().put(id);
@@ -323,6 +500,7 @@ public final class FrostInstanceStore {
                             .put("quilt", quilt)
                             .put("optifine", "")
                             .put("labyMod", "")
+                            .put("installed", true)
                             .put("folder", dir.getAbsolutePath())
                             .put("pathChain", chain)
                             .put("inheritances", inheritances)
@@ -335,6 +513,7 @@ public final class FrostInstanceStore {
                             .put("type", parsed.optString("type", "release"))
                             .put("assets", assets));
                 } catch (JSONException ignored) {
+                    Log.w("FrostInstanceStore", "Skipping invalid version json for " + id);
                 }
             }
         }

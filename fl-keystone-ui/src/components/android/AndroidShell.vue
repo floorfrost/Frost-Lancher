@@ -225,11 +225,15 @@
           </button>
         </div>
       </nav>
+
+      <!-- Play-time Microsoft / Cracked Login Prompt -->
+      <AndroidPlayLoginDialog />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import AndroidPlayLoginDialog from '@/components/android/AndroidPlayLoginDialog.vue'
 import { computed, defineAsyncComponent } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { kInstance } from '@/composables/instance'
