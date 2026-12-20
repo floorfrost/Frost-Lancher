@@ -22,6 +22,7 @@ import { DownloadModMetadataDbTask } from './services/ModMetadataService'
 import { DuplicateInstanceTask } from './services/InstanceService'
 import { InstallModrinthFileTask, InstallCurseforgeFileTask } from './services/MarketService'
 import { InstallBedrockTask, InstallBedrockVersionTask } from './services/BedrockService'
+import { InstallHorizonModTask, InstallHorizonTask, PrepareHorizonTask } from './services/HorizonService'
 import { InstallBlueprintTask } from './services/BlueprintMarketService'
 
 export enum TaskState {
@@ -121,6 +122,9 @@ export type Tasks =
   | InstallCurseforgeFileTask
   | InstallBedrockTask
   | InstallBedrockVersionTask
+  | InstallHorizonTask
+  | PrepareHorizonTask
+  | InstallHorizonModTask
   | InstallBlueprintTask
 
 export function isTask<T extends Tasks>(key: T['type'], task: Tasks): task is T {

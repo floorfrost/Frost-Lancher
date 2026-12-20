@@ -70,6 +70,12 @@
               <BaseSettingGeneral />
               <BaseSettingBedrockVersions />
             </template>
+            <template v-else-if="isHorizon">
+              <BaseSettingGeneral />
+              <BaseSettingVersions />
+              <BaseSettingSync />
+              <BaseSettingLaunch />
+            </template>
             <template v-else>
               <BaseSettingGeneral />
               <BaseSettingVersions />
@@ -92,7 +98,7 @@
           <template v-else-if="targetQuery === 'appearance'">
             <BaseSettingAppearance />
           </template>
-          <template v-else-if="targetQuery === 'server' && !isBedrock">
+          <template v-else-if="targetQuery === 'server' && !isBedrock && !isHorizon">
             <BaseSettingServerManage />
           </template>
           </div>
@@ -167,11 +173,13 @@ import BaseSettingModpackFiles from './BaseSettingModpackFiles.vue'
 import BaseSettingAppearance from './BaseSettingAppearance.vue'
 import BaseSettingModUpgradeDialog from './BaseSettingModUpgradeDialog.vue'
 import BaseSettingModrinthProject from './BaseSettingModrinthProject.vue'
+import { isHorizonInstance } from '@xmcl/instance'
 import { BaseSettingModUpgradeDialogKey } from '@/composables/instanceUpdate'
 import { useLatestBoundModrinthProject } from '@/composables/modrinthProjectBinding'
 
 const { isServer, name, instance, runtime } = injection(kInstance)
 const isBedrock = computed(() => instance.value.edition === 'bedrock')
+const isHorizon = computed(() => isHorizonInstance(instance.value))
 const { edit: _edit } = injection(kInstances)
 const edit = useInstanceEdit(instance, _edit)
 const { t } = useI18n()
@@ -237,7 +245,7 @@ const sections = computed(() => [
     ...(boundModrinthProjectId.value || targetQuery.value === 'modrinth-project' ? [
       { value: 'modrinth-project', title: 'Modrinth', icon: 'xmcl:modrinth' },
     ] : []),
-    { value: 'server', title: t('server.launch'), icon: 'dns' },
+    ...(!isHorizon.value ? [{ value: 'server', title: t('server.launch'), icon: 'dns' }] : []),
   ] : []),
   { value: 'appearance', title: t('setting.appearance'), icon: 'invert_colors' },
 ])
@@ -254,10 +262,10 @@ function navigate(target: string) {
   }
 }
 
-watch([isBedrock, targetQuery], ([bedrock, target]) => {
+watch([isBedrock, isHorizon, targetQuery], ([bedrock, horizon, target]) => {
   if (target === 'remote-server') {
     targetQuery.value = 'server'
-  } else if (bedrock && (target === 'modpack' || target === 'server')) {
+  } else if ((bedrock && (target === 'modpack' || target === 'server')) || (horizon && target === 'server')) {
     targetQuery.value = 'general'
   }
 }, { immediate: true })
@@ -333,7 +341,7 @@ onBeforeUnmount(() => {
 usePresence(computed(() => t('presence.instanceSetting', { instance: name.value })))
 
 useTutorial(computed(() => {
-  if (targetQuery.value === 'server' && !isBedrock.value) {
+  if (targetQuery.value === 'server' && !isBedrock.value && !isHorizon.value) {
     return [
       {
         element: '[data-testid="server-tab-launch"]',

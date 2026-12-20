@@ -55,7 +55,7 @@
         </v-btn>
       </div>
       <div
-        v-else-if="targetQuery === 'server' && !isBedrock"
+        v-else-if="targetQuery === 'server' && !isBedrock && !isHorizon"
         class="flex items-center justify-end gap-2 overflow-hidden"
       >
         <v-btn
@@ -121,11 +121,12 @@ import { useModrinthProjectEditorAction } from '@/composables/modrinthProjectEdi
 import { useLatestBoundModrinthProject } from '@/composables/modrinthProjectBinding'
 import { basename } from '@/util/basename'
 
-import { isBedrockInstance } from '@xmcl/instance'
+import { isBedrockInstance, isHorizonInstance } from '@xmcl/instance'
 
 const { instance, runtime: version } = injection(kInstance)
 const { versionHeader } = injection(kInstanceVersion)
 const isBedrock = computed(() => isBedrockInstance(instance.value))
+const isHorizon = computed(() => isHorizonInstance(instance.value))
 
 const active = ref(false)
 const { t } = useI18n()
@@ -257,6 +258,7 @@ const contextItems = computed<AvatarItemProps[]>(() => {
   }
   const runtime = instance.value.runtime
   const loader = [
+    ['Horizon', runtime.horizon],
     ['NeoForge', runtime.neoForged],
     ['Forge', runtime.forge],
     ['Fabric', runtime.fabricLoader],
@@ -283,7 +285,7 @@ const tabGroup = computed<BaseSettingTab[]>(() => isBedrock.value
       '',
       'modpack',
       ...(modpackMetadata.modrinth.projectId ? ['modrinth-project' as const] : []),
-      'server',
+      ...(!isHorizon.value ? ['server' as const] : []),
       'appearance',
     ])
 useGamepadInnerNav({

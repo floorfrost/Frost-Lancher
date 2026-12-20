@@ -5,7 +5,7 @@
         <AvatarItemList :items="extensionItems" />
       </div>
       <div class="flex-grow" />
-      <div class="invisible-scroll flex flex-grow justify-end gap-4 overflow-x-auto">
+      <div v-if="!isHorizon" class="invisible-scroll flex flex-grow justify-end gap-4 overflow-x-auto">
         <MarketTextField
           :clearable="!!curseforgeCategory || modrinthCategories.length > 0 || !!keywordBuffer"
           :value="keywordBuffer"
@@ -21,7 +21,7 @@
         />
       </div>
     </div>
-    <MarketExtensions />
+    <MarketExtensions v-if="!isHorizon" />
   </div>
 </template>
 
@@ -34,10 +34,14 @@ import { kInstanceModsContext } from '@/composables/instanceMods'
 import { getExtensionItemsFromRuntime } from '@/util/extensionItems'
 import { injection } from '@/util/inject'
 import { useDebounceFn } from '@vueuse/core'
+import { isHorizonInstance } from '@xmcl/instance'
+import { useHorizonModsSummary } from '@/composables/horizonMods'
 import { kSearchModel } from '@/composables/search'
 import { useQuery } from '@/composables/query'
 
-const { runtime: version } = injection(kInstance)
+const { path, instance, runtime: version } = injection(kInstance)
+const isHorizon = computed(() => isHorizonInstance(instance.value))
+const { horizonEnabledMods } = useHorizonModsSummary(isHorizon, path)
 const { curseforgeCategory, modrinthCategories, gameVersion, source } = injection(kSearchModel)
 const { mods: modFiles } = injection(kInstanceModsContext)
 const { t } = useI18n()
@@ -103,7 +107,9 @@ const extensionItems = computed(() => [
   {
     icon: 'folder_zip',
     title: t('mod.name', { count: 2 }),
-    text: t('mod.enabled', { count: modFiles.value.filter(v => v.enabled).length }),
+    text: isHorizon.value
+      ? t('horizon.modsInstalledCount', { count: horizonEnabledMods.value.length })
+      : t('mod.enabled', { count: modFiles.value.filter(v => v.enabled).length }),
   },
   ...getExtensionItemsFromRuntime(version.value),
 ])

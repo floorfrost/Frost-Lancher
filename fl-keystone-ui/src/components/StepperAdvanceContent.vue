@@ -122,7 +122,8 @@
     </div>
     </template>
 
-    <!-- Advanced Settings -->
+    <!-- Advanced Settings (Java JVM / Memory — hidden for Horizon Rust engine) -->
+    <template v-if="data.edition !== 'horizon'">
     <v-list-subheader data-testid="add-instance-advanced" class="my-4">
       {{ t('setting.advancedSettings') }}
     </v-list-subheader>
@@ -158,6 +159,7 @@
         required
       />
     </div>
+    </template>
 
     <v-list-subheader v-if="isManual" class="mt-4">
       <div class="flex items-center gap-2">

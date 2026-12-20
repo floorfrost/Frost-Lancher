@@ -1,9 +1,10 @@
 import { useService } from '@/composables'
 import { ModFile } from '@/util/mod'
-import { Instance, isBedrockInstance } from '@xmcl/instance'
+import { Instance, isBedrockInstance, isHorizonInstance } from '@xmcl/instance'
 import {
   AuthlibInjectorServiceKey,
   BedrockServiceKey,
+  HorizonServiceKey,
   JavaRecord,
   LaunchOptions,
   LaunchServiceKey,
@@ -50,6 +51,7 @@ export function useInstanceLaunch(
   const { launch, kill, on, removeListener, getGameProcess, getGameProcesses } =
     useService(LaunchServiceKey)
   const { launch: launchBedrock } = useService(BedrockServiceKey)
+  const { launch: launchHorizon, kill: killHorizon } = useService(HorizonServiceKey)
   const {
     globalAssignMemory,
     globalMaxMemory,
@@ -261,6 +263,33 @@ export function useInstanceLaunch(
       }
       return { operationId }
     }
+    if (isHorizonInstance(instance.value)) {
+      try {
+        error.value = undefined
+        assignStatus(token, 'spawning-process', undefined, state)
+        const res = instance.value.resolution ?? globalResolution.value
+        const srv = overrides?.server ?? instance.value.server
+        const quickPlayMultiplayer = srv ? `${srv.host}${srv.port ? `:${srv.port}` : ''}` : undefined
+        await action.run(() =>
+          launchHorizon({
+            instancePath,
+            tag: instance.value.runtime.horizon || 'nightly',
+            width: res?.width,
+            height: res?.height,
+            fullscreen: res?.fullscreen,
+            quickPlayMultiplayer,
+          }),
+        )
+      } catch (e) {
+        if (state.aborted) return
+        if (!(e instanceof LaunchStageCancelled) && !state.aborted && !isRuntimeServiceError(e)) console.error(e)
+        if (allLaunchingStatus.value[token] === state) error.value = e as any
+        throw e
+      } finally {
+        assignStatus(token, '', undefined, state)
+      }
+      return { operationId }
+    }
     try {
       error.value = undefined
       const options = await generateLaunchOptions(
@@ -437,6 +466,10 @@ export function useInstanceLaunch(
   }
 
   async function killGame(side: 'client' | 'server' = 'client', force?: boolean) {
+    if (isHorizonInstance(instance.value)) {
+      await killHorizon(instance.value.path)
+      return
+    }
     if (data.value) {
       for (const p of data.value) {
         if (p.side === side) {

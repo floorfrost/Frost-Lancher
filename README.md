@@ -22,7 +22,7 @@
     <img src="https://img.shields.io/badge/YouTube-Floor%20Frost-red?style=for-the-badge&logo=youtube" alt="YouTube">
   </a>
   <a href="LICENSE">
-    <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="License">
+    <img src="https://img.shields.io/badge/License-LGPL--3.0--or--later-green?style=for-the-badge" alt="License: LGPL-3.0-or-later">
   </a>
 </p>
 
@@ -70,12 +70,12 @@ Visit our **[Official Site (floorfrost.xo.je)](https://floorfrost.xo.je)** for m
 
 ## 📜 Credits & Attribution
 
-This project is a redesigned remake based on the open-source **XMCL (X Minecraft Launcher)** originally created by **ci010**.
+This project is a redesigned remake based on the open-source **XMCL (X Minecraft Launcher)** originally created by **ci010**, and integrates support for **Horizon** (`horizon-rust/horizon`, licensed under LGPL-3.0-or-later).
 
-All original software architecture rights belong to the original author, released under the MIT License. UI design, branding, and custom enhancements are maintained by **Floor Frost Creations**.
+All original XMCL software architecture rights belong to the original author (**ci010**), preserved under the [MIT License](LICENSES/MIT.txt). Frost Launcher UI design, branding, custom enhancements, and Horizon integration are maintained by **Floor Frost Creations** under the **GNU LGPL-3.0-or-later**.
 
 ---
 
 ## 📄 License
 
-This project is licensed under the [MIT License](LICENSE).
+Frost Launcher (`fl-*` packages and combined distribution) is licensed under the [GNU Lesser General Public License v3.0 or later (LGPL-3.0-or-later)](LICENSE). Original XMCL core packages (`packages/*`) remain under the [MIT License](LICENSES/MIT.txt) (and `packages/discord-rpc` under ISC), with all original copyright and permission notices preserved.

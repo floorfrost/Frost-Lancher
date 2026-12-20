@@ -3,7 +3,7 @@
     "version": "0.53.1",
     "author": "ci010 <cijhn@hotmail.com>",
     "description": "Shared API for between launcher renderer & main process",
-    "license": "MIT",
+    "license": "LGPL-3.0-or-later",
     "main": "index.ts",
     "type": "module",
     "sideEffects": false,

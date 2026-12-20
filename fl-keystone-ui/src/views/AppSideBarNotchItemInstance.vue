@@ -5,6 +5,9 @@ import { kInstanceLaunchCoordinator } from '@/composables/instanceLaunchCoordina
 import { kInstances } from '@/composables/instances'
 import { kLaunchButton } from '@/composables/launchButton'
 import { useInjectSidebarSettings } from '@/composables/sidebarSettings'
+import { useHasMinecraftLicense } from '@/composables/minecraftLicense'
+import { vSharedTooltip } from '@/directives/sharedTooltip'
+import { isHorizonInstance } from '@xmcl/instance'
 import { getInstanceIcon } from '@/util/favicon'
 import { injection } from '@/util/inject'
 import { useInstanceServerStatus } from '../composables/serverStatus'
@@ -23,6 +26,9 @@ const { onClick: onLaunchClick } = injection(kLaunchButton)
 const { pinnedInstances } = useInjectSidebarSettings()
 
 const instance = computed(() => instances.value.find((i) => i.path === props.path))
+const { t } = useI18n()
+const { hasMinecraftLicense } = useHasMinecraftLicense()
+const horizonLocked = computed(() => !!instance.value && isHorizonInstance(instance.value) && !hasMinecraftLicense.value)
 const isPinned = computed(() => pinnedInstances.value.includes(props.path))
 const name = computed(() => {
   if (!instance.value) return ''
@@ -41,6 +47,7 @@ const runtimes = computed(() => {
   if (inst.runtime.fabricLoader) iconAndVersion.push({ icon: BuiltinImages.fabric, text: inst.runtime.fabricLoader })
   if (inst.runtime.quiltLoader) iconAndVersion.push({ icon: BuiltinImages.quilt, text: inst.runtime.quiltLoader })
   if (inst.runtime.optifine) iconAndVersion.push({ icon: BuiltinImages.optifine, text: inst.runtime.optifine })
+  if (inst.runtime.horizon) iconAndVersion.push({ icon: BuiltinImages.horizon, text: `Horizon (${inst.runtime.horizon})` })
   return iconAndVersion
 })
 
@@ -83,7 +90,7 @@ const launchInstance = () => {
   <div class="notch-instance-wrapper">
     <AppSideBarNotchItem
       :image="favicon"
-      :tooltip="() => ({ text: name, items: runtimes, direction: props.direction })"
+      :tooltip="() => ({ text: name, items: runtimes, list: horizonLocked ? [t('horizon.onlineAccountLockTooltip')] : undefined, direction: props.direction })"
       :active="isActive"
       :context-menu="getContextMenu"
       @click="navigate"
@@ -94,6 +101,17 @@ const launchInstance = () => {
     </div>
     <div v-else-if="isRunning(path)" class="instance-status instance-status--running">
       <v-icon :size="11" color="white">play_arrow</v-icon>
+    </div>
+    <!-- Horizon Microsoft account lock indicator -->
+    <div
+      v-if="horizonLocked"
+      v-shared-tooltip="() => ({ text: t('horizon.onlineAccountLockTooltip'), direction: props.direction })"
+      data-testid="notch-instance-horizon-lock"
+      class="lock-badge"
+      :aria-label="t('horizon.onlineAccountLockTooltip')"
+      @click.stop
+    >
+      <v-icon size="x-small" color="white" class="text-[8px]">lock</v-icon>
     </div>
     <!-- Pin indicator -->
     <div
@@ -155,5 +173,22 @@ const launchInstance = () => {
   justify-content: center;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
   pointer-events: none;
+}
+
+.lock-badge {
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  width: 15px;
+  height: 15px;
+  background-color: #f59e0b;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  z-index: 2;
+  pointer-events: auto;
+  cursor: help;
 }
 </style>

@@ -10,6 +10,7 @@ const rt = (overrides: Partial<RuntimeVersions>): RuntimeVersions => ({
   quiltLoader: '',
   optifine: '',
   labyMod: '',
+  horizon: '',
   ...overrides,
 })
 
@@ -44,6 +45,11 @@ describe('generateBaseName', () => {
 
   test('should only use first matching loader (forge > fabric > quilt > neoForged > labyMod)', () => {
     expect(generateBaseName(rt({ minecraft: '1.20.1', forge: '47.2.0', fabricLoader: '0.14.21' }))).toBe('1.20.1-forge47.2.0')
+  })
+
+  test('should return Horizon base name for horizon builds', () => {
+    expect(generateBaseName(rt({ minecraft: '26.4.1', horizon: 'nightly' }))).toBe('Horizon')
+    expect(generateBaseName(rt({ minecraft: '26.4.1', horizon: 'v0.1.0' }))).toBe('Horizon-v0.1.0')
   })
 })
 

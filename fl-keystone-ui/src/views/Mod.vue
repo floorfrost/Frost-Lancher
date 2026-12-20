@@ -1,5 +1,7 @@
 <template>
+  <HorizonModsPanel v-if="isHorizon" />
   <MarketBase
+    v-else
     :plans="plans"
     :items="groupedItems"
     :selection-mode="isLocalView && selectionMode"
@@ -442,6 +444,8 @@
 import Hint from '@/components/Hint.vue'
 import type { ProjectDependent } from '@/components/MarketProjectDetail.vue'
 import MarketBase from '@/components/MarketBase.vue'
+import HorizonModsPanel from '@/components/HorizonModsPanel.vue'
+import { isHorizonInstance } from '@xmcl/instance'
 import MarketFilterPanel from '@/components/MarketFilterPanel.vue'
 import MarketListHeader from '@/components/MarketListHeader.vue'
 import MarketEmptyPlaceholder from '@/components/MarketEmptyPlaceholder.vue'
@@ -528,7 +532,8 @@ const localizedTexts = computed(() =>
   }),
 )
 
-const { runtime, path } = injection(kInstance)
+const { runtime, path, instance } = injection(kInstance)
+const isHorizon = computed(() => isHorizonInstance(instance.value))
 
 const searchModel = injection(kSearchModel)
 const {

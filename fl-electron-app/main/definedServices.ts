@@ -2,6 +2,7 @@ import { BaseService } from '@xmcl/runtime/app'
 import { AgentService } from '@xmcl/runtime/agent'
 import { AuthlibInjectorService } from '@xmcl/runtime/authlibInjector'
 import { BedrockService } from '@xmcl/runtime/bedrock'
+import { HorizonService } from '@xmcl/runtime/horizon'
 import { CollectionService } from '@xmcl/runtime/collection'
 import { XmclAccountService } from '@xmcl/runtime/xmclAccount'
 import { ExternalCredentialService } from '@xmcl/runtime/credential/ExternalCredentialService'
@@ -53,6 +54,7 @@ export const definedServices = [
   CollectionService,
   XmclAccountService,
   BedrockService,
+  HorizonService,
   VersionInstallService,
   ProjectMappingService,
   InstanceIOService,

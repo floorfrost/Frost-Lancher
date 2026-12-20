@@ -31,6 +31,16 @@
             class="home-title overflow-hidden overflow-ellipsis whitespace-nowrap transition-all font-bold tracking-tight text-slate-900 dark:text-white drop-shadow-sm dark:drop-shadow-lg"
           >{{ name || `Minecraft ${version.minecraft}` }}</span>
         </Transition>
+        <v-icon
+          v-if="isHorizonLocked"
+          v-shared-tooltip="() => t('horizon.onlineAccountLockTooltip')"
+          data-testid="home-header-horizon-lock"
+          size="22"
+          color="warning"
+          class="ml-1.5 self-center cursor-help flex-shrink-0"
+        >
+          lock
+        </v-icon>
         <router-view name="route" />
         <div class="flex-grow" />
         <router-view name="actions" v-slot="{ Component }">
@@ -90,12 +100,17 @@ import { kDropHandler } from '@/composables/dropHandler'
 import { kInstance } from '@/composables/instance'
 import { AddInstanceDialogKey } from '@/composables/instanceTemplates'
 import { kCompact } from '@/composables/scrollTop'
+import { useHasMinecraftLicense } from '@/composables/minecraftLicense'
 import { kTheme } from '@/composables/theme'
+import { vSharedTooltip } from '@/directives/sharedTooltip'
 import { injection } from '@/util/inject'
+import { isHorizonInstance } from '@xmcl/instance'
 
-const { name, runtime: version } = injection(kInstance)
+const { name, runtime: version, instance } = injection(kInstance)
 const { blurAppBar } = injection(kTheme)
 const { t } = useI18n()
+const { hasMinecraftLicense } = useHasMinecraftLicense()
+const isHorizonLocked = computed(() => isHorizonInstance(instance.value) && !hasMinecraftLicense.value)
 
 const transitioning = ref(false)
 provide('transitioning', transitioning)

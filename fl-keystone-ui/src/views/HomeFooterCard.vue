@@ -202,6 +202,8 @@ import { getCurseforgeFileGameVersions, getCursforgeFileModLoaders } from '@/uti
 import { injection } from '@/util/inject'
 import { useElementHover, useElementSize } from '@vueuse/core'
 import { InstanceModsServiceKey, InstanceResourcePacksServiceKey, InstanceSavesServiceKey, InstanceShaderPacksServiceKey, ModpackServiceKey, parseServerAddress } from '@xmcl/runtime-api'
+import { isHorizonInstance } from '@xmcl/instance'
+import { useHorizonModsSummary } from '@/composables/horizonMods'
 import HomeScreenshotCard from './HomeScreenshotCard.vue'
 import HomeUpstreamHeader from './HomeUpstreamHeader.vue'
 import { useDialog } from '@/composables/dialog'
@@ -245,6 +247,8 @@ const { t } = useI18n()
 const { dragover } = injection(kDropHandler)
 const { path, instance } = injection(kInstance)
 const isBedrock = computed(() => instance.value?.edition === 'bedrock')
+const isHorizon = computed(() => isHorizonInstance(instance.value))
+const { horizonEnabledMods } = useHorizonModsSummary(isHorizon, path)
 
 const upstream = computed(() => instance.value?.upstream)
 const modrinthProjectId = ref<string>()
@@ -539,6 +543,43 @@ const { getDateString } = useDateString()
 const items = computed<FooterItem[]>(() => {
   if (selected.value === 0) {
     const defaultItems: FooterItem[] = isBedrock.value ? [
+      {
+        id: String(CardType.Save),
+        icon: 'map',
+        tooltip: t('save.name'),
+        text: dragover.value ? t('save.dropHint') : t('save.createdWorlds', { count: savesLength.value }),
+        install: () => push('/save?source=remote'),
+        setting: () => push('/save'),
+        drop: onDropSave,
+      },
+    ] : isHorizon.value ? [
+      {
+        id: String(CardType.Mod),
+        icon: 'extension',
+        tooltip: t('horizon.modRegistryTitle'),
+        text: t('horizon.modsInstalledCount', { count: horizonEnabledMods.value.length }),
+        install: () => push('/mods?source=remote'),
+        setting: () => push('/mods'),
+        drop: () => {},
+      },
+      {
+        id: String(CardType.ResourcePack),
+        icon: 'palette',
+        tooltip: t('resourcepack.name'),
+        text: dragover.value ? t('resourcepack.dropHint') : t('resourcepack.enable', { count: enabledResourcePacks.value.length }),
+        install: () => push('/resourcepacks?source=remote'),
+        setting: () => push('/resourcepacks'),
+        drop: onDropResourcePack,
+      },
+      {
+        id: String(CardType.ShaderPack),
+        icon: 'gradient',
+        tooltip: t('shaderPack.name'),
+        text: dragover.value ? t('shaderPack.dropHint') : (shaderPack.value || t('shaderPack.empty')),
+        install: () => push('/shaderpacks?source=remote'),
+        setting: () => push('/shaderpacks'),
+        drop: onDropShaderPack,
+      },
       {
         id: String(CardType.Save),
         icon: 'map',

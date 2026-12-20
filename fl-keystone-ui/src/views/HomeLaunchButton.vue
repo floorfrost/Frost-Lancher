@@ -126,6 +126,7 @@
         <button
           id="launch-button"
           data-testid="launch-button"
+          v-shared-tooltip="() => isHorizonLocked ? t('horizon.onlineAccountLockTooltip') : undefined"
           type="button"
           :disabled="isValidating"
           class="frost-btn frost-btn--launch flex items-center justify-center font-bold transition-all duration-300"
@@ -159,8 +160,9 @@
             </div>
             <v-icon
               v-else
+              :data-testid="isHorizonLocked ? 'launch-button-horizon-lock' : undefined"
               size="28"
-              color="white"
+              :color="isHorizonLocked ? 'amber-accent-2' : 'white'"
               class="frost-play-icon"
               :class="{ spin: isSpinning }"
               @animationend="isSpinning = false"
@@ -284,21 +286,23 @@ import { vRovingTabindex } from '@/directives/rovingTabindex'
 import { kInstance } from '@/composables/instance'
 import { useHasMinecraftLicense } from '@/composables/minecraftLicense'
 import { useGamepad } from '@/composables/gamepad'
+import { vSharedTooltip } from '@/directives/sharedTooltip'
 import { playLaunchClickSound } from '@/util/uiAudio'
-import { isBedrockInstance } from '@xmcl/instance'
+import { isBedrockInstance, isHorizonInstance } from '@xmcl/instance'
 
 defineProps<{ compact?: boolean; top?: boolean }>()
 
 const emit = defineEmits(['mouseenter', 'mouseleave'])
 const { isValidating } = injection(kInstances)
 
-const { onClick, icon, text, loading, leftIcon, count } = injection(kLaunchButton)
+const { onClick, icon, text, loading, leftIcon, count, horizonLocked } = injection(kLaunchButton)
 const { isActive: isGamepadActive, buttonX } = useGamepad()
 const { t } = useI18n()
 
 const { instance } = injection(kInstance)
 const { hasMinecraftLicense } = useHasMinecraftLicense()
 const isBedrock = computed(() => isBedrockInstance(instance.value))
+const isHorizonLocked = computed(() => horizonLocked.value || (isHorizonInstance(instance.value) && !hasMinecraftLicense.value))
 const shouldHideLaunchButton = computed(() => isBedrock.value && !hasMinecraftLicense.value)
 
 const isShown = ref(false)

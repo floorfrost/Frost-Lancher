@@ -1,7 +1,7 @@
 import { AvatarItemProps } from '@/components/AvatarItem.vue'
 import { BuiltinImages } from '@/constant'
 import { TimeUnit, getHumanizeDuration } from '@/util/date'
-import { Instance } from '@xmcl/instance'
+import { Instance, isHorizonInstance } from '@xmcl/instance'
 import { VersionHeader, VersionServiceKey, getExpectVersion, BedrockServiceKey } from '@xmcl/runtime-api'
 import { useDateString } from './date'
 import { useService } from './service'
@@ -96,6 +96,15 @@ export function useExtensionItemsVersion(instance: Ref<Instance>, versionHeader:
         avatar: BuiltinImages.bedrock,
         title: bedrockInstalled.value ? t('instances.editionBedrock') : t('version.notInstalled'),
         text: bedrockInstalled.value ? bedrockVersion.value : 'Bedrock',
+      })
+      return items
+    }
+
+    if (isHorizonInstance(instance.value)) {
+      items.push({
+        avatar: BuiltinImages.horizon,
+        title: t('instances.editionHorizon'),
+        text: `${runtime.horizon || 'nightly'} (${runtime.minecraft || '26.4.1'})`,
       })
       return items
     }

@@ -81,7 +81,7 @@
           </template>
         </v-list-item>
         <v-list-item
-          v-if="!isBedrock"
+          v-if="!isBedrock && !isHorizon"
           role="menuitem"
           :title="t('server.export')"
           to="/base-setting?target=server"
@@ -277,7 +277,7 @@ import { join } from '@/util/basename';
 import { getInstanceIcon } from '@/util/favicon';
 import { injection } from '@/util/inject'
 import { BaseServiceKey, BedrockServiceKey, BedrockStoragePaths, InstanceOptionsServiceKey, LaunchServiceKey, ModpackServiceKey, parseServerAddress, UserProfile, waitModpackFiles } from '@xmcl/runtime-api';
-import { isBedrockInstance } from '@xmcl/instance';
+import { isBedrockInstance, isHorizonInstance } from '@xmcl/instance';
 
 const { t } = useI18n()
 defineProps<{}>()
@@ -394,6 +394,7 @@ const onStartLocalhost = async () => {
 }
 
 const isBedrock = computed(() => isBedrockInstance(instance.value))
+const isHorizon = computed(() => isHorizonInstance(instance.value))
 const { createLaunchShortcut } = useService(LaunchServiceKey)
 
 const { getDesktopDirectory, openDirectory } = useService(BaseServiceKey)

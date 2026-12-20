@@ -223,7 +223,7 @@ export const pluginLaunchPrecheck: LauncherAppPlugin = async (app) => {
 
   app.registry.get(InstanceService).then((serv) => {
     serv.state.subscribe('instanceAdd', (instance) => {
-      if (instance.edition === 'bedrock') return
+      if (instance.edition === 'bedrock' || instance.edition === 'horizon') return
       void getRestoreGate(app).run(() => Promise.all([
         ensureLinkFolderFromRoot(instance.path, 'libraries'),
         ensureLinkFolderFromRoot(instance.path, 'versions'),

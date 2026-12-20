@@ -3,7 +3,7 @@
     <AppSideBarGroupItemIndicator :state="overState" />
     <div
       v-context-menu="getItems"
-      v-shared-tooltip.right="() => ({ text: name, items: runtimes })"
+      v-shared-tooltip.right="() => ({ text: name, items: runtimes, list: horizonLocked ? [t('horizon.onlineAccountLockTooltip')] : undefined })"
       data-testid="instance-item"
       class="sidebar-instance non-moveable"
       :class="{
@@ -71,6 +71,20 @@
         </div>
       </div>
     </Transition>
+    <!-- Horizon Microsoft account lock indicator -->
+    <div
+      v-if="horizonLocked"
+      v-shared-tooltip.right="() => t('horizon.onlineAccountLockTooltip')"
+      data-testid="instance-horizon-lock"
+      class="absolute -top-1 start-1 w-4 h-4 rounded-full flex items-center justify-center shadow-md z-20 pointer-events-auto cursor-help"
+      style="background-color: #f59e0b"
+      :aria-label="t('horizon.onlineAccountLockTooltip')"
+      @click.stop
+    >
+      <v-icon color="white" :size="10">
+        lock
+      </v-icon>
+    </div>
     <!-- Pin indicator -->
     <div
       v-if="pinned"
@@ -95,7 +109,9 @@ import { BuiltinImages } from '../constant'
 import { kInstances } from '@/composables/instances'
 import AppSideBarGroupItemIndicator from './AppSideBarGroupItemIndicator.vue'
 import { isDraggingInstance, useGroupDragDropState } from '@/composables/instanceGroup'
+import { useHasMinecraftLicense } from '@/composables/minecraftLicense'
 import { vSharedTooltip } from '@/directives/sharedTooltip'
+import { isHorizonInstance } from '@xmcl/instance'
 
 const props = defineProps<{
   path: string
@@ -105,9 +121,12 @@ const props = defineProps<{
 const emit = defineEmits(['arrange', 'drop-save', 'group', 'toggle-pin'])
 
 const { instances, selectedInstance } = injection(kInstances)
+const { t } = useI18n()
+const { hasMinecraftLicense } = useHasMinecraftLicense()
 const { isLaunching, isRunning, launch } = injection(kInstanceLaunchCoordinator)
 const { onClick: onLaunchClick } = injection(kLaunchButton)
 const instance = computed(() => instances.value.find((i) => i.path === props.path))
+const horizonLocked = computed(() => !!instance.value && isHorizonInstance(instance.value) && !hasMinecraftLicense.value)
 const name = computed(() => {
   if (!instance.value) return ''
   if (instance.value.name) return instance.value.name
@@ -125,6 +144,7 @@ const runtimes = computed(() => {
   if (inst.runtime.fabricLoader) iconAndVersion.push({ icon: BuiltinImages.fabric, text: inst.runtime.fabricLoader })
   if (inst.runtime.quiltLoader) iconAndVersion.push({ icon: BuiltinImages.quilt, text: inst.runtime.quiltLoader })
   if (inst.runtime.optifine) iconAndVersion.push({ icon: BuiltinImages.optifine, text: inst.runtime.optifine })
+  if (inst.runtime.horizon) iconAndVersion.push({ icon: BuiltinImages.horizon, text: `Horizon (${inst.runtime.horizon})` })
   return iconAndVersion
 })
 

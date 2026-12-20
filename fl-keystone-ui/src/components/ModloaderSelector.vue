@@ -5,16 +5,26 @@
     <div class="flex flex-wrap gap-3 mb-6 items-center justify-center">
       <v-card
         v-for="loader in loaders" :key="loader.id"
+        v-shared-tooltip="() => loader.id === 'horizon' && !hasMinecraftLicense ? t('horizon.onlineAccountLockTooltip') : undefined"
         :data-testid="`modloader-tab-${loader.id}`"
         :variant="currentTab === loader.id ? 'outlined' : 'tonal'"
         :color="currentTab === loader.id ? 'primary' : undefined"
-        class="flex-1 min-w-[80px] max-w-[120px] flex flex-col items-center justify-center py-4 cursor-pointer hover:bg-white/5 transition-colors border-2"
+        class="relative flex-1 min-w-[80px] max-w-[120px] flex flex-col items-center justify-center py-4 cursor-pointer hover:bg-white/5 transition-colors border-2"
         :style="{ borderColor: currentTab === loader.id ? 'rgba(var(--v-theme-primary), 1)' : 'transparent' }"
         tabindex="0"
         data-gamepad-focusable
         @click="selectLoader(loader.id)"
         @keydown.enter.prevent="selectLoader(loader.id)"
       >
+        <v-icon
+          v-if="loader.id === 'horizon' && !hasMinecraftLicense"
+          data-testid="modloader-horizon-lock"
+          size="15"
+          color="warning"
+          class="absolute top-1.5 end-1.5"
+        >
+          lock
+        </v-icon>
         <img :src="loader.icon" width="36" height="36" class="mb-2 transition-transform hover:scale-110" />
         <span class="text-xs font-semibold">{{ loader.name }}</span>
       </v-card>
@@ -22,7 +32,7 @@
 
     <!-- Versions -->
     <VersionInputMinecraft
-      v-if="showMinecraft"
+      v-if="showMinecraft && currentTab !== 'horizon'"
       data-testid="version-input-minecraft"
       class="mb-4"
       :value="data.runtime.minecraft"
@@ -31,8 +41,14 @@
     />
     <v-expand-transition>
       <div v-if="currentTab !== 'vanilla'">
+        <VersionInputHorizon
+          v-if="currentTab === 'horizon'"
+          :value="data.runtime.horizon"
+          @input="onSelectHorizon"
+          @minecraft="onHorizonMinecraft"
+        />
         <VersionInputNeoForged
-          v-if="currentTab === 'neoforge'"
+          v-else-if="currentTab === 'neoforge'"
           data-testid="version-input-neoforge"
           :value="data.runtime.neoForged"
           :minecraft="data.runtime.minecraft"
@@ -88,7 +104,7 @@
     </v-expand-transition>
 
     <VersionInputLocal
-      v-if="showLocal"
+      v-if="showLocal && currentTab !== 'horizon'"
       class="mt-4"
       :value="data.version"
       :versions="versions"
@@ -101,6 +117,7 @@
 <script lang=ts setup>
 import VersionInputFabric from '@/components/VersionInputFabric.vue'
 import VersionInputForge from '@/components/VersionInputForge.vue'
+import VersionInputHorizon from '@/components/VersionInputHorizon.vue'
 import VersionInputLabymod from '@/components/VersionInputLabymod.vue'
 import VersionInputLocal from '@/components/VersionInputLocal.vue'
 import VersionInputMinecraft from '@/components/VersionInputMinecraft.vue'
@@ -108,13 +125,15 @@ import VersionInputNeoForged from '@/components/VersionInputNeoForged.vue'
 import VersionInputOptifine from '@/components/VersionInputOptifine.vue'
 import VersionInputQuilt from '@/components/VersionInputQuilt.vue'
 import { useInstanceEditVersions } from '@/composables/instanceEdit'
+import { useHasMinecraftLicense } from '@/composables/minecraftLicense'
+import { vSharedTooltip } from '@/directives/sharedTooltip'
 import { BuiltinImages } from '@/constant'
 import { VersionHeader } from '@xmcl/runtime-api'
-import type { InstanceData } from '@xmcl/instance'
+import type { InstanceData, InstanceEdition } from '@xmcl/instance'
 import { ref, toRef, watch } from 'vue'
 
 const props = withDefaults(defineProps<{
-  data: Pick<InstanceData, 'runtime' | 'version'>
+  data: Pick<InstanceData, 'runtime' | 'version'> & { edition?: InstanceEdition }
   versions: VersionHeader[]
   showMinecraft?: boolean
   showLocal?: boolean
@@ -128,6 +147,7 @@ const props = withDefaults(defineProps<{
 })
 
 const { t } = useI18n()
+const { hasMinecraftLicense } = useHasMinecraftLicense()
 
 const versions = toRef(props, 'versions')
 
@@ -139,6 +159,7 @@ const {
   onSelectQuilt,
   onSelectOptifine,
   onSelectLabyMod,
+  onSelectHorizon,
   onSelectLocalVersion,
 } = useInstanceEditVersions(props.data, versions)
 
@@ -150,18 +171,20 @@ const loaders = [
   { id: 'neoforge', name: 'NeoForged', icon: BuiltinImages.neoForged },
   { id: 'optifine', name: 'OptiFine', icon: BuiltinImages.optifine },
   { id: 'labymod', name: 'LabyMod', icon: BuiltinImages.labyMod },
+  { id: 'horizon', name: 'Horizon (Rust)', icon: BuiltinImages.horizon },
 ]
 
 const currentTab = ref('vanilla')
 const pendingLoader = ref<string | undefined>()
 
-watch([() => props.data.runtime, () => props.data.version], ([rt, version]) => {
+watch([() => props.data.runtime, () => props.data.version, () => props.data.edition], ([rt, version, edition]) => {
   if (pendingLoader.value === currentTab.value) {
-    const hasRuntimeVersion = rt.labyMod || rt.quiltLoader || rt.fabricLoader || rt.neoForged || rt.forge || rt.optifine || version
+    const hasRuntimeVersion = rt.horizon || rt.labyMod || rt.quiltLoader || rt.fabricLoader || rt.neoForged || rt.forge || rt.optifine || version
     if (!hasRuntimeVersion) return
     pendingLoader.value = undefined
   }
-  if (rt.labyMod) currentTab.value = 'labymod'
+  if (edition === 'horizon' || rt.horizon) currentTab.value = 'horizon'
+  else if (rt.labyMod) currentTab.value = 'labymod'
   else if (rt.quiltLoader) currentTab.value = 'quilt'
   else if (rt.fabricLoader) currentTab.value = 'fabric'
   else if (rt.neoForged) currentTab.value = 'neoforge'
@@ -178,6 +201,7 @@ function clearVersionSelection() {
   props.data.runtime.neoForged = ''
   props.data.runtime.labyMod = ''
   props.data.runtime.optifine = ''
+  props.data.runtime.horizon = ''
   props.data.version = ''
 }
 
@@ -185,6 +209,15 @@ function resetToVanilla() {
   currentTab.value = 'vanilla'
   pendingLoader.value = undefined
   clearVersionSelection()
+  if ('edition' in props.data && props.data.edition === 'horizon') {
+    props.data.edition = 'java'
+  }
+}
+
+function onHorizonMinecraft(mcVersion: string) {
+  if (currentTab.value === 'horizon' && mcVersion) {
+    props.data.runtime.minecraft = mcVersion
+  }
 }
 
 function selectLoader(loader: string) {
@@ -200,6 +233,16 @@ function selectLoader(loader: string) {
   currentTab.value = loader
   pendingLoader.value = loader
   clearVersionSelection()
+  if (loader === 'horizon') {
+    if ('edition' in props.data) {
+      props.data.edition = 'horizon'
+    }
+    onSelectHorizon('nightly')
+    return
+  }
+  if ('edition' in props.data && props.data.edition === 'horizon') {
+    props.data.edition = 'java'
+  }
   if (loader === 'forge') {
     onSelectForge('')
   } else if (loader === 'fabric') {

@@ -672,6 +672,37 @@ instance:
   vmVar: Environment Variables
   vmVarHint: Click + button to add environment variables
   width: Width
+horizon:
+  buildLabel: Horizon Build
+  engineTitle: Horizon Native Engine
+  engineSubtitle: Native Rust + wgpu implementation for Minecraft {minecraft} with .hmod mod support.
+  installedBadge: Installed
+  installEngine: Install Horizon Engine
+  installFailed: Failed to install Horizon
+  installHint: Downloads horizon-client and horizon-prepare from GitHub Releases and prepares resources from your Minecraft {minecraft} installation.
+  launchHint: Launches directly through Horizon's native Rust engine (no JVM overhead).
+  licenseRequired: Horizon requires a signed-in Microsoft account that owns Minecraft Java Edition.
+  licenseRequiredTitle: Online Microsoft Account Required
+  modAuthor: 'by {authors}'
+  modKindContent: Content / WASM (.hmod)
+  modKindNative: Native Rust (.hmod)
+  modNoMatches: No Horizon mods match your search.
+  modRegistryTitle: Horizon Mod Registry
+  modSearchPlaceholder: Search Horizon mods, shaders, and packs...
+  modsDisabled: Disabled
+  modsEnabled: Enabled
+  modsInstalledCount: '{count} Horizon mods'
+  modsInstalledTitle: Installed Horizon Mods (.hmod)
+  modsTabBrowse: Browse Horizon Registry
+  modsTabInstalled: Installed (.hmod)
+  nativeModNotice: Native Rust source mods require Horizon SDK compilation when no prebuilt binary is listed.
+  nightlyLatest: Latest Nightly
+  onlineAccountLockTooltip: It needs an online account according to Microsoft Terms & Conditions.
+  prepareResources: Prepare Resources
+  preparedBadge: Resources Ready
+  requirementsHint: Requires a signed-in Microsoft account owning Minecraft Java Edition. Content and WASM .hmod mods load automatically; native Rust source mods require Horizon's SDK.
+  revokedBadge: Revoked
+  unsupportedPlatform: Horizon official builds are available on Windows (x64/ARM64), Linux (x64), and macOS.
 instanceAge:
   older: Older
   threeDay: In Three Days
@@ -730,6 +761,7 @@ instances:
   addVanillaDescription: Import from common .minecraft folder. This will duplciate the original game profile to FL.
   edition: Edition
   editionJava: Java Edition
+  editionHorizon: Horizon (Rust)
   editionBedrock: Bedrock Edition
   editionBedrockHint: Bedrock Edition is launched through the Microsoft Store app. You need to own a Bedrock license. Mods, resource packs and other Java-only features are not available.
   editionBedrockWindowsOnly: Bedrock Edition is only supported on the Windows build.

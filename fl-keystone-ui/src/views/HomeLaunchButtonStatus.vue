@@ -15,7 +15,11 @@
       height="6"
     />
     <span class="whitespace-nowrap text-center text-xs text-slate-600 dark:text-white/70">
-      {{ getExpectedSize(Math.abs(progress)) + ' / ' + getExpectedSize(Math.abs(total)) }}
+      {{
+        task?.type === 'prepareHorizon'
+          ? `${Math.max(0, Math.min(100, Math.round(percentage || 0)))}%`
+          : getExpectedSize(Math.abs(progress)) + ' / ' + getExpectedSize(Math.abs(total))
+      }}
     </span>
   </div>
   <!-- Launch Button Status Menu -->

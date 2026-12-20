@@ -45,7 +45,7 @@
           variant="outlined"
           density="compact"
           hide-details
-          :placeholder="isBedrock ? t('instances.editionBedrock') : `Minecraft ${data.runtime.minecraft}`"
+          :placeholder="isBedrock ? t('instances.editionBedrock') : isHorizon ? t('instances.editionHorizon') : `Minecraft ${data.runtime.minecraft}`"
         />
       </template>
     </SettingItem>
@@ -78,7 +78,7 @@
   </SettingCard>
 
   <SettingCard
-    v-if="isThirdparty || isElyBy"
+    v-if="(isThirdparty || isElyBy) && !isHorizon"
     :title="t('setting.authenticationSettings')"
     icon="security"
   >
@@ -144,8 +144,11 @@ const {
   resetDisableElyByAuthlib,
 } = injection(InstanceEditInjectionKey)
 const { userProfile } = injection(kUserContext)
+import { isHorizonInstance } from '@xmcl/instance'
+
 const { instance } = injection(kInstance)
 const isBedrock = computed(() => instance.value.edition === 'bedrock')
+const isHorizon = computed(() => isHorizonInstance(instance.value))
 
 const isThirdparty = computed(() => userProfile.value.authority !== AUTHORITY_MICROSOFT)
 const isElyBy = computed(() => userProfile.value.authority.startsWith('https://authserver.ely.by'))

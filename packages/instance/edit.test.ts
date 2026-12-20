@@ -26,6 +26,7 @@ function createInstanceTemplate(): InstanceDataWithTime {
       quiltLoader: '',
       neoForged: '',
       labyMod: '',
+      horizon: '',
     },
     java: undefined,
     resolution: undefined,
@@ -284,6 +285,7 @@ describe('Instance Assignment Utils', () => {
       expect(changes.runtime).toEqual({
         fabricLoader: '',
         forge: '47.1.0',
+        horizon: '',
         labyMod: '',
         minecraft: '1.20.1',
         neoForged: '',
@@ -592,6 +594,7 @@ describe('Instance Assignment Utils', () => {
       expect(changes.runtime).toEqual({
         fabricLoader: '',
         forge: '',
+        horizon: '',
         labyMod: '',
         minecraft: '1.20.1',
         neoForged: '',
@@ -628,6 +631,7 @@ describe('Instance Assignment Utils', () => {
           quiltLoader: '',
           neoForged: '',
           labyMod: '',
+          horizon: '',
         },
       }
 
@@ -635,6 +639,7 @@ describe('Instance Assignment Utils', () => {
         // Providing runtime with keys in different order
         runtime: {
           labyMod: '',
+          horizon: '',
           optifine: '',
           fabricLoader: '',
           quiltLoader: '',

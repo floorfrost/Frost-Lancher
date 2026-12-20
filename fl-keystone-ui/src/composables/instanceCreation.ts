@@ -140,6 +140,12 @@ export function useInstanceCreation(gameProfile: Ref<GameProfile>, instances: Re
         instances.value.map((i) => i.name),
       )
     }
+    if (data.edition === 'horizon' || data.runtime.horizon) {
+      return generateDistinctName(
+        'Horizon',
+        instances.value.map((i) => i.name),
+      )
+    }
     return generateDistinctName(
       generateBaseName(data.runtime),
       instances.value.map((i) => i.name),
@@ -153,6 +159,7 @@ export function useInstanceCreation(gameProfile: Ref<GameProfile>, instances: Re
     quiltLoader: '',
     neoForged: '',
     labyMod: '',
+    horizon: '',
   })
   const data = reactive<InstanceData>({
     name: '',

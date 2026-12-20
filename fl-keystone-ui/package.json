@@ -6,7 +6,7 @@
     "version": "0.69.1",
     "author": "ci010 <cijhn@hotmail.com>",
     "description": "XMCL - An open-source launcher for Minecraft",
-    "license": "MIT",
+    "license": "LGPL-3.0-or-later",
     "engines": {
         "node": ">=20"
     },

@@ -161,6 +161,7 @@
               <button
                 v-else
                 ref="playButtonRef"
+                v-shared-tooltip="() => isHorizonLockedInst(currentInstance) ? t('horizon.onlineAccountLockTooltip') : undefined"
                 type="button"
                 class="bp-play-btn"
                 tabindex="0"
@@ -168,7 +169,7 @@
                 @click="onPlayClick"
               >
                 <span v-if="gamepadConnected" class="bp-glyph bp-glyph--a">{{ buttonALabel }}</span>
-                <v-icon size="24">play_arrow</v-icon>
+                <v-icon size="24" :color="isHorizonLockedInst(currentInstance) ? 'amber-accent-2' : undefined">{{ isHorizonLockedInst(currentInstance) ? 'lock' : 'play_arrow' }}</v-icon>
                 <span>{{ playButtonText }}</span>
               </button>
 
@@ -405,6 +406,14 @@
               <v-icon size="11" class="animate-spin" color="white">sync</v-icon>
               <span>{{ t('bigPicture.launching') }}</span>
             </div>
+            <div
+              v-if="isHorizonLockedInst(inst)"
+              v-shared-tooltip="() => t('horizon.onlineAccountLockTooltip')"
+              class="bp-card-status-badge"
+              style="background: rgba(245, 158, 11, 0.92); right: 8px; left: auto; cursor: help;"
+            >
+              <v-icon size="12" color="white">lock</v-icon>
+            </div>
           </div>
           <div class="bp-card-info">
             <div class="bp-card-name" :title="inst.name">
@@ -606,6 +615,7 @@ import { kInstanceLaunchCoordinator } from '@/composables/instanceLaunchCoordina
 import { kInstanceLaunch } from '@/composables/instanceLaunch'
 import { useInstanceScreenshots } from '@/composables/screenshot'
 import { useHasMinecraftLicense } from '@/composables/minecraftLicense'
+import { vSharedTooltip } from '@/directives/sharedTooltip'
 import { useNotifier } from '@/composables/notifier'
 import { kLaunchButton } from '@/composables/launchButton'
 import { useDialog } from '@/composables/dialog'
@@ -617,7 +627,7 @@ import { getInstanceIcon } from '@/util/favicon'
 import { injection } from '@/util/inject'
 import { BuiltinImages } from '@/constant'
 import { BaseServiceKey, LaunchServiceKey, BedrockServiceKey, InstanceServiceKey, type BedrockInstallation } from '@xmcl/runtime-api'
-import type { Instance } from '@xmcl/instance'
+import { isHorizonInstance, type Instance } from '@xmcl/instance'
 
 const emit = defineEmits<{
   (e: 'browse-market', category?: string): void
@@ -798,9 +808,14 @@ function getCardIcon(inst: Instance) {
   return getInstanceIcon(inst, undefined)
 }
 
+function isHorizonLockedInst(inst?: Instance) {
+  return !!inst && isHorizonInstance(inst) && !hasMinecraftLicense.value
+}
+
 const modLoaderBadge = computed(() => {
   const rt = currentInstance.value?.runtime
   if (!rt) return ''
+  if (rt.horizon) return `Horizon (${rt.horizon})`
   if (rt.fabricLoader) return `Fabric ${rt.fabricLoader}`
   if (rt.neoForged) return `NeoForge ${rt.neoForged}`
   if (rt.forge) return `Forge ${rt.forge}`
@@ -813,6 +828,7 @@ const modLoaderBadge = computed(() => {
 const modLoaderImage = computed(() => {
   const rt = currentInstance.value?.runtime
   if (!rt) return undefined
+  if (rt.horizon) return BuiltinImages.horizon
   if (rt.fabricLoader) return BuiltinImages.fabric
   if (rt.neoForged) return BuiltinImages.neoForged
   if (rt.forge) return BuiltinImages.forge

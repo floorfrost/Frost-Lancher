@@ -86,7 +86,9 @@ export function useInstanceEdit(
       optifine: instance.value?.runtime.optifine ?? '',
       neoForged: instance.value?.runtime.neoForged ?? '',
       labyMod: instance.value?.runtime.labyMod ?? '',
+      horizon: instance.value?.runtime.horizon ?? '',
     } as RuntimeVersions,
+    edition: instance.value?.edition ?? 'java',
     version: '',
 
     fastLaunch: instance.value?.fastLaunch,
@@ -308,6 +310,8 @@ export function useInstanceEdit(
     if (!eq(current.runtime.fabricLoader, data.runtime.fabricLoader)) return true
     if (!eq(current.runtime.quiltLoader, data.runtime.quiltLoader)) return true
     if (!eq(current.runtime.optifine, data.runtime.optifine)) return true
+    if (!eq(current.runtime.horizon, data.runtime.horizon)) return true
+    if (!eq(current.edition, data.edition)) return true
     if (!eq(current.icon, data.icon)) return true
     return false
   })
@@ -391,6 +395,7 @@ export function useInstanceEdit(
     const payload = {
       name: data.name,
       version: data.version,
+      edition: data.edition,
       runtime: { ...data.runtime },
       icon: data.icon,
       resolution: data.resolution ? { ...data.resolution } : undefined,
@@ -434,6 +439,8 @@ export function useInstanceEdit(
       data.runtime.quiltLoader = current.runtime.quiltLoader ?? ''
       data.runtime.neoForged = current.runtime.neoForged ?? ''
       data.runtime.labyMod = current.runtime.labyMod ?? ''
+      data.runtime.horizon = current.runtime.horizon ?? ''
+      data.edition = current.edition ?? 'java'
       data.version = current.version
       data.icon = current.icon
       data.disableAuthlibInjector = current.disableAuthlibInjector
@@ -524,6 +531,7 @@ export function useInstanceEditVersions(
       runtime.fabricLoader = ''
       runtime.quiltLoader = ''
       runtime.optifine = ''
+      runtime.horizon = ''
     }
   }
   function onSelectForge(version: string) {
@@ -599,7 +607,21 @@ export function useInstanceEditVersions(
         runtime.neoForged = ''
         runtime.optifine = ''
         runtime.forge = ''
+        runtime.horizon = ''
       }
+    }
+  }
+  function onSelectHorizon(version: string) {
+    if (data.runtime) {
+      data.version = ''
+      data.runtime.forge = ''
+      data.runtime.neoForged = ''
+      data.runtime.fabricLoader = ''
+      data.runtime.quiltLoader = ''
+      data.runtime.optifine = ''
+      data.runtime.labyMod = ''
+      data.runtime.horizon = version || 'nightly'
+      data.runtime.minecraft = '26.4.1'
     }
   }
   function onSelectLocalVersion(version: string) {
@@ -626,6 +648,7 @@ export function useInstanceEditVersions(
     onSelectQuilt,
     onSelectOptifine,
     onSelectLabyMod,
+    onSelectHorizon,
     onSelectLocalVersion,
   }
 }

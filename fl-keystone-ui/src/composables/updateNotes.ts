@@ -108,6 +108,20 @@ export function parseGithubReleaseBody(body: string, fallbackTitle?: string): Up
 
 export const BUNDLED_UPDATE_NOTES: UpdateNoteRelease[] = [
   {
+    version: '0.78.9',
+    tag: 'v0.78.9',
+    title: 'Horizon Rust Engine, LGPL-3.0 Licensing & Account Safeguards',
+    date: '2026-12-20',
+    summary: 'Integrated the open-source Horizon native Rust + wgpu engine with .hmod mod support, migrated project licensing to LGPL-3.0, and added Microsoft account lock indicators for offline profiles.',
+    releaseUrl: `${GITHUB_RELEASE_TAG_BASE}/v0.78.9`,
+    source: 'bundled',
+    highlights: [
+      { category: 'Feature', text: 'Added Horizon (Rust) edition & modloader with automated engine download, server jar resource preparation, and native .hmod mod registry browsing.' },
+      { category: 'UI', text: 'Added lock indicators and Microsoft Terms & Conditions hover tooltips on Horizon instances when using an offline/non-licensed account.' },
+      { category: 'Fix', text: 'Hardened Horizon archive extraction, atomic downloads, and migrated Frost Launcher to LGPL-3.0-or-later with MIT notices preserved.' },
+    ],
+  },
+  {
     version: '0.78.8',
     tag: 'v0.78.8',
     title: 'Dark SMP Partner Spotlight & Adaptive Motion Quality',
@@ -283,7 +297,7 @@ export const BUNDLED_UPDATE_NOTES: UpdateNoteRelease[] = [
   },
 ]
 
-export const CURRENT_LAUNCHER_VERSION = BUNDLED_UPDATE_NOTES[0]?.version || '0.78.8'
+export const CURRENT_LAUNCHER_VERSION = BUNDLED_UPDATE_NOTES[0]?.version || '0.78.9'
 
 export function resolveInstalledVersion(runtimeVersion?: string): string {
   const clean = normalizeVersion(runtimeVersion || '')

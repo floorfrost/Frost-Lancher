@@ -46,6 +46,9 @@ export function useLaunchTask(path: Ref<string>, version: Ref<Instance['runtime'
     if (task.type === 'installInstance') {
       return task.instancePath === path.value
     }
+    if (task.type === 'installHorizon' || task.type === 'prepareHorizon') {
+      return !version.value.horizon || task.tag === version.value.horizon
+    }
     return false
   })
 }

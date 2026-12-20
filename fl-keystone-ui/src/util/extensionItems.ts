@@ -51,5 +51,12 @@ export function getExtensionItemsFromRuntime(runtime: PartialRuntimeVersions) {
       text: runtime.labyMod,
     })
   }
+  if (runtime.horizon) {
+    items.push({
+      avatar: BuiltinImages.horizon,
+      title: 'Horizon',
+      text: runtime.horizon,
+    })
+  }
   return items as { avatar?: string; title: string; text: string; icon?: string; color?: string }[]
 }

@@ -1,6 +1,6 @@
 import { injection } from '@/util/inject'
 import { runLaunchButtonPreflight } from './launchButtonPreflight'
-import { isBedrockInstance } from '@xmcl/instance'
+import { isBedrockInstance, isHorizonInstance } from '@xmcl/instance'
 import { InjectionKey } from 'vue'
 import { useDialog } from './dialog'
 import { kInstance } from './instance'
@@ -14,10 +14,13 @@ import { kInstanceVersionInstall } from './instanceVersionInstall'
 import { LaunchStatusDialogKey } from './launch'
 import { kUserContext } from './user'
 import { kLaunchTask } from './launchTask'
-import { TaskState, BedrockServiceKey } from '@xmcl/runtime-api'
+import { TaskState, BedrockServiceKey, HorizonServiceKey } from '@xmcl/runtime-api'
+import { getErrorMessage } from '@/util/error'
+import { useNotifier } from './notifier'
 import { useService } from './service'
 import { useTask } from './task'
 import { withRendererAction, type RendererActionScope } from '@/rendererAction'
+import { useHasMinecraftLicense } from './minecraftLicense'
 
 export interface LaunchMenuItem {
   title: string
@@ -37,7 +40,10 @@ export function useLaunchButton() {
 
   const { path } = injection(kInstance)
   const { instance } = injection(kInstance)
+  const { hasMinecraftLicense } = useHasMinecraftLicense()
   const isBedrock = computed(() => isBedrockInstance(instance.value))
+  const isHorizon = computed(() => isHorizonInstance(instance.value))
+  const horizonLocked = computed(() => isHorizon.value && !hasMinecraftLicense.value)
 
   const {
     getInstallation,
@@ -45,9 +51,56 @@ export function useLaunchButton() {
     isRunning: isRunningBedrock,
     killGame: killBedrock,
   } = useService(BedrockServiceKey)
+  const {
+    getInstalledBuilds: getHorizonBuilds,
+    isResourcesPrepared: isHorizonPrepared,
+    prepareResources: prepareHorizonResources,
+    isRunning: isHorizonRunning,
+    kill: killHorizon,
+    on: onHorizonEvent,
+    removeListener: offHorizonEvent,
+  } = useService(HorizonServiceKey)
   const bedrockInstalled = ref(true)
   const checkingBedrock = ref(false)
   const bedrockGameRunning = ref(false)
+  const horizonReady = ref(false)
+  const checkingHorizon = ref(false)
+  const horizonGameRunning = ref(false)
+
+  async function checkHorizonInstallation() {
+    if (!isHorizon.value) return
+    checkingHorizon.value = true
+    try {
+      const tag = instance.value.runtime.horizon || 'nightly'
+      const builds = await getHorizonBuilds()
+      const matched = builds.find((b) => b.tag === tag) ?? (tag === 'nightly' ? builds[0] : undefined)
+      if (!matched) {
+        horizonReady.value = false
+      } else {
+        horizonReady.value = matched.prepared || (await isHorizonPrepared(matched.tag))
+      }
+    } catch {
+      horizonReady.value = false
+    } finally {
+      checkingHorizon.value = false
+    }
+  }
+
+  async function updateHorizonRunningStatus() {
+    if (!isHorizon.value || !path.value) {
+      horizonGameRunning.value = false
+      return
+    }
+    try {
+      const running = await isHorizonRunning(path.value)
+      if (horizonGameRunning.value && !running) {
+        windowController.show()
+      }
+      horizonGameRunning.value = running
+    } catch {
+      horizonGameRunning.value = false
+    }
+  }
 
   async function checkBedrockInstallation() {
     if (!isBedrock.value) return
@@ -85,9 +138,37 @@ export function useLaunchButton() {
     () => {
       checkBedrockInstallation()
       updateBedrockRunningStatus()
+      checkHorizonInstallation()
+      updateHorizonRunningStatus()
     },
     { immediate: true },
   )
+
+  let horizonCheckInterval: any = null
+  watch(
+    isHorizon,
+    (active) => {
+      if (horizonCheckInterval) {
+        clearInterval(horizonCheckInterval)
+        horizonCheckInterval = null
+      }
+      if (active) {
+        updateHorizonRunningStatus()
+        horizonCheckInterval = setInterval(updateHorizonRunningStatus, 2000)
+      } else {
+        horizonGameRunning.value = false
+      }
+    },
+    { immediate: true },
+  )
+
+  const handleHorizonExit = ({ instancePath }: { instancePath: string }) => {
+    if (instancePath === path.value) {
+      horizonGameRunning.value = false
+      windowController.show()
+    }
+  }
+  onHorizonEvent('horizon-exit', handleHorizonExit)
 
   watch(
     isBedrock,
@@ -109,6 +190,37 @@ export function useLaunchButton() {
   onBeforeUnmount(() => {
     if (checkInterval) {
       clearInterval(checkInterval)
+    }
+    if (horizonCheckInterval) {
+      clearInterval(horizonCheckInterval)
+    }
+    offHorizonEvent('horizon-exit', handleHorizonExit)
+  })
+
+  const {
+    task: horizonInstallTask,
+    progress: horizonInstallProgress,
+    total: horizonInstallTotal,
+  } = useTask((t) => t.type === 'installHorizon')
+  const {
+    task: horizonPrepareTask,
+    progress: horizonPrepareProgress,
+    total: horizonPrepareTotal,
+  } = useTask((t) => t.type === 'prepareHorizon')
+  const isHorizonBusy = computed(() => horizonInstallTask.value !== undefined || horizonPrepareTask.value !== undefined)
+  const horizonProgressPct = computed(() => {
+    if (horizonPrepareTask.value && horizonPrepareTotal.value > 0) {
+      return Math.round((horizonPrepareProgress.value / horizonPrepareTotal.value) * 100)
+    }
+    if (horizonInstallTask.value && horizonInstallTotal.value > 0) {
+      return Math.round((horizonInstallProgress.value / horizonInstallTotal.value) * 100)
+    }
+    return 0
+  })
+
+  watch(isHorizonBusy, (busy) => {
+    if (!busy) {
+      checkHorizonInstallation()
     }
   })
 
@@ -160,6 +272,7 @@ export function useLaunchButton() {
   const hasTaskRunning = computed(() => status.value === TaskState.Running)
 
   const { t, locale } = useI18n()
+  const { notify } = useNotifier()
   const transition = computed(() => {
     const currentPath = path.value
     return (
@@ -207,6 +320,12 @@ export function useLaunchButton() {
       locale,
       isBedrock,
       bedrockInstalled,
+      isHorizon,
+      horizonLocked,
+      horizonReady,
+      isHorizonBusy,
+      horizonProgressPct,
+      horizonGameRunning,
       isInstalling,
       installPercentage,
       bedrockGameRunning,
@@ -217,6 +336,108 @@ export function useLaunchButton() {
     ],
     ([launching, hasGameRunning, noUserLaunched, hasTaskRunning, issues]) => {
       console.log('update launch button facade')
+      if (isHorizon.value) {
+        if (launching) {
+          launchButtonFacade.value = {
+            icon: 'close',
+            text: t('launch.cancel'),
+            color: 'blue',
+            right: true,
+            menu: [],
+            onClick: () => {
+              abort()
+            },
+          }
+        } else if (isHorizonBusy.value) {
+          launchButtonFacade.value = {
+            text: `${horizonPrepareTask.value ? t('horizon.prepareResources') : t('shared.install')} ${horizonProgressPct.value}%`,
+            color: 'primary',
+            leftIcon: 'get_app',
+            onClick: () => {},
+          }
+        } else if (horizonGameRunning.value) {
+          launchButtonFacade.value = {
+            icon: 'close',
+            text: t('launch.kill'),
+            color: 'blue',
+            right: true,
+            menu: [],
+            onClick: async () => {
+              try {
+                await killHorizon(path.value)
+                await updateHorizonRunningStatus()
+              } catch (e) {
+                console.error(e)
+              }
+            },
+          }
+        } else if (horizonLocked.value) {
+          launchButtonFacade.value = {
+            text: t('launch.launch'),
+            color: 'warning',
+            leftIcon: 'lock',
+            icon: 'lock',
+            menu: [
+              {
+                title: t('horizon.licenseRequiredTitle'),
+                description: t('horizon.onlineAccountLockTooltip'),
+                icon: 'lock',
+                color: 'warning',
+              },
+            ],
+            onClick: () => {
+              notify({
+                level: 'warning',
+                title: t('horizon.licenseRequiredTitle'),
+                body: t('horizon.onlineAccountLockTooltip'),
+              })
+            },
+          }
+        } else if (!horizonReady.value) {
+          launchButtonFacade.value = {
+            text: t('shared.install'),
+            color: 'primary',
+            leftIcon: 'get_app',
+            menu: [
+              {
+                title: t('horizon.engineTitle'),
+                description: t('horizon.installHint', { minecraft: instance.value.runtime.minecraft || '26.4.1' }),
+                icon: 'bolt',
+              },
+            ],
+            actionName: 'user_action.instance.install',
+            onClick: async (_, action) => {
+              const tag = instance.value.runtime.horizon || 'nightly'
+              try {
+                await (action ? action.run(() => prepareHorizonResources(tag)) : prepareHorizonResources(tag))
+                await checkHorizonInstallation()
+              } catch (e) {
+                notify({ level: 'error', title: t('horizon.installFailed'), body: getErrorMessage(e) })
+              }
+            },
+          }
+        } else {
+          launchButtonFacade.value = {
+            text: t('launch.launch'),
+            color: 'primary',
+            leftIcon: 'play_arrow',
+            menu: [
+              {
+                title: t('horizon.preparedBadge'),
+                description: t('horizon.launchHint'),
+                icon: 'rocket_launch',
+                color: 'success',
+              },
+            ],
+            actionName: 'user_action.minecraft.launch',
+            onClick: async (_, action) => {
+              await launch('client', undefined, action)
+              await updateHorizonRunningStatus()
+            },
+          }
+        }
+        return
+      }
       if (isBedrock.value) {
         // Bedrock instances have no Java/version/file install pipeline. Always
         // present a plain launch button (or a cancel button while spawning).
@@ -379,18 +600,21 @@ export function useLaunchButton() {
   const loading = computed(
     () =>
       launching.value ||
-      loadingVersionIssues.value ||
-      refreshingFiles.value ||
-      refreshingJava.value ||
-      isRefreshingVersion.value ||
-      loadingInstanceFiles.value ||
-      fixingInstance.value ||
-      checkingBedrock.value,
+      (!isHorizon.value &&
+        !isBedrock.value &&
+        (loadingVersionIssues.value ||
+          refreshingFiles.value ||
+          refreshingJava.value ||
+          isRefreshingVersion.value ||
+          loadingInstanceFiles.value ||
+          fixingInstance.value)) ||
+      checkingBedrock.value ||
+      checkingHorizon.value,
   )
 
   const leftIcon = computed(() => launchButtonFacade.value.leftIcon)
   const menuItems = computed<LaunchMenuItem[]>(() =>
-    transition.value ? [] : launchButtonFacade.value.menu || [],
+    !isHorizon.value && !isBedrock.value && transition.value ? [] : launchButtonFacade.value.menu || [],
   )
 
   const listeners = new Set<() => void | Promise<void>>()
@@ -413,7 +637,7 @@ export function useLaunchButton() {
    * Such rejections are intentional and not propagated.
    */
   async function onClick() {
-    if ((loading.value || transition.value) && !launching.value) return
+    if ((loading.value || (!isHorizon.value && !isBedrock.value && transition.value)) && !launching.value) return
     const instancePath = path.value
     if (!instancePath) return
     if (!await runLaunchButtonPreflight(launching.value && !hasTaskRunning.value, abort, listeners)) return
@@ -439,6 +663,7 @@ export function useLaunchButton() {
     text,
     loading,
     leftIcon,
+    horizonLocked,
     menuItems,
   }
 }

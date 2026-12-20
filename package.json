@@ -1,7 +1,7 @@
 {
-    "version": "0.78.8",
+    "version": "0.78.9",
     "private": true,
-    "license": "MIT",
+    "license": "LGPL-3.0-or-later",
     "packageManager": "pnpm@11.10.0",
     "engines": {
         "node": ">=22.16.0"

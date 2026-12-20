@@ -5,7 +5,7 @@ import { useDialog } from './dialog'
 import { kInstance } from './instance'
 import { kInstanceFiles } from './instanceFiles'
 import { UnresolvedFilesDialogKey } from './instanceUpdate'
-import { LaunchMenuItem } from './launchButton'
+import type { LaunchMenuItem } from './launchButton'
 import { kInstanceVersionInstall } from './instanceVersionInstall'
 import type { RendererActionScope } from '@/rendererAction'
 

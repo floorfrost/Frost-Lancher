@@ -300,6 +300,17 @@ export function useLocalizedTaskFunc() {
       return { title, subtitle: t('blueprint.install') }
     }
 
+    // Horizon Tasks
+    if (task.type === 'installHorizon') {
+      return { title: t('horizon.installEngine'), subtitle: task.tag }
+    }
+    if (task.type === 'prepareHorizon') {
+      return { title: t('horizon.prepareResources'), subtitle: task.tag }
+    }
+    if (task.type === 'installHorizonMod') {
+      return { title: task.modId, subtitle: t('horizon.modRegistryTitle') }
+    }
+
     // Fallback for unknown task types (exhaustive check)
     const _exhaustive: never = task
     return { title: '', subtitle: '' }

@@ -2,6 +2,7 @@
   <SettingCard id="version-card" :title="t('version.name', 2)" icon="layers">
     <template #header-action>
       <v-btn
+        v-if="data.edition !== 'horizon'"
         :disabled="!versionHeader || isModified"
         size="small"
         variant="text"

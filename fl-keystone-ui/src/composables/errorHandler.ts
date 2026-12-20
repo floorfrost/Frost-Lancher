@@ -1,4 +1,4 @@
-import { NetworkException, BedrockException } from '@xmcl/runtime-api'
+import { NetworkException, BedrockException, HorizonException } from '@xmcl/runtime-api'
 import { useDialog } from './dialog'
 import { Notify } from './notifier'
 import { useExceptionHandler } from '@/composables/exception'
@@ -18,6 +18,13 @@ export function useDefaultErrorHandler(notify: Notify) {
     })
   })
   useExceptionHandler(BedrockException, (e) => {
+    const message: string = tError(e)
+    notify({
+      title: message,
+      level: 'error',
+    })
+  })
+  useExceptionHandler(HorizonException, (e) => {
     const message: string = tError(e)
     notify({
       title: message,

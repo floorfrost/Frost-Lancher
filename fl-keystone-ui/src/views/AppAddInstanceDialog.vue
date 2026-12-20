@@ -52,7 +52,7 @@
         </div>
         <div class="flex items-center gap-3">
           <v-btn-toggle
-            v-if="steps[step - 1] === 'config' && hasMinecraftLicense && bedrockSupported"
+            v-if="steps[step - 1] === 'config' && (horizonSupported || (hasMinecraftLicense && bedrockSupported))"
             data-testid="add-instance-edition"
             :model-value="creation.data.edition"
             mandatory
@@ -73,6 +73,27 @@
               {{ t('instances.editionJava') }}
             </v-btn>
             <v-btn
+              v-if="horizonSupported"
+              v-shared-tooltip="() => !hasMinecraftLicense ? t('horizon.onlineAccountLockTooltip') : undefined"
+              data-testid="add-instance-edition-horizon"
+              value="horizon"
+              size="small"
+              :disabled="loading"
+            >
+              <v-icon start size="16">bolt</v-icon>
+              {{ t('instances.editionHorizon') }}
+              <v-icon
+                v-if="!hasMinecraftLicense"
+                data-testid="add-instance-horizon-lock"
+                end
+                size="14"
+                color="warning"
+              >
+                lock
+              </v-icon>
+            </v-btn>
+            <v-btn
+              v-if="hasMinecraftLicense && bedrockSupported"
               data-testid="add-instance-edition-bedrock"
               value="bedrock"
               size="small"
@@ -247,6 +268,7 @@ import {
   ModpackServiceKey,
   waitModpackFiles,
   BedrockServiceKey,
+  HorizonServiceKey,
 } from '@xmcl/runtime-api'
 import { useDialog } from '../composables/dialog'
 import { kInstanceCreation, useInstanceCreation } from '../composables/instanceCreation'
@@ -254,6 +276,7 @@ import { AddInstanceDialogKey } from '../composables/instanceTemplates'
 import { ImportUrlDialogKey } from '@/composables/modpackPaste'
 import { useModpackFinishInstall } from '@/composables/modpackInstaller'
 import { useHasMinecraftLicense } from '@/composables/minecraftLicense'
+import { vSharedTooltip } from '@/directives/sharedTooltip'
 import { getErrorMessage } from '@/util/error'
 // TODO: collection integration for Add Instance is disabled pending a redesign.
 // import { kLocalCollections } from '@/composables/localCollections'
@@ -434,19 +457,24 @@ window.addEventListener('keydown', (e) => {
 // Install
 const router = useRouter()
 const { getInstallation, install: installBedrock, isSupported } = useService(BedrockServiceKey)
+const { isSupported: isHorizonSupported } = useService(HorizonServiceKey)
 const { fix } = injection(kInstanceVersionInstall)
 const { hasMinecraftLicense } = useHasMinecraftLicense()
 
-// Edition selector (in the dialog header). Only offered when the account is
-// licensed and the platform supports Bedrock.
+// Edition selector (in the dialog header).
 const bedrockSupported = ref(false)
 isSupported().then((v) => { bedrockSupported.value = v }).catch(() => { bedrockSupported.value = false })
+const horizonSupported = ref(true)
+isHorizonSupported().then((v) => { horizonSupported.value = v }).catch(() => { horizonSupported.value = false })
 
 // Fall back to the Java edition if the Bedrock option is no longer available
 // (e.g. the account lost its license or on unsupported platform), so the
 // mandatory toggle always has a valid selection.
-watch([hasMinecraftLicense, bedrockSupported], ([licensed, supported]) => {
+watch([hasMinecraftLicense, bedrockSupported, horizonSupported], ([licensed, supported, hSupported]) => {
   if ((!licensed || !supported) && creation.data.edition === 'bedrock') {
+    creation.data.edition = 'java'
+  }
+  if (!hSupported && creation.data.edition === 'horizon') {
     creation.data.edition = 'java'
   }
 }, { immediate: true })
@@ -454,9 +482,23 @@ watch([hasMinecraftLicense, bedrockSupported], ([licensed, supported]) => {
 const onEditionChange = (edition: InstanceEdition) => {
   creation.data.edition = edition ?? 'java'
   if (edition === 'bedrock') {
+    creation.data.runtime.horizon = ''
     creation.data.name = 'Bedrock'
-  } else if (creation.data.name === 'Bedrock') {
-    creation.data.name = ''
+  } else if (edition === 'horizon') {
+    creation.data.runtime.forge = ''
+    creation.data.runtime.fabricLoader = ''
+    creation.data.runtime.quiltLoader = ''
+    creation.data.runtime.neoForged = ''
+    creation.data.runtime.optifine = ''
+    creation.data.runtime.labyMod = ''
+    creation.data.runtime.horizon = creation.data.runtime.horizon || 'nightly'
+    creation.data.runtime.minecraft = '26.4.1'
+    if (creation.data.name === 'Bedrock') creation.data.name = ''
+  } else {
+    creation.data.runtime.horizon = ''
+    if (creation.data.name === 'Bedrock') {
+      creation.data.name = ''
+    }
   }
 }
 
@@ -521,6 +563,7 @@ async function installCollectionToInstance(newPath: string) {
 
 const onCreate = async () => {
   const isBedrock = creation.data.edition === 'bedrock'
+  const isHorizon = creation.data.edition === 'horizon' || Boolean(creation.data.runtime.horizon)
   if (isBedrock) {
     if (!hasMinecraftLicense.value) {
       notify({
@@ -555,7 +598,7 @@ const onCreate = async () => {
     } catch (e) {
       console.error(e)
     }
-  } else if (newPath === path.value) {
+  } else if (!isHorizon && newPath === path.value) {
     await fix().catch(() => {})
   }
   // TODO: re-enable installing a selected collection into the new instance

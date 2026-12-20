@@ -18,6 +18,8 @@ export const RuntimeVersionsSchema = z
     optifine: z.string().catch('').default(''),
     /** The labyMod version */
     labyMod: z.string().catch('').default(''),
+    /** Horizon Rust engine release tag */
+    horizon: z.string().catch('').default(''),
   })
 
 export type RuntimeVersions = z.infer<typeof RuntimeVersionsSchema>
@@ -29,8 +31,10 @@ export type PartialRuntimeVersions = Partial<RuntimeVersions> & { minecraft: str
  * - `java`: the classic Java Edition launched through a JVM (the default).
  * - `bedrock`: the Bedrock Edition launched through the Microsoft Store UWP
  *   package. Bedrock is only supported on the Windows build.
+ * - `horizon`: the Horizon Rust client implementing Minecraft: Java Edition
+ *   with `.hmod` content/WASM/native mods.
  */
-export const InstanceEditionSchema = z.enum(['java', 'bedrock'])
+export const InstanceEditionSchema = z.enum(['java', 'bedrock', 'horizon'])
 
 export type InstanceEdition = z.infer<typeof InstanceEditionSchema>
 
@@ -231,6 +235,7 @@ export const InstanceDataSchema = z.object({
     quiltLoader: '',
     neoForged: '',
     labyMod: '',
+    horizon: '',
   }).default({
     minecraft: '',
     forge: '',
@@ -239,6 +244,7 @@ export const InstanceDataSchema = z.object({
     quiltLoader: '',
     neoForged: '',
     labyMod: '',
+    horizon: '',
   }),
   /** The java path on the disk */
   java: z
@@ -343,6 +349,15 @@ export type Instance = InstanceDataWithTime & {
  */
 export function isBedrockInstance(instance: Pick<Partial<InstanceData>, 'edition'>): boolean {
   return instance.edition === 'bedrock'
+}
+
+/**
+ * Whether the given instance (or instance data) targets the Horizon Rust engine.
+ */
+export function isHorizonInstance(
+  instance: Pick<Partial<InstanceData>, 'edition'> & { runtime?: Pick<Partial<RuntimeVersions>, 'horizon'> },
+): boolean {
+  return instance.edition === 'horizon' || Boolean(instance.runtime?.horizon)
 }
 
 /**

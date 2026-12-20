@@ -21,13 +21,16 @@ import { vRovingTabindex } from '@/directives/rovingTabindex'
 import { vSharedTooltip } from '@/directives/sharedTooltip'
 import { getInstanceIcon } from '@/util/favicon'
 import { injection } from '@/util/inject'
+import { useHasMinecraftLicense } from '@/composables/minecraftLicense'
 import { useFocus, useLocalStorage } from '@vueuse/core'
-import { Instance } from '@xmcl/instance'
+import { Instance, isHorizonInstance } from '@xmcl/instance'
 import { Ref, computed, nextTick, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import MeProfilePanel from './MeProfilePanel.vue'
 
 const { t } = useI18n()
+const { hasMinecraftLicense } = useHasMinecraftLicense()
+const isHorizonLocked = (inst: Instance) => isHorizonInstance(inst) && !hasMinecraftLicense.value
 const { isDark } = injection(kTheme)
 const arrowColor = computed(() => (isDark.value ? 'white' : 'black'))
 const { news } = useMojangNews()
@@ -468,19 +471,29 @@ useTutorial(
                 <div v-if="pinnedInstances.includes(instance.path)" class="pin-badge">
                   <v-icon size="x-small" color="white" class="text-[8px]" aria-hidden="true">push_pin</v-icon>
                 </div>
+                <div
+                  v-if="isHorizonLocked(instance)"
+                  v-shared-tooltip="() => t('horizon.onlineAccountLockTooltip')"
+                  data-testid="me-instance-horizon-lock"
+                  class="lock-badge"
+                  :aria-label="t('horizon.onlineAccountLockTooltip')"
+                  @click.stop
+                >
+                  <v-icon size="x-small" color="white" class="text-[8px]" aria-hidden="true">lock</v-icon>
+                </div>
               </div>
               <div class="instance-info">
                 <div class="instance-name">{{ instance.name }}</div>
                 <div class="instance-version">{{ instance.runtime.minecraft }}</div>
               </div>
               <v-btn
-                v-shared-tooltip="() => t('launch.launch')"
+                v-shared-tooltip="() => isHorizonLocked(instance) ? t('horizon.onlineAccountLockTooltip') : t('launch.launch')"
                 class="instance-play-button"
-                color="primary"
+                :color="isHorizonLocked(instance) ? 'warning' : 'primary'"
                 variant="text"
                 size="small"
-                icon="play_arrow"
-                :aria-label="t('launch.launch')"
+                :icon="isHorizonLocked(instance) ? 'lock' : 'play_arrow'"
+                :aria-label="isHorizonLocked(instance) ? t('horizon.onlineAccountLockTooltip') : t('launch.launch')"
                 @click.stop="launchInstance(instance.path)"
               />
             </div>
@@ -782,6 +795,23 @@ useTutorial(
   justify-content: center;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
   pointer-events: none;
+}
+
+.lock-badge {
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  width: 16px;
+  height: 16px;
+  background-color: #f59e0b;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  z-index: 2;
+  pointer-events: auto;
+  cursor: help;
 }
 
 .section-header-item {

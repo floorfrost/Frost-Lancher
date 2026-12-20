@@ -151,9 +151,8 @@ import { useInstanceCreation } from '@/composables/instanceCreation'
 import { useHasMinecraftLicense } from '@/composables/minecraftLicense'
 import { useMinecraftVersions } from '@/composables/version'
 import { kLocalVersions } from '@/composables/versionLocal'
+import type { InstanceEdition } from '@xmcl/instance'
 import { BedrockServiceKey } from '@xmcl/runtime-api'
-
-type InstanceEdition = 'java' | 'bedrock'
 
 const props = defineProps<{
   modelValue: boolean
@@ -194,9 +193,17 @@ const { hasMinecraftLicense } = useHasMinecraftLicense()
 function onSelectEdition(edition: InstanceEdition) {
   creation.data.edition = edition
   if (edition === 'bedrock') {
+    creation.data.runtime.horizon = ''
     creation.data.name = 'Bedrock'
-  } else if (creation.data.name === 'Bedrock') {
-    creation.data.name = ''
+  } else if (edition === 'horizon') {
+    creation.data.runtime.horizon = creation.data.runtime.horizon || 'nightly'
+    creation.data.runtime.minecraft = '26.4.1'
+    if (creation.data.name === 'Bedrock') creation.data.name = ''
+  } else {
+    creation.data.runtime.horizon = ''
+    if (creation.data.name === 'Bedrock') {
+      creation.data.name = ''
+    }
   }
 }
 
@@ -215,6 +222,7 @@ const creating = ref(false)
 async function onCreateInstance() {
   if (creating.value) return
   const isBedrock = creation.data.edition === 'bedrock'
+  const isHorizon = creation.data.edition === 'horizon' || Boolean(creation.data.runtime.horizon)
   if (isBedrock && !hasMinecraftLicense.value) {
     notify({
       level: 'error',
@@ -246,7 +254,7 @@ async function onCreateInstance() {
         } catch (e) {
           console.error(e)
         }
-      } else {
+      } else if (!isHorizon) {
         await fix().catch(() => {})
       }
       notify({

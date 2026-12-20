@@ -12,6 +12,9 @@ export function getInstanceIcon(instance: InstanceData, status: ServerStatus | u
     if (instance.edition === 'bedrock') {
       return BuiltinImages.bedrock
     }
+    if (instance.edition === 'horizon' || instance.runtime.horizon) {
+      return BuiltinImages.horizon
+    }
     if (instance.runtime.forge) {
       return BuiltinImages.forge
     } else if (instance.runtime.neoForged) {

@@ -31,17 +31,18 @@
         </Transition>
         <HomeBedrock v-if="isBedrock" />
         <template v-else>
+          <HomeHorizon v-if="isHorizon" />
           <HomeGrid />
           <HomeUpstreamCurseforge
-            v-if="instance.upstream && instance.upstream.type === 'curseforge-modpack'"
+            v-if="!isHorizon && instance.upstream && instance.upstream.type === 'curseforge-modpack'"
             :id="instance.upstream.modId"
           />
           <HomeUpstreamModrinth
-            v-else-if="instance.upstream && instance.upstream.type === 'modrinth-modpack'"
+            v-else-if="!isHorizon && instance.upstream && instance.upstream.type === 'modrinth-modpack'"
             :id="instance.upstream.projectId"
           />
           <HomeUpstreamFeedTheBeast
-            v-else-if="instance.upstream && instance.upstream.type === 'ftb-modpack'"
+            v-else-if="!isHorizon && instance.upstream && instance.upstream.type === 'ftb-modpack'"
             :id="instance.upstream.id"
           />
         </template>
@@ -70,11 +71,12 @@ import { useInFocusMode } from '@/composables/uiLayout'
 import { useHomeFocusCards } from '@/composables/homeCards'
 import { vContextMenu } from '@/directives/contextMenu'
 import { injection } from '@/util/inject'
-import { isBedrockInstance } from '@xmcl/instance'
+import { isBedrockInstance, isHorizonInstance } from '@xmcl/instance'
 import type { DriveStep } from 'driver.js'
 import HomeCriticalError from './HomeCriticalError.vue'
 import HomeFocusFooter from './HomeFocusFooterV2.vue'
 import HomeBedrock from './HomeBedrock.vue'
+import HomeHorizon from './HomeHorizon.vue'
 import HomeCharacterStage from './HomeCharacterStage.vue'
 import HomeGrid from './HomeGrid.vue'
 import HomeUpstreamCurseforge from './HomeUpstreamCurseforge.vue'
@@ -85,6 +87,7 @@ const isFocus = useInFocusMode()
 const { getBackgroundMenu: getFocusBackgroundMenu } = useHomeFocusCards()
 const { instance } = injection(kInstance)
 const isBedrock = computed(() => isBedrockInstance(instance.value))
+const isHorizon = computed(() => isHorizonInstance(instance.value))
 
 watch(isBedrock, (bedrock) => {
   if (bedrock) {

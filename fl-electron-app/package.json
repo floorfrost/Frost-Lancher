@@ -2,10 +2,10 @@
     "name": "xmcl",
     "private": true,
     "main": "./index.js",
-    "version": "0.78.8",
+    "version": "0.78.9",
     "author": "ci010 <cijhn@hotmail.com>",
     "description": "FL - An open-source launcher for Minecraft",
-    "license": "MIT",
+    "license": "LGPL-3.0-or-later",
     "engines": {
         "node": ">=22.16.0"
     },

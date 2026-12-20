@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "description": "Prebuilt app.asar bundle of XMCL for one platform, published per release so mirrors (e.g. npmmirror.com in mainland China) can serve the asar hot-update payload and the portable script installer. Published as @xmcl/app-<platform>.",
   "electron": "0.0.0",
-  "license": "MIT",
+  "license": "LGPL-3.0-or-later",
   "repository": {
     "type": "git",
     "url": "https://github.com/Voxelum/x-minecraft-launcher.git",
