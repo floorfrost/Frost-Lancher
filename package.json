@@ -1,5 +1,5 @@
 {
-    "version": "0.78.9",
+    "version": "0.78.10",
     "private": true,
     "license": "LGPL-3.0-or-later",
     "packageManager": "pnpm@11.10.0",

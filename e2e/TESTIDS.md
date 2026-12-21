@@ -242,7 +242,7 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `home-screenshots-action` | [`fl-keystone-ui/src/views/HomeActions.vue#L12`](../fl-keystone-ui/src/views/HomeActions.vue#L12) |
 | `home-server-card` | [`fl-keystone-ui/src/views/HomeServerCard.vue#L3`](../fl-keystone-ui/src/views/HomeServerCard.vue#L3) |
 | `home-world-card` | [`fl-keystone-ui/src/views/HomeWorldCard.vue#L3`](../fl-keystone-ui/src/views/HomeWorldCard.vue#L3) |
-| `horizon-mods-panel` | [`fl-keystone-ui/src/components/HorizonModsPanel.vue#L2`](../fl-keystone-ui/src/components/HorizonModsPanel.vue#L2) |
+| `horizon-mods-panel` | [`fl-keystone-ui/src/components/HorizonModsPanel.vue#L3`](../fl-keystone-ui/src/components/HorizonModsPanel.vue#L3) |
 | `install-incompatible-alert` | [`fl-keystone-ui/src/views/HomeInstanceInstallDialog.vue#L88`](../fl-keystone-ui/src/views/HomeInstanceInstallDialog.vue#L88) |
 | `install-instance-confirm` | [`fl-keystone-ui/src/views/HomeInstanceInstallDialog.vue#L287`](../fl-keystone-ui/src/views/HomeInstanceInstallDialog.vue#L287) |
 | `install-version-confirm` | [`fl-keystone-ui/src/components/StoreProjectInstallVersionDialog.vue#L97`](../fl-keystone-ui/src/components/StoreProjectInstallVersionDialog.vue#L97) |

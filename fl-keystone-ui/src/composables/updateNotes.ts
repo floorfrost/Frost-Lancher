@@ -108,6 +108,20 @@ export function parseGithubReleaseBody(body: string, fallbackTitle?: string): Up
 
 export const BUNDLED_UPDATE_NOTES: UpdateNoteRelease[] = [
   {
+    version: '0.78.10',
+    tag: 'v0.78.10',
+    title: 'Horizon Mod Registry UI Redesign & Filtering Fixes',
+    date: '2026-12-21',
+    summary: 'Fixed collapsed mod cards in the Horizon Mod Registry, added frosted-glass styling, fixed shaderpack & search filtering, and added project details & pagination.',
+    releaseUrl: `${GITHUB_RELEASE_TAG_BASE}/v0.78.10`,
+    source: 'bundled',
+    highlights: [
+      { category: 'Fix', text: 'Fixed flexbox height collapse across Content / WASM, Native Rust, and Shaders lists plus the oversized Native Rust info alert in Horizon Mod Registry.' },
+      { category: 'Fix', text: 'Included shaderpack entries under Shaders, guarded missing project tags during search, and replaced the silent 80-item cutoff with incremental pagination.' },
+      { category: 'UI', text: 'Redesigned Horizon Mod Registry rows, segmented tabs, category count pills, Popular/A-Z sorting, and markdown project detail dialog to match Frost Launcher frosted-glass surfaces.' },
+    ],
+  },
+  {
     version: '0.78.9',
     tag: 'v0.78.9',
     title: 'Horizon Rust Engine, LGPL-3.0 Licensing & Account Safeguards',
@@ -297,7 +311,7 @@ export const BUNDLED_UPDATE_NOTES: UpdateNoteRelease[] = [
   },
 ]
 
-export const CURRENT_LAUNCHER_VERSION = BUNDLED_UPDATE_NOTES[0]?.version || '0.78.9'
+export const CURRENT_LAUNCHER_VERSION = BUNDLED_UPDATE_NOTES[0]?.version || '0.78.10'
 
 export function resolveInstalledVersion(runtimeVersion?: string): string {
   const clean = normalizeVersion(runtimeVersion || '')
