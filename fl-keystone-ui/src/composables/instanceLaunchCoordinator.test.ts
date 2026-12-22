@@ -1,12 +1,16 @@
 vi.mock('./commandHost', () => ({ useRendererCommandHost: vi.fn() }))
-import type { LaunchService } from '@xmcl/runtime-api'
+import type { HorizonService, LaunchService } from '@xmcl/runtime-api'
 import { effectScope } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import type { RendererCommandHost } from './commandHost'
 import { useInstanceLaunchCoordinator } from './instanceLaunchCoordinator'
 
-function createHarness(initialProcesses: Promise<any[]> = Promise.resolve([])) {
+function createHarness(
+  initialProcesses: Promise<any[]> = Promise.resolve([]),
+  initialHorizonProcesses?: Promise<any[]>,
+) {
   const listeners = new Map<string, Set<(event: any) => void>>()
+  const horizonListeners = new Map<string, Set<(event: any) => void>>()
   const launchService = {
     getGameProcesses: vi.fn().mockReturnValue(initialProcesses),
     on: vi.fn((event: string, listener: (event: any) => void) => {
@@ -18,16 +22,32 @@ function createHarness(initialProcesses: Promise<any[]> = Promise.resolve([])) {
       listeners.get(event)?.delete(listener)
     }),
   } as unknown as LaunchService
+  const horizonService = initialHorizonProcesses
+    ? ({
+        getRunningProcesses: vi.fn().mockReturnValue(initialHorizonProcesses),
+        on: vi.fn((event: string, listener: (event: any) => void) => {
+          const eventListeners = horizonListeners.get(event) ?? new Set()
+          eventListeners.add(listener)
+          horizonListeners.set(event, eventListeners)
+        }),
+        removeListener: vi.fn((event: string, listener: (event: any) => void) => {
+          horizonListeners.get(event)?.delete(listener)
+        }),
+      } as unknown as HorizonService)
+    : undefined
   const commandHost = {
     dispatch: vi.fn(),
   } as unknown as RendererCommandHost
   const scope = effectScope()
-  const coordinator = scope.run(() => useInstanceLaunchCoordinator(commandHost, launchService))!
+  const coordinator = scope.run(() => useInstanceLaunchCoordinator(commandHost, launchService, horizonService))!
   const emit = (event: string, payload: any) => {
     for (const listener of listeners.get(event) ?? []) listener(payload)
   }
+  const emitHorizon = (event: string, payload: any) => {
+    for (const listener of horizonListeners.get(event) ?? []) listener(payload)
+  }
 
-  return { coordinator, emit, scope }
+  return { coordinator, emit, emitHorizon, horizonService, scope }
 }
 
 describe('instance launch coordinator', () => {
@@ -87,5 +107,28 @@ describe('instance launch coordinator', () => {
 
     expect(coordinator.isRunning('instance-a')).toBe(false)
     scope.stop()
+  })
+
+  it('tracks Horizon instances across horizon-start, horizon-exit, and initial snapshot', async () => {
+    let resolveHorizon!: (processes: any[]) => void
+    const initialHorizon = new Promise<any[]>((resolve) => { resolveHorizon = resolve })
+    const { coordinator, emitHorizon, horizonService, scope } = createHarness(Promise.resolve([]), initialHorizon)
+
+    emitHorizon('horizon-start', { instancePath: 'instance-horizon', pid: 700 })
+    expect(coordinator.isRunning('instance-horizon')).toBe(true)
+
+    // Simulate a process that exited before initial Horizon snapshot settled
+    emitHorizon('horizon-exit', { instancePath: 'instance-old', pid: 699 })
+    resolveHorizon([{ instancePath: 'instance-old', pid: 699 }])
+    await initialHorizon
+    await Promise.resolve()
+    expect(coordinator.isRunning('instance-old')).toBe(false)
+
+    emitHorizon('horizon-exit', { instancePath: 'instance-horizon', pid: 700 })
+    expect(coordinator.isRunning('instance-horizon')).toBe(false)
+
+    scope.stop()
+    expect(horizonService!.removeListener).toHaveBeenCalledWith('horizon-start', expect.any(Function))
+    expect(horizonService!.removeListener).toHaveBeenCalledWith('horizon-exit', expect.any(Function))
   })
 })

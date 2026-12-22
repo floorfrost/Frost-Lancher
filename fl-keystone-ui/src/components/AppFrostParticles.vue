@@ -9,13 +9,11 @@
 import { kTheme } from '@/composables/theme'
 import { useMotionSettings } from '@/composables/motion'
 import { getCappedDevicePixelRatio } from '@/composables/renderPause'
-import { SkinAnimationType, useSkinAnimation } from '@/composables/userSkinAnimation'
 import { injection } from '@/util/inject'
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const { isDark } = injection(kTheme)
-const { selectedAnimation } = useSkinAnimation()
 const { shouldPauseRender, particleBudget, prefersReduced } = useMotionSettings()
 
 interface Particle {
@@ -31,65 +29,30 @@ interface Particle {
   swayAmount: number
   pulseSpeed: number
   color: string
-  streakLen: number
 }
 
-interface StanceParticleProfile {
+interface ParticleProfile {
   colors: string[]
   glowRgb: string
   vxRange: [number, number]
   vyRange: [number, number]
   swaySpeedRange: [number, number]
   swayAmountRange: [number, number]
-  streakLen: number
 }
 
-const STANCE_PROFILES: Record<SkinAnimationType, StanceParticleProfile> = {
-  frost: {
-    colors: ['224, 242, 254', '186, 230, 253', '255, 255, 255', '240, 249, 255', '147, 197, 253'],
-    glowRgb: '186, 230, 253',
-    vxRange: [-0.125, 0.125],
-    vyRange: [0.4, 0.95],
-    swaySpeedRange: [0.008, 0.023],
-    swayAmountRange: [0.4, 1.0],
-    streakLen: 0,
-  },
-  slayer: {
-    colors: ['255, 138, 76', '251, 146, 60', '253, 224, 71', '248, 113, 113', '255, 237, 213'],
-    glowRgb: '251, 146, 60',
-    vxRange: [-0.18, 0.18],
-    vyRange: [-0.95, -0.38],
-    swaySpeedRange: [0.014, 0.03],
-    swayAmountRange: [0.45, 1.1],
-    streakLen: 0,
-  },
-  jett: {
-    colors: ['224, 242, 254', '125, 211, 252', '255, 255, 255', '186, 230, 253'],
-    glowRgb: '56, 189, 248',
-    vxRange: [0.65, 1.35],
-    vyRange: [-0.35, -0.05],
-    swaySpeedRange: [0.01, 0.024],
-    swayAmountRange: [0.2, 0.55],
-    streakLen: 9,
-  },
-  gojo: {
-    colors: ['254, 249, 195', '253, 224, 71', '255, 255, 255', '254, 240, 138'],
-    glowRgb: '250, 204, 21',
-    vxRange: [-0.08, 0.08],
-    vyRange: [-0.48, -0.18],
-    swaySpeedRange: [0.006, 0.016],
-    swayAmountRange: [0.25, 0.6],
-    streakLen: 0,
-  },
-  ender: {
-    colors: ['192, 132, 252', '216, 180, 254', '232, 121, 249', '103, 232, 249', '167, 139, 250'],
-    glowRgb: '192, 132, 252',
-    vxRange: [-0.22, 0.22],
-    vyRange: [-0.75, -0.25],
-    swaySpeedRange: [0.012, 0.028],
-    swayAmountRange: [0.55, 1.2],
-    streakLen: 0,
-  },
+const FROST_DARK_PROFILE: ParticleProfile = {
+  colors: ['224, 242, 254', '186, 230, 253', '255, 255, 255', '240, 249, 255', '147, 197, 253'],
+  glowRgb: '186, 230, 253',
+  vxRange: [-0.125, 0.125],
+  vyRange: [0.4, 0.95],
+  swaySpeedRange: [0.008, 0.023],
+  swayAmountRange: [0.4, 1.0],
+}
+
+const FROST_LIGHT_PROFILE: ParticleProfile = {
+  ...FROST_DARK_PROFILE,
+  colors: ['14, 165, 233', '56, 189, 248', '2, 132, 199', '125, 211, 252'],
+  glowRgb: '56, 189, 248',
 }
 
 let animationId: number | null = null
@@ -109,17 +72,8 @@ function randomIn([min, max]: [number, number]): number {
   return min + Math.random() * (max - min)
 }
 
-function getActiveProfile(): StanceParticleProfile {
-  const stance = selectedAnimation.value
-  const base = STANCE_PROFILES[stance] || STANCE_PROFILES.frost
-  if (stance === 'frost' && !isDark.value) {
-    return {
-      ...base,
-      colors: ['14, 165, 233', '56, 189, 248', '2, 132, 199', '125, 211, 252'],
-      glowRgb: '56, 189, 248',
-    }
-  }
-  return base
+function getActiveProfile(): ParticleProfile {
+  return isDark.value ? FROST_DARK_PROFILE : FROST_LIGHT_PROFILE
 }
 
 function prefersReducedMotion(): boolean {
@@ -143,16 +97,11 @@ function onMouseLeave() {
   mouseY = -1000
 }
 
-function spawnCoordinate(w: number, h: number, profile: StanceParticleProfile, initial: boolean): { x: number; y: number } {
+function spawnCoordinate(w: number, h: number, initial: boolean): { x: number; y: number } {
   if (initial) {
     return { x: Math.random() * w, y: Math.random() * h }
   }
-  const avgVx = (profile.vxRange[0] + profile.vxRange[1]) * 0.5
-  const avgVy = (profile.vyRange[0] + profile.vyRange[1]) * 0.5
-  if (Math.abs(avgVx) > Math.abs(avgVy)) {
-    return { x: avgVx > 0 ? -16 : w + 16, y: Math.random() * h }
-  }
-  return { x: Math.random() * w, y: avgVy >= 0 ? -12 : h + 12 }
+  return { x: Math.random() * w, y: -12 }
 }
 
 function createParticle(w: number, h: number, initial = false): Particle {
@@ -161,7 +110,7 @@ function createParticle(w: number, h: number, initial = false): Particle {
   // Keep alpha subtle as requested: "halka-halka dikhe bas, zyada nahi dikhne chahiye"
   const baseAlpha = Math.random() * 0.32 + 0.18
   const color = profile.colors[Math.floor(Math.random() * profile.colors.length)]
-  const { x, y } = spawnCoordinate(w, h, profile, initial)
+  const { x, y } = spawnCoordinate(w, h, initial)
   return {
     x,
     y,
@@ -175,7 +124,6 @@ function createParticle(w: number, h: number, initial = false): Particle {
     swayAmount: randomIn(profile.swayAmountRange),
     pulseSpeed: Math.random() * 0.02 + 0.01,
     color,
-    streakLen: profile.streakLen ? profile.streakLen * (0.7 + Math.random() * 0.6) : 0,
   }
 }
 
@@ -268,34 +216,15 @@ function render(animateFrame = true, timestamp = 0) {
     const renderY = p.y + currentParallaxY * depth
     const alpha = Math.max(0.12, Math.min(0.7, p.alpha))
 
-    if (p.streakLen > 0) {
-      const tailX = renderX - p.streakLen
-      const tailY = renderY + p.streakLen * 0.22
-      ctx.lineCap = 'round'
-      ctx.beginPath()
-      ctx.moveTo(renderX, renderY)
-      ctx.lineTo(tailX, tailY)
-      ctx.strokeStyle = `rgba(${profile.glowRgb}, ${alpha * 0.34})`
-      ctx.lineWidth = Math.max(3.0, p.radius * 2.1)
-      ctx.stroke()
+    ctx.beginPath()
+    ctx.arc(renderX, renderY, p.radius * 2.2, 0, Math.PI * 2)
+    ctx.fillStyle = `rgba(${profile.glowRgb}, ${alpha * 0.28})`
+    ctx.fill()
 
-      ctx.beginPath()
-      ctx.moveTo(renderX, renderY)
-      ctx.lineTo(tailX, tailY)
-      ctx.strokeStyle = `rgba(${p.color}, ${alpha})`
-      ctx.lineWidth = Math.max(1.1, p.radius * 0.75)
-      ctx.stroke()
-    } else {
-      ctx.beginPath()
-      ctx.arc(renderX, renderY, p.radius * 2.2, 0, Math.PI * 2)
-      ctx.fillStyle = `rgba(${profile.glowRgb}, ${alpha * 0.28})`
-      ctx.fill()
-
-      ctx.beginPath()
-      ctx.arc(renderX, renderY, p.radius, 0, Math.PI * 2)
-      ctx.fillStyle = `rgba(${p.color}, ${alpha})`
-      ctx.fill()
-    }
+    ctx.beginPath()
+    ctx.arc(renderX, renderY, p.radius, 0, Math.PI * 2)
+    ctx.fillStyle = `rgba(${p.color}, ${alpha})`
+    ctx.fill()
   }
 
   if (animateFrame && !prefersReducedMotion() && !shouldPauseRender.value) {
@@ -305,23 +234,18 @@ function render(animateFrame = true, timestamp = 0) {
   }
 }
 
-function retargetParticlesForStance() {
+function retargetParticlesForTheme() {
   const profile = getActiveProfile()
   for (let i = 0; i < particles.length; i++) {
     const p = particles[i]
     p.color = profile.colors[Math.floor(Math.random() * profile.colors.length)]
-    p.vx = randomIn(profile.vxRange)
-    p.vy = randomIn(profile.vyRange)
-    p.swaySpeed = randomIn(profile.swaySpeedRange)
-    p.swayAmount = randomIn(profile.swayAmountRange)
-    p.streakLen = profile.streakLen ? profile.streakLen * (0.7 + Math.random() * 0.6) : 0
   }
   if (prefersReducedMotion()) {
     render(false)
   }
 }
 
-watch(selectedAnimation, retargetParticlesForStance)
+watch(isDark, retargetParticlesForTheme)
 
 watch(particleBudget, () => {
   resize()

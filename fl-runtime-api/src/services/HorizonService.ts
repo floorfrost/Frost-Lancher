@@ -159,8 +159,14 @@ export class HorizonException extends Exception<HorizonExceptions> {
   name = 'HorizonException'
 }
 
+export interface HorizonRunningProcess {
+  instancePath: string
+  pid: number
+}
+
 export interface HorizonServiceEventMap {
-  'horizon-exit': { instancePath: string; code: number | null; crashReportPath?: string; stderr?: string }
+  'horizon-start': HorizonRunningProcess
+  'horizon-exit': { instancePath: string; pid?: number; code: number | null; crashReportPath?: string; stderr?: string }
   'horizon-mods-changed': { instancePath: string }
 }
 
@@ -181,6 +187,7 @@ export interface HorizonService extends GenericEventEmitter<HorizonServiceEventM
   ): Promise<string>
   launch(options: HorizonLaunchOptions): Promise<{ pid: number }>
   isRunning(instancePath?: string): Promise<boolean>
+  getRunningProcesses(): Promise<HorizonRunningProcess[]>
   kill(instancePath?: string): Promise<void>
   getModIndex(force?: boolean): Promise<HorizonModIndex>
   getInstalledMods(instancePath: string): Promise<HorizonInstalledMod[]>

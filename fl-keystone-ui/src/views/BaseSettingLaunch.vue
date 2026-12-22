@@ -124,46 +124,43 @@
   </SettingCard>
 
   <v-dialog v-model="isPreviewShown" :width="720">
-    <v-card class="flex max-h-[85vh] flex-col overflow-hidden">
-      <v-toolbar color="primary" flat density="comfortable">
-        <v-app-bar-nav-icon
-          icon="terminal"
-          :ripple="false"
-          style="cursor: default"
-        />
-        <v-toolbar-title class="font-medium">
-          {{ t('instance.launchArguments') }}
-        </v-toolbar-title>
-        <v-spacer />
-        <v-chip
-          size="small"
-          variant="flat"
-          color="white"
-          class="text-primary mr-2 font-mono font-medium"
-        >
-          {{ preview.length }}
-        </v-chip>
-        <v-btn
-          v-shared-tooltip="() => previewCopied ? 'Copied' : 'Copy'"
-          :icon="previewCopied ? 'check' : 'content_copy'"
-          variant="text"
-          @click="copyPreview"
-        />
-        <v-btn
-          icon="close"
-          variant="text"
-          @click="isPreviewShown = false"
-        />
-      </v-toolbar>
+    <div class="oc-launch-args-dialog flex max-h-[85vh] flex-col overflow-hidden">
+      <div class="oc-launch-args-dialog__header flex items-center justify-between gap-3 px-5 py-3.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="oc-launch-args-dialog__icon">
+            <v-icon size="18">terminal</v-icon>
+          </div>
+          <span class="text-[15px] font-semibold text-[var(--oc-text)] truncate">
+            {{ t('instance.launchArguments') }}
+          </span>
+          <span class="oc-launch-args-dialog__count font-mono">
+            {{ preview.length }}
+          </span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button
+            v-shared-tooltip="() => previewCopied ? 'Copied' : 'Copy'"
+            type="button"
+            class="oc-btn-secondary h-8 w-8 inline-flex items-center justify-center cursor-pointer"
+            @click="copyPreview"
+          >
+            <v-icon size="16">{{ previewCopied ? 'check' : 'content_copy' }}</v-icon>
+          </button>
+          <button
+            type="button"
+            class="oc-btn-ghost h-8 w-8 inline-flex items-center justify-center cursor-pointer"
+            @click="isPreviewShown = false"
+          >
+            <v-icon size="18">close</v-icon>
+          </button>
+        </div>
+      </div>
 
-      <div
-        class="flex-1 overflow-auto p-3 font-mono text-xs"
-        style="background-color: rgba(var(--v-theme-on-surface), 0.04)"
-      >
+      <div class="oc-launch-args-dialog__body visible-scroll flex-1 overflow-auto p-3 font-mono text-xs">
         <div
           v-for="(arg, i) in preview"
           :key="i"
-          class="group flex items-start gap-3 rounded px-2 py-1 transition-colors hover:bg-[rgba(var(--v-theme-primary),0.08)]"
+          class="oc-launch-args-dialog__row group flex items-start gap-3 px-2.5 py-1.5 transition-colors"
         >
           <span
             class="select-none text-right opacity-50"
@@ -175,7 +172,7 @@
           >{{ arg }}</span>
         </div>
       </div>
-    </v-card>
+    </div>
   </v-dialog>
   <v-dialog v-model="model" width="440">
     <v-card>
@@ -351,6 +348,54 @@ const gotoSetting = () => {
   push('/setting')
 }
 </script>
+
+<style scoped>
+.oc-launch-args-dialog {
+  background: var(--oc-page, #11171c);
+  border: 1px solid var(--oc-border, rgba(255, 255, 255, 0.1));
+  border-radius: calc(14px * var(--oc-radius-scale, 1));
+  box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.6);
+  color: var(--oc-text, inherit);
+}
+
+.oc-launch-args-dialog__header {
+  background: var(--oc-page-elevated, #151c22);
+  border-bottom: 1px solid var(--oc-border, rgba(255, 255, 255, 0.1));
+}
+
+.oc-launch-args-dialog__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: calc(7px * var(--oc-radius-scale, 1));
+  background: var(--oc-brand-soft, rgba(43, 75, 255, 0.18));
+  color: var(--oc-brand, rgb(var(--v-theme-primary)));
+}
+
+.oc-launch-args-dialog__count {
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: var(--oc-component, #1e2730);
+  border: 1px solid var(--oc-border, rgba(255, 255, 255, 0.1));
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--oc-text-secondary, rgba(var(--v-theme-on-surface), 0.7));
+}
+
+.oc-launch-args-dialog__body {
+  background: var(--oc-page, #11171c);
+}
+
+.oc-launch-args-dialog__row {
+  border-radius: calc(6px * var(--oc-radius-scale, 1));
+}
+
+.oc-launch-args-dialog__row:hover {
+  background: var(--oc-ghost, rgba(255, 255, 255, 0.05));
+}
+</style>
 
 <style>
 .v-textarea.v-text-field--enclosed .v-text-field__slot textarea {

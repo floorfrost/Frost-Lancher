@@ -30,9 +30,12 @@
     </span>
     <slot />
 
-    <div class="frost-brand-badge flex items-center gap-2 select-none px-3 pointer-events-none shrink-0">
-      <img src="@/assets/logo.png" class="frost-brand-logo w-4.5 h-4.5 rounded-full object-cover shadow border border-cyan-500/40 dark:border-cyan-400/40" />
-      <span class="font-black tracking-widest text-xs text-sky-600 dark:text-cyan-400 drop-shadow-sm whitespace-nowrap">FROST LAUNCHER</span>
+    <div class="frost-brand-badge flex items-center select-none px-2.5 pointer-events-none shrink-0">
+      <img
+        :src="isDark ? frostLogoDark : frostLogoLight"
+        alt="Frost Launcher"
+        class="h-[22px] w-auto object-contain select-none"
+      >
     </div>
 
     <AppAudioPlayer
@@ -134,6 +137,8 @@ import { useWindowStyle } from '@/composables/windowStyle'
 import { kTutorial } from '@/composables/tutorial'
 import AppSystemBarBadge from '@/components/AppSystemBarBadge.vue'
 import AppAudioPlayer from '@/components/AppAudioPlayer.vue'
+import frostLogoDark from '@/assets/frost-logo-dark.png'
+import frostLogoLight from '@/assets/frost-logo-light.png'
 import { kTheme } from '@/composables/theme'
 import { useCommandPaletteVisible } from '@/composables/commandPalette'
 import { kNetworkStatus } from '@/composables/useNetworkStatus'
@@ -151,7 +156,7 @@ const props = defineProps<{
   back?: boolean
 }>()
 
-const { blurAppBar } = injection(kTheme)
+const { blurAppBar, isDark } = injection(kTheme)
 const { state: settingsState } = injection(kSettingsState)
 const { maximize, minimize, close, hide } = windowController
 const { shouldShiftBackControl, hideWindowControl } = useWindowStyle()

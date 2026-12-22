@@ -59,14 +59,4 @@ describe('HomeLaunchSkinCompanion', () => {
     expect(style).toContain('right: -80px')
     expect(script).toContain("router.push('/me?wardrobe=true')")
   })
-
-  it('renders HomeCharacterStage inside the Focus Home layout', () => {
-    const homeContent = readFileSync(new URL('./Home.vue', import.meta.url), 'utf8')
-    const parsedHome = parse(homeContent)
-    const homeTemplate = parseTemplate(parsedHome.descriptor.template!.content)
-    const homeNodes = elements(homeTemplate.children)
-
-    const stageNode = homeNodes.find(node => node.tag === 'HomeCharacterStage')
-    expect(stageNode).toBeDefined()
-  })
 })

@@ -5,7 +5,6 @@
   >
     <v-form
       lazy-validation
-      style="height: 100%;"
       :value="valid"
       class="z-1 relative"
       @input="onUpdate"
@@ -50,6 +49,29 @@
         />
       </div>
     </v-form>
+
+    <!-- Per-Instance Background Selector (25 royalty-free voxel presets + custom image) -->
+    <div class="relative z-1 mb-4 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.03] p-4">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <v-icon size="18" color="primary">wallpaper</v-icon>
+          <span class="text-sm font-bold">Instance Background</span>
+        </div>
+        <span class="text-[11px] text-medium-emphasis">
+          Shown behind Home & version card
+        </span>
+      </div>
+      <InstanceBackgroundPicker
+        :model-value="backgroundChoice"
+        :instance-name-preview="content.name || placeHolderName"
+        :subtitle-preview="`Minecraft ${content.runtime.minecraft || 'Latest'}`"
+        :minecraft-version="content.runtime.minecraft"
+        :edition="content.edition"
+        :allow-global="false"
+        @update:model-value="onUpdateBackground"
+      />
+    </div>
+
     <StepperAdvanceContent
       v-if="content.edition !== 'bedrock'"
       :valid="valid"
@@ -86,7 +108,9 @@ import { injection } from '@/util/inject'
 import { required } from '@/util/props'
 import { kInstanceCreation } from '../composables/instanceCreation'
 import { getEffectiveInstanceName, validateInstanceName } from '@/util/instanceName'
+import type { InstanceBackgroundChoice } from '@/composables/instanceBackgroundPresets'
 import ErrorView from './ErrorView.vue'
+import InstanceBackgroundPicker from './InstanceBackgroundPicker.vue'
 import InstanceManifestFileTree from './InstanceManifestFileTree.vue'
 import StepperAdvanceContent from './StepperAdvanceContent.vue'
 
@@ -95,7 +119,7 @@ defineProps({
 })
 const emit = defineEmits(['update:valid'])
 const { t } = useI18n()
-const { data: content, files, loading, error, placeHolderName } = injection(kInstanceCreation)
+const { data: content, files, loading, error, placeHolderName, backgroundChoice } = injection(kInstanceCreation)
 const { instances } = injection(kInstances)
 
 const nameValidationErrors: Record<string, string> = {
@@ -124,6 +148,10 @@ const scrollElement = ref<HTMLElement | null>(null)
 
 const onUpdate = ($event: any) => {
   emit('update:valid', $event)
+}
+
+const onUpdateBackground = (choice: InstanceBackgroundChoice) => {
+  backgroundChoice.value = choice
 }
 
 provideFileNodes(computed(() => files.value.map(f => ({

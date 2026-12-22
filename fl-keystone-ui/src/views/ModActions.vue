@@ -4,29 +4,30 @@
     role="toolbar"
     aria-orientation="horizontal"
     :aria-label="t('mod.name', 2)"
-    class="flex items-center justify-end gap-3"
+    class="flex items-center justify-end gap-2"
   >
-    <v-btn
+    <button
       v-if="i18nEnabled"
       v-shared-tooltip="() => 'Alt'"
-      icon
-      variant="text"
-      size="large"
+      type="button"
+      class="oc-btn-secondary w-10 h-10 p-0 inline-flex items-center justify-center cursor-pointer"
+      :class="{ '!border-[var(--oc-brand)] !text-[var(--oc-brand)]': isEnabledState }"
       :aria-pressed="isEnabledState"
-      :class="{ 'v-btn--active': isEnabledState }"
+      aria-label="Translate"
       @click="isEnabledState = !isEnabledState"
     >
-      <v-icon>translate</v-icon>
-    </v-btn>
-    <v-btn
+      <v-icon size="19">translate</v-icon>
+    </button>
+    <button
       v-shared-tooltip="() => t('mod.showDirectory')"
-      icon
-      size="large"
-      variant="text"
+      type="button"
+      data-testid="mods-open-folder"
+      class="oc-btn-secondary w-10 h-10 p-0 inline-flex items-center justify-center cursor-pointer"
+      :aria-label="t('mod.showDirectory')"
       @click="showDirectory(path)"
     >
-      <v-icon>folder</v-icon>
-    </v-btn>
+      <v-icon size="19">folder</v-icon>
+    </button>
   </div>
 </template>
 <script lang="ts" setup>
@@ -44,26 +45,3 @@ const { path } = injection(kInstance)
 const { isEnabledState } = injection(kLocalizedContent)
 const { t } = useI18n()
 </script>
-
-<style scoped>
-.sun {
-  opacity: 1;
-}
-
-.moon {
-  opacity: 0;
-}
-
-.dark .sun {
-  opacity: 0;
-}
-
-.dark .moon {
-  opacity: 1;
-}
-
-.dark .VPSwitchAppearance :deep(.check) {
-  /*rtl:ignore*/
-  transform: translateX(28px);
-}
-</style>

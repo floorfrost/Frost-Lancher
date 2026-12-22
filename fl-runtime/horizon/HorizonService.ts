@@ -12,6 +12,7 @@ import {
   HorizonRegistryProject,
   HorizonRegistryVersion,
   HorizonRelease,
+  HorizonRunningProcess,
   HorizonService as IHorizonService,
   HorizonServiceKey,
   HorizonSessionPayload,
@@ -771,6 +772,7 @@ export class HorizonService extends AbstractService implements IHorizonService {
       throw new HorizonException({ type: 'horizonLaunchFailed' }, 'Failed to spawn horizon-client process.')
     }
 
+    const pid = child.pid
     this.runningProcesses.set(options.instancePath, child)
     if (supports('--session-stdin')) {
       child.stdin.write(`${JSON.stringify(session)}\n`)
@@ -778,6 +780,25 @@ export class HorizonService extends AbstractService implements IHorizonService {
     child.stdin.end()
 
     let stderrText = ''
+    let exited = false
+    const emitExit = (code: number | null) => {
+      if (exited) return
+      exited = true
+      if (this.runningProcesses.get(options.instancePath) === child) {
+        this.runningProcesses.delete(options.instancePath)
+      }
+      const lines = stderrText.trim().split(/\r?\n/)
+      const lastLine = lines[lines.length - 1] ?? ''
+      const crashMatch = lastLine.match(/Horizon:\s*crash report saved to\s+(.+)$/i)
+      this.emit('horizon-exit', {
+        instancePath: options.instancePath,
+        pid,
+        code,
+        crashReportPath: crashMatch?.[1]?.trim(),
+        stderr: stderrText.slice(-4096),
+      })
+    }
+
     child.stdout.on('data', (d: Buffer) => {
       this.log(`[horizon-client] ${d.toString('utf8').trimEnd()}`)
     })
@@ -786,20 +807,41 @@ export class HorizonService extends AbstractService implements IHorizonService {
       stderrText += text
       this.warn(`[horizon-client] ${text.trimEnd()}`)
     })
+    child.on('error', (err) => {
+      stderrText += `\n${err.message}`
+      emitExit(null)
+    })
     child.on('close', (code) => {
-      this.runningProcesses.delete(options.instancePath)
-      const lines = stderrText.trim().split(/\r?\n/)
-      const lastLine = lines[lines.length - 1] ?? ''
-      const crashMatch = lastLine.match(/Horizon:\s*crash report saved to\s+(.+)$/i)
-      this.emit('horizon-exit', {
-        instancePath: options.instancePath,
-        code,
-        crashReportPath: crashMatch?.[1]?.trim(),
-        stderr: stderrText.slice(-4096),
-      })
+      emitExit(code)
     })
 
-    return { pid: child.pid }
+    this.emit('horizon-start', {
+      instancePath: options.instancePath,
+      pid,
+    })
+
+    return { pid }
+  }
+
+  /** Return PIDs of currently running Horizon client processes. */
+  getProcesses(): number[] {
+    const pids: number[] = []
+    for (const proc of this.runningProcesses.values()) {
+      if (typeof proc.pid === 'number') {
+        pids.push(proc.pid)
+      }
+    }
+    return pids
+  }
+
+  async getRunningProcesses(): Promise<HorizonRunningProcess[]> {
+    const processes: HorizonRunningProcess[] = []
+    for (const [instancePath, proc] of this.runningProcesses.entries()) {
+      if (typeof proc.pid === 'number') {
+        processes.push({ instancePath, pid: proc.pid })
+      }
+    }
+    return processes
   }
 
   async isRunning(instancePath?: string): Promise<boolean> {

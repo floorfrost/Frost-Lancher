@@ -92,7 +92,7 @@ for (const unusedRel of [
   }
 }
 
-let pkgVersion = '0.78.10'
+let pkgVersion = '0.78.11'
 const rootPkgPath = overlayResolve(overlayScriptDir, '..', '..', 'package.json')
 if (pathExists(rootPkgPath)) {
   pkgVersion = JSON.parse(readFileSync(rootPkgPath, 'utf8')).version || pkgVersion

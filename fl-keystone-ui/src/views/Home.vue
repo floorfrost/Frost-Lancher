@@ -2,20 +2,24 @@
   <div
     ref="scrollElement"
     class="select-none"
-    :class="{ 'flex-1 min-h-0 flex flex-col': isFocus }"
-    v-context-menu="isFocus ? getFocusBackgroundMenu : undefined"
+    :class="{ 'flex-1 min-h-0 flex flex-col': isFocus || isOneClientHeroOrVersions }"
+    v-context-menu="!isOneClientShell && isFocus ? getFocusBackgroundMenu : undefined"
   >
     <HomeCriticalError />
-    <div class="relative flex-1 min-h-0 flex flex-col">
+    <template v-if="isOneClientHeroOrVersions">
+      <div class="relative flex-1 min-h-0 flex flex-col overflow-hidden">
+        <Transition name="oc-stack" mode="out-in">
+          <HomeOneClientHero v-if="homeDrawerView === 'hero'" key="oc-hero" />
+          <HomeOneClientVersions v-else key="oc-versions" />
+        </Transition>
+      </div>
+    </template>
+    <div v-else class="relative flex-1 min-h-0 flex flex-col">
       <transition name="frost-mode-morph">
-        <div v-if="!isFocus" key="dashboard" class="mx-3 relative">
-        <!-- 3D Center Floating Character Stage -->
-        <div class="flex justify-center w-full my-2">
-          <HomeCharacterStage />
-        </div>
+        <div v-if="isOneClientWorkspace || !isFocus" key="dashboard" class="mx-3 relative">
 
         <Transition name="slide-y-reverse-transition">
-          <div v-if="!isBedrock" class="flex items-center justify-center gap-1 sticky top-40 z-3">
+          <div v-if="!isBedrock && !isOneClientWorkspace" class="flex items-center justify-center gap-1 sticky top-40 z-3">
             <v-divider class="divider mx-0" />
             <v-btn
               class="z-4"
@@ -48,10 +52,6 @@
         </template>
       </div>
       <div v-else key="focus" class="flex-1 min-h-0 w-full relative overflow-hidden">
-        <!-- 3D Center Stage in Focus View (Vertically Elevated Floating in Air) -->
-        <div class="focus-center-stage-container absolute inset-0 flex items-center justify-center -translate-y-8 pointer-events-none z-10">
-          <HomeCharacterStage class="pointer-events-auto" />
-        </div>
         <HomeFocusFooter class="absolute bottom-0 left-0 pb-[26px] z-20 pointer-events-none" />
       </div>
     </transition>
@@ -77,11 +77,20 @@ import HomeCriticalError from './HomeCriticalError.vue'
 import HomeFocusFooter from './HomeFocusFooterV2.vue'
 import HomeBedrock from './HomeBedrock.vue'
 import HomeHorizon from './HomeHorizon.vue'
-import HomeCharacterStage from './HomeCharacterStage.vue'
 import HomeGrid from './HomeGrid.vue'
+import HomeOneClientHero from './HomeOneClientHero.vue'
+import HomeOneClientVersions from './HomeOneClientVersions.vue'
 import HomeUpstreamCurseforge from './HomeUpstreamCurseforge.vue'
 import HomeUpstreamFeedTheBeast from './HomeUpstreamFeedTheBeast.vue'
 import HomeUpstreamModrinth from './HomeUpstreamModrinth.vue'
+import { useOneClientLayout } from '@/composables/oneClientLayout'
+import { IS_ANDROID } from '@/composables/platformTarget'
+
+
+const isOneClientShell = computed(() => !IS_ANDROID)
+const { homeDrawerView } = useOneClientLayout()
+const isOneClientHeroOrVersions = computed(() => isOneClientShell.value && homeDrawerView.value !== 'workspace')
+const isOneClientWorkspace = computed(() => isOneClientShell.value && homeDrawerView.value === 'workspace')
 
 const isFocus = useInFocusMode()
 const { getBackgroundMenu: getFocusBackgroundMenu } = useHomeFocusCards()

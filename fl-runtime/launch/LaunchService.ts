@@ -1,6 +1,6 @@
 import { recoverRestore } from '~/infra/recoverRestore'
 import { getRestoreGate } from '~/infra/restoreGate'
-import { DEFAULT_EXTRA_JVM_ARGS, MinecraftFolder, type LaunchOption as ResolvedLaunchOptions, type ResolvedVersion, type ServerOptions, type ResolvedServerVersion, createMinecraftProcessWatcher, generateArguments, generateArgumentsServer, launch, launchServer } from '@xmcl/core'
+import { MinecraftFolder, type LaunchOption as ResolvedLaunchOptions, type ResolvedVersion, type ServerOptions, type ResolvedServerVersion, createMinecraftProcessWatcher, generateArguments, generateArgumentsServer, launch, launchServer } from '@xmcl/core'
 import { AUTHORITY_DEV, AUTHORITY_MICROSOFT, type CreateLaunchShortcutOptions, type GameProcess, type LaunchService as ILaunchService, LaunchException, type LaunchOptions, LaunchServiceKey } from '@xmcl/runtime-api'
 import { offline } from '@xmcl/user'
 import { ChildProcess, spawn } from 'child_process'
@@ -30,6 +30,7 @@ import { UTF8 } from '../util/encoding'
 import type { LaunchMiddleware } from './LaunchMiddleware'
 import { ensureDir } from '@xmcl/installer/utils'
 import { LaunchHistoryStore } from './LaunchHistoryStore'
+import { resolveClientLaunchJvmConfig } from './jvmTuning'
 import { runWithInternalSpan } from '../infra/telemetry_context'
 
 type TrackedGameProcess = GameProcess & {
@@ -204,8 +205,11 @@ export class LaunchService extends AbstractService implements ILaunchService {
 
     const minecraftFolder = new MinecraftFolder(options.gameDirectory)
 
-    const minMemory: number | undefined = options.minMemory
-    const maxMemory: number | undefined = options.maxMemory
+    const jvmConfig = resolveClientLaunchJvmConfig({
+      minMemory: options.minMemory,
+      maxMemory: options.maxMemory,
+      vmOptions: options.vmOptions,
+    })
 
     const launcherName = `FL (${this.app.version})`
     const javawPath = join(dirname(javaPath), process.platform === 'win32' ? 'javaw.exe' : 'javaw')
@@ -221,8 +225,8 @@ export class LaunchService extends AbstractService implements ILaunchService {
       gamePath: minecraftFolder.root,
       resourcePath: this.getPath(),
       javaPath: validJavaPath,
-      minMemory,
-      maxMemory,
+      minMemory: jvmConfig.minMemory,
+      maxMemory: jvmConfig.maxMemory,
       version,
       server: options.server
         ? {
@@ -236,13 +240,7 @@ export class LaunchService extends AbstractService implements ILaunchService {
         cwd: minecraftFolder.root,
         env: { ...process.env, ...options.env },
       },
-      extraJVMArgs: (() => {
-        const custom = options.vmOptions?.filter(v => !!v)
-        if (custom && custom.length > 0) return custom
-        // Apply tuned G1GC flags when no custom VM options are set, without
-        // forcing an artificial -Xmx2G cap over the user's or JVM's heap limit.
-        return DEFAULT_EXTRA_JVM_ARGS.filter(v => v !== '-Xmx2G')
-      })(),
+      extraJVMArgs: jvmConfig.extraJVMArgs,
       extraMCArgs: options.mcOptions?.filter(v => !!v),
       launcherBrand: options?.launcherBrand ?? launcherName,
       launcherName: options?.launcherName ?? launcherName,

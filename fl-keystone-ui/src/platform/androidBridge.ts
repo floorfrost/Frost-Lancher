@@ -1554,7 +1554,7 @@ export function installAndroidBridge(): void {
             arch: 'arm64',
             osRelease: 'Android',
             env: 'android',
-            version: '0.78.10-android',
+            version: '0.78.11-android',
             build: 1,
             region: navigator.language || 'en',
             gfw: false,

@@ -1035,8 +1035,10 @@ export function useTheme(
     override.value && !suppressed.value ? override.value : currentTheme.value,
   )
 
-  const isDark = useIsDark(targetTheme)
-  const dark = computed(() => targetTheme.value.dark)
+  // Always derive dark/light mode from the global theme so switching Light / Dark / System
+  // updates Home, Versions, Navbar, and every view consistently even when an instance has a custom theme.json.
+  const isDark = useIsDark(currentTheme)
+  const dark = computed(() => currentTheme.value.dark)
   const backgroundType = computed(() => targetTheme.value.backgroundType ?? BackgroundType.NONE)
   const blur = computed(() => targetTheme.value.blur?.background ?? 0)
   const blurCard = computed(() => targetTheme.value.blur?.card ?? 22)

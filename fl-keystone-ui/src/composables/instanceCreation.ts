@@ -14,8 +14,17 @@ import {
   InstanceServerInfoServiceKey,
   InstanceServiceKey,
   InstanceShaderPacksServiceKey,
+  InstanceThemeServiceKey,
   VersionMetadataServiceKey,
 } from '@xmcl/runtime-api'
+import {
+  type InstanceBackgroundChoice,
+  createPresetMediaData,
+  getDefaultPresetForInstance,
+  invalidateInstanceBackgroundCache,
+} from './instanceBackgroundPresets'
+import { serialize } from '@/util/theme.v1'
+import { getDefaultTheme } from './theme'
 import { applyAndroidLowestGraphicsProfile, applyInstanceOptimizationProfile, type PerformanceProfile } from './instanceOptimization'
 import { IS_ANDROID } from './platformTarget'
 import type { GameProfile } from '@xmcl/user'
@@ -121,8 +130,14 @@ export function useInstanceCreation(gameProfile: Ref<GameProfile>, instances: Re
   const { linkShared: linkSharedResourcePacks } = useService(InstanceResourcePacksServiceKey)
   const { linkShared: linkSharedShaderPacks } = useService(InstanceShaderPacksServiceKey)
   const { linkGameOptions, editGameSetting } = useService(InstanceOptionsServiceKey)
+  const { setInstanceTheme, addMedia: addInstanceThemeMedia } = useService(InstanceThemeServiceKey)
   const { installFromMarket } = useService(InstanceModsServiceKey)
   const performanceProfile = ref<PerformanceProfile>('performance')
+  const backgroundChoice = ref<InstanceBackgroundChoice>({
+    mode: 'auto',
+    presetId: '',
+    customFilePath: '',
+  })
   const selectedOptimizationMods = ref<string[]>(['sodium', 'iris', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling'])
   const { link: linkServersList } = useService(InstanceServerInfoServiceKey)
   const { notify } = useNotifier()
@@ -281,6 +296,11 @@ export function useInstanceCreation(gameProfile: Ref<GameProfile>, instances: Re
     loading.value = false
     isManual.value = true
     performanceProfile.value = 'performance'
+    backgroundChoice.value = {
+      mode: 'auto',
+      presetId: '',
+      customFilePath: '',
+    }
   }
   return {
     data,
@@ -290,6 +310,7 @@ export function useInstanceCreation(gameProfile: Ref<GameProfile>, instances: Re
     placeHolderName,
     linkPreferences,
     performanceProfile,
+    backgroundChoice,
     selectedOptimizationMods,
     isManual,
     canCreate,
@@ -353,6 +374,31 @@ export function useInstanceCreation(gameProfile: Ref<GameProfile>, instances: Re
             delete payload.showLog
             const newPath = await action.run(() => create(payload))
             createdPath = newPath
+            if (backgroundChoice.value.mode === 'custom' && backgroundChoice.value.customFilePath) {
+              try {
+                const media = await addInstanceThemeMedia(newPath, backgroundChoice.value.customFilePath)
+                const theme = getDefaultTheme()
+                theme.backgroundType = 'image' as any
+                theme.backgroundImage = media
+                theme.backgroundImageDark = media
+                await setInstanceTheme(newPath, JSON.parse(JSON.stringify(serialize(theme))))
+                invalidateInstanceBackgroundCache(newPath)
+              } catch (e) {
+                console.error('Failed to apply custom instance background:', e)
+              }
+            } else if (backgroundChoice.value.mode === 'preset' && backgroundChoice.value.presetId) {
+              try {
+                const media = createPresetMediaData(backgroundChoice.value.presetId)
+                const theme = getDefaultTheme()
+                theme.backgroundType = 'image' as any
+                theme.backgroundImage = media
+                theme.backgroundImageDark = media
+                await setInstanceTheme(newPath, JSON.parse(JSON.stringify(serialize(theme))))
+                invalidateInstanceBackgroundCache(newPath)
+              } catch (e) {
+                console.error('Failed to apply preset instance background:', e)
+              }
+            }
             // Keep the pending instance reachable even if file installation fails.
             onCreated?.(newPath)
             if (pendingFiles.length > 0) {

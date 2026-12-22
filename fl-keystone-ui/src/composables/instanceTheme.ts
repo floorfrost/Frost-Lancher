@@ -2,6 +2,7 @@ import { deserialize, serialize } from '@/util/theme.v1'
 import { InstanceThemeServiceKey } from '@xmcl/runtime-api'
 import { InjectionKey, Ref } from 'vue'
 import { useService } from './service'
+import { invalidateInstanceBackgroundCache } from './instanceBackgroundPresets'
 import { UIThemeDataV1, syncDefaultBackgroundMusic } from './theme'
 
 export const kInstanceTheme: InjectionKey<ReturnType<typeof useInstanceTheme>> = Symbol('InstanceTheme')
@@ -56,6 +57,7 @@ export function useInstanceTheme(instancePath: Ref<string>) {
     // affecting semantics.
     const cloneable = themeData ? JSON.parse(JSON.stringify(themeData)) : undefined
     await setInstanceTheme(instancePath.value, cloneable)
+    invalidateInstanceBackgroundCache(instancePath.value)
     const savedTheme = await getInstanceTheme(instancePath.value)
     instanceTheme.value = savedTheme ? deserialize(savedTheme) : undefined
   }
@@ -65,6 +67,7 @@ export function useInstanceTheme(instancePath: Ref<string>) {
     customCss.value = ''
     setInstanceTheme(instancePath.value, undefined)
     setInstanceCustomCss(instancePath.value, '').catch(() => undefined)
+    invalidateInstanceBackgroundCache(instancePath.value)
   }
 
   watch(() => instancePath.value, () => {

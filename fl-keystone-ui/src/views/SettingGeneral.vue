@@ -23,6 +23,34 @@
       </template>
     </SettingItem>
 
+    <!-- Owner Admin: Share Updates -->
+    <template v-if="isAdmin">
+      <v-divider class="my-3" />
+      <SettingItem
+        data-testid="setting-share-updates"
+        description="Send a live update popup with title, description, and image to all Frost Launcher users"
+      >
+        <template #title>
+          <v-icon start size="small" color="primary">campaign</v-icon>
+          Share Updates
+          <v-chip size="x-small" color="primary" variant="tonal" class="ml-2 font-weight-bold">
+            Admin
+          </v-chip>
+        </template>
+        <template #action>
+          <v-btn
+            data-testid="setting-share-updates-btn"
+            color="primary"
+            variant="tonal"
+            @click="showShareUpdateDialog()"
+          >
+            <v-icon start size="small">campaign</v-icon>
+            Share Updates
+          </v-btn>
+        </template>
+      </SettingItem>
+    </template>
+
     <v-divider class="my-3" />
 
     <!-- Language Selection -->
@@ -259,8 +287,10 @@ import { useGameDirectory, useSettings } from '../composables/setting'
 import { useBigPicture } from '@/composables/bigPicture'
 import { useGamepad } from '@/composables/gamepad'
 import { useFrostAuth } from '@/composables/frostAuth'
+import { ShareOwnerUpdateDialogKey } from '@/composables/ownerUpdates'
 
-const { frostUser, signOutFrost } = useFrostAuth()
+const { frostUser, isAdmin, signOutFrost } = useFrostAuth()
+const { show: showShareUpdateDialog } = useDialog(ShareOwnerUpdateDialogKey)
 
 const {
   enterBigPicture,

@@ -2763,9 +2763,6 @@ userServices:
     password: No Password
     uuid: User UUID (Optional)
 userSkin:
-  stageAnimation: Stage Animation
-  animationJett: Jett floating animation
-  animationGojo: Gojo floating animation
   classic: Classic
   import: Import Skin
   importFile: Open from File

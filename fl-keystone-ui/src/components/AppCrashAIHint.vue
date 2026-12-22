@@ -162,13 +162,14 @@ function onCopyRaw() {
 <style scoped>
 .ai-platform-item {
   text-decoration: none;
-  color: inherit;
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.08);
-  background: rgba(var(--v-theme-on-surface), 0.02);
+  color: var(--oc-text, inherit);
+  border: 1px solid var(--oc-border, rgba(var(--v-theme-on-surface), 0.08));
+  background: var(--oc-component, rgba(var(--v-theme-on-surface), 0.02));
+  border-radius: calc(8px * var(--oc-radius-scale, 1));
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 .ai-platform-item:hover {
-  background: rgba(var(--v-theme-primary), 0.08);
-  border-color: rgba(var(--v-theme-primary), 0.4);
+  background: var(--oc-brand-soft, rgba(var(--v-theme-primary), 0.08));
+  border-color: var(--oc-brand, rgba(var(--v-theme-primary), 0.4));
 }
 </style>

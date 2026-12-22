@@ -152,6 +152,7 @@
 <script lang="ts" setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useFrostAuth } from '@/composables/frostAuth'
+import { useOneClientOnboarding } from '@/composables/oneClientOnboarding'
 
 const {
   frostUser,
@@ -161,8 +162,9 @@ const {
   signInWithEmail,
   registerWithEmail,
 } = useFrostAuth()
+const { isBlockingAuthGate } = useOneClientOnboarding()
 
-const visible = computed(() => frostAuthReady.value && !frostUser.value)
+const visible = computed(() => frostAuthReady.value && !frostUser.value && !isBlockingAuthGate.value)
 const phase = ref<'welcome' | 'login'>('welcome')
 const mode = ref<'login' | 'register'>('login')
 const email = ref('')

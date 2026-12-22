@@ -16,7 +16,7 @@
   </div>
   <div
     v-else
-    class="flex flex-col gap-4 p-4 select-none"
+    class="relative flex-1 min-h-0 h-full w-full flex flex-col overflow-hidden"
   >
     <v-progress-linear
       class="absolute left-0 top-0 z-10 m-0 p-0"
@@ -24,42 +24,19 @@
       height="3"
       :indeterminate="true"
     />
-    <div class="w-full flex flex-col gap-2 lg:(grid grid-cols-3 gap-4 max-w-360)">
-      <v-card class="col-span-2 flex flex-col gap-1 surface-card-prominent">
-        <StoreProjectGallery
-          class="h-full flex-grow"
-          :project="project"
-        />
-        <StoreProjectHeader
-          class="flex-shrink flex-grow-0"
-          :project="project"
-          :installing="installing || !!installDialog"
-          :installed="installed"
-          @open="onOpen"
-          @install="onInstall"
-        />
-      </v-card>
-      <v-card class="flex flex-col p-4 surface-card-prominent">
-        <template v-if="project.links.length > 0">
-          <StoreProjectExternal :project="project" />
-          <v-divider class="my-2 w-full" />
-        </template>
-        <StoreProjectMembers
-          :members="members"
-          :loading="loadingMembers"
-          :error="teamError"
-        />
-        <v-divider class="my-2 w-full" />
-        <StoreProjectTags :project="project" />
-      </v-card>
-    </div>
-    <div class="flex flex-col max-w-360 select-text">
-      <div
-        v-if="project.htmlDescription"
-        class="markdown-body p-4"
-        v-html="project.htmlDescription"
-      />
-    </div>
+    <StoreProjectOneClient
+      :project="project"
+      :members="members"
+      :loading-members="loadingMembers"
+      :team-error="teamError"
+      :versions="versions"
+      :installing="installing || !!installDialog"
+      :installed="installed"
+      :content-type="resolvedContentType"
+      @install="onInstall"
+      @install-version="onInstallVersion"
+      @open="onOpen"
+    />
     <StoreProjectInstallVersionDialog
       v-model="installDialog"
       :versions="versions || []"
@@ -69,16 +46,15 @@
     />
   </div>
 </template>
-<script lang="ts"  setup>
+<script lang="ts" setup>
 import ErrorView from '@/components/ErrorView.vue'
-import StoreProjectExternal from './StoreProjectExternal.vue'
-import StoreProjectGallery from './StoreProjectGallery.vue'
-import StoreProjectHeader from './StoreProjectHeader.vue'
 import StoreProjectInstallVersionDialog, { StoreProjectVersion, StoreProjectVersionDetail } from './StoreProjectInstallVersionDialog.vue'
-import StoreProjectMembers, { TeamMember } from './StoreProjectMembers.vue'
-import StoreProjectTags from './StoreProjectTags.vue'
+import type { TeamMember } from './StoreProjectMembers.vue'
+import StoreProjectOneClient from './StoreProjectOneClient.vue'
 import { CategoryChipProps } from './CategoryChip.vue'
 import { useGamepadAction } from '@/composables/gamepad'
+import { resolveStoreProjectType } from '@/composables/useOneClientStoreInstall'
+import type { StoreProjectType } from '@/composables/useSearchedItems'
 
 export interface StoreProject {
   id: string
@@ -116,9 +92,15 @@ const props = defineProps<{
 
   installed?: boolean
   installing?: boolean
+  contentType?: StoreProjectType
 
   getVersionDetail: (version: StoreProjectVersion) => Promise<StoreProjectVersionDetail>
 }>()
+
+const route = useRoute()
+const resolvedContentType = computed<StoreProjectType>(() =>
+  props.contentType || resolveStoreProjectType(route.query.type),
+)
 
 const emit = defineEmits<{
   (event: 'install', version: StoreProjectVersion): void
@@ -126,7 +108,7 @@ const emit = defineEmits<{
   (event: 'load'): void
 }>()
 
-const installDialog = ref(false)
+const installDialog = ref(route.query.install === '1')
 const onInstall = () => {
   installDialog.value = true
 }

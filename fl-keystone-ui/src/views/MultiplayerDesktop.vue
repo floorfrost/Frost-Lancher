@@ -1,36 +1,34 @@
 <template>
   <div
     data-testid="multiplayer-page"
-    class="multiplayer-desktop h-full min-h-0 w-full select-none"
+    class="oc-multiplayer-page multiplayer-desktop h-full min-h-0 w-full select-none"
     @dragover.prevent
     @drop="onDrop"
   >
-    <aside id="multiplayer-rail" class="desktop-rail workspace-side-panel">
+    <aside id="multiplayer-rail" class="desktop-rail">
       <div>
         <div class="rail-brand">
-          <v-avatar color="primary" variant="tonal" size="38">
-            <v-icon>hub</v-icon>
-          </v-avatar>
+          <div class="oc-rail-logo">
+            <v-icon size="20" class="text-[var(--oc-brand)]">hub</v-icon>
+          </div>
           <div class="min-w-0 flex-1">
-            <div class="text-subtitle-1 font-weight-bold truncate">Together</div>
-            <div class="text-caption text-medium-emphasis truncate">Firebase Lobby</div>
+            <div class="text-[15px] font-bold tracking-tight text-[var(--oc-text)] truncate">Minecraft Together</div>
+            <div class="text-[11px] text-[var(--oc-text-secondary)] truncate">Lobby, Friends &amp; Servers</div>
           </div>
         </div>
 
         <div v-if="frostUser" class="rail-profile mb-3">
-          <div class="flex items-center gap-2 min-w-0">
-            <v-avatar size="30" color="primary" variant="tonal">
-              <span class="text-caption font-weight-bold">
-                {{ (frostUser.displayName || frostUser.email || 'P').slice(0, 1).toUpperCase() }}
-              </span>
-            </v-avatar>
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="oc-rail-avatar">
+              <span>{{ (frostUser.displayName || frostUser.email || 'P').slice(0, 1).toUpperCase() }}</span>
+            </div>
             <div class="min-w-0 flex-1">
-              <div class="text-caption font-weight-medium truncate">
+              <div class="text-xs font-semibold text-[var(--oc-text)] truncate">
                 {{ frostUser.displayName || frostUser.email?.split('@')[0] || 'Player' }}
               </div>
               <button
                 type="button"
-                class="rail-code-btn text-caption text-medium-emphasis"
+                class="rail-code-btn text-[11px] text-[var(--oc-text-secondary)] hover:text-[var(--oc-text)]"
                 @click="copyFriendCode"
               >
                 <span>Code: {{ myFriendCode }}</span>
@@ -40,57 +38,55 @@
           </div>
         </div>
 
-        <v-list nav density="comfortable" bg-color="transparent" color="primary" class="rail-nav">
-          <v-list-item
-            :active="section === 'connections'"
-            prepend-icon="sports_esports"
-            title="Lobby & Group"
+        <nav class="flex flex-col gap-1" aria-label="Together sections">
+          <button
+            type="button"
+            class="oc-nav-row"
+            :class="{ 'is-active': section === 'connections' }"
             @click="section = 'connections'"
           >
-            <template #append>
-              <v-chip v-if="group" size="x-small" color="success" label>Live</v-chip>
-            </template>
-          </v-list-item>
-          <v-list-item
-            :active="section === 'friends'"
-            prepend-icon="group"
-            title="Friends"
+            <v-icon size="17" class="flex-shrink-0">sports_esports</v-icon>
+            <span class="flex-1 text-left truncate">Lobby &amp; Group</span>
+            <span v-if="group" class="oc-pill-live">Live</span>
+          </button>
+          <button
+            type="button"
+            class="oc-nav-row"
+            :class="{ 'is-active': section === 'friends' }"
             @click="section = 'friends'"
           >
-            <template #append>
-              <v-badge
-                v-if="friendsBadgeCount > 0"
-                :content="friendsBadgeCount"
-                color="primary"
-                inline
-              />
-            </template>
-          </v-list-item>
-          <v-list-item
-            :active="section === 'settings'"
-            prepend-icon="tune"
-            :title="t('setting.name')"
+            <v-icon size="17" class="flex-shrink-0">group</v-icon>
+            <span class="flex-1 text-left truncate">Friends</span>
+            <span v-if="friendsBadgeCount > 0" class="oc-pill-badge">{{ friendsBadgeCount }}</span>
+          </button>
+          <button
+            type="button"
+            class="oc-nav-row"
+            :class="{ 'is-active': section === 'settings' }"
             @click="section = 'settings'"
-          />
-        </v-list>
+          >
+            <v-icon size="17" class="flex-shrink-0">tune</v-icon>
+            <span class="flex-1 text-left truncate">{{ t('setting.name') }}</span>
+          </button>
+        </nav>
       </div>
 
       <div class="rail-network">
-        <div class="text-overline text-medium-emphasis">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-[var(--oc-text-secondary)]">
           {{ t('multiplayer.currentNatTitle') }}
         </div>
-        <div class="rail-network-row mt-1 flex items-center gap-2 font-weight-medium">
+        <div class="rail-network-row mt-1.5 flex items-center gap-2 text-xs font-medium text-[var(--oc-text)]">
           <span>{{ natIcons[natType] }}</span>
-          <span class="truncate">{{ tNatType[natType] }}</span>
-          <v-btn
-            class="ml-auto"
+          <span class="truncate flex-1">{{ tNatType[natType] }}</span>
+          <button
+            type="button"
+            class="oc-icon-btn-sm"
             :aria-label="t('shared.refresh')"
-            icon="refresh"
-            size="x-small"
-            variant="text"
-            :loading="refreshingNatType"
-            @click="refreshNatType"
-          />
+            :disabled="refreshingNatType"
+            @click="() => refreshNatType()"
+          >
+            <v-icon size="14" :class="{ 'animate-spin': refreshingNatType }">refresh</v-icon>
+          </button>
         </div>
       </div>
     </aside>
@@ -100,26 +96,28 @@
         <div class="join-heading">
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">
-              <h1 class="text-h6 font-weight-bold">
+              <h1 class="text-[20px] leading-tight font-bold tracking-tight text-[var(--oc-text)] m-0">
                 {{ group ? (activeGroupTitle || t('multiplayer.connections')) : t('multiplayer.joinOrCreateGroup') }}
               </h1>
-              <v-chip size="small" label :color="groupState === 'connected' ? 'success' : undefined">
+              <span
+                class="oc-status-pill"
+                :class="groupState === 'connected' ? 'is-success' : groupState === 'connecting' ? 'is-brand' : ''"
+              >
                 <v-progress-circular
                   v-if="groupState === 'connecting'"
-                  class="mr-2"
                   indeterminate
-                  :size="14"
+                  :size="12"
                   :width="2"
                 />
-                {{ groupStatus === 'waiting-master' ? t('multiplayer.waitingForMaster') : tGroupState[groupState] }}
-              </v-chip>
-              <v-chip v-if="group && groupRole" size="small" label color="primary" variant="tonal">
-                <v-icon start size="14">{{ groupRole === 'master' ? 'home' : 'person' }}</v-icon>
-                {{ groupRole === 'master' ? 'Host' : t('multiplayer.member') }}
+                <span>{{ groupStatus === 'waiting-master' ? t('multiplayer.waitingForMaster') : tGroupState[groupState] }}</span>
+              </span>
+              <span v-if="group && groupRole" class="oc-status-pill is-brand">
+                <v-icon size="13">{{ groupRole === 'master' ? 'home' : 'person' }}</v-icon>
+                <span>{{ groupRole === 'master' ? 'Host' : t('multiplayer.member') }}</span>
                 <template v-if="groupMaxPeers"> · {{ groupMembers.length }}/{{ groupMaxPeers }}</template>
-              </v-chip>
+              </span>
             </div>
-            <div class="text-body-2 text-medium-emphasis mt-0.5">
+            <div class="text-xs text-[var(--oc-text-secondary)] mt-1">
               {{
                 group
                   ? 'Start your group server below, invite friends, and play together directly.'
@@ -131,11 +129,16 @@
           <div class="flex flex-wrap items-center gap-2">
             <v-menu v-if="group && friends.length > 0" location="bottom end">
               <template #activator="{ props }">
-                <v-btn v-bind="props" color="primary" variant="tonal" prepend-icon="person_add">
-                  Invite Friend
-                </v-btn>
+                <button
+                  v-bind="props"
+                  type="button"
+                  class="oc-btn-secondary h-8 px-3 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <v-icon size="15">person_add</v-icon>
+                  <span>Invite Friend</span>
+                </button>
               </template>
-              <v-list density="compact" min-width="240">
+              <v-list density="compact" min-width="240" class="p-1">
                 <v-list-subheader>Friends</v-list-subheader>
                 <v-list-item
                   v-for="friend in friends"
@@ -154,7 +157,7 @@
                     >
                       {{ friend.online ? 'Online' : 'Offline' }}
                     </v-chip>
-                    <v-icon size="18" color="primary">
+                    <v-icon size="16" color="primary">
                       {{ invitedInSession.has(friend.uid) ? 'check' : 'send' }}
                     </v-icon>
                   </template>
@@ -165,136 +168,137 @@
         </div>
 
         <div class="join-controls" :class="{ 'join-controls--creating': !group }">
-          <v-text-field
-            v-if="!group"
-            v-model="newGroupName"
-            density="comfortable"
-            variant="outlined"
-            hide-details
-            prepend-inner-icon="edit"
-            label="Group Name (optional)"
-            placeholder="e.g. Frost SMP"
-          />
-          <v-text-field
-            v-model="groupId"
-            data-testid="multiplayer-group-id"
-            density="comfortable"
-            variant="outlined"
-            hide-details
-            prepend-inner-icon="group"
-            :label="group ? 'Group Code' : 'Group Code (leave blank to create)'"
-            :readonly="!!group"
+          <div v-if="!group" class="oc-field">
+            <v-icon size="16" class="text-[var(--oc-text-secondary)] flex-shrink-0">edit</v-icon>
+            <input
+              v-model="newGroupName"
+              type="text"
+              placeholder="Group Name (optional, e.g. Frost SMP)"
+              class="oc-field-input"
+              :disabled="!frostUser || joiningGroup"
+            >
+          </div>
+          <div
+            class="oc-field"
+            :class="{ 'cursor-pointer': !!group }"
             @click="group ? copyGroup() : undefined"
-          />
-          <v-btn
+          >
+            <v-icon size="16" class="text-[var(--oc-text-secondary)] flex-shrink-0">group</v-icon>
+            <input
+              v-model="groupId"
+              data-testid="multiplayer-group-id"
+              type="text"
+              :placeholder="group ? 'Group Code' : 'Group Code (leave blank to create new)'"
+              :readonly="!!group"
+              :disabled="!frostUser && !group"
+              class="oc-field-input font-mono"
+            >
+          </div>
+          <button
             data-testid="multiplayer-join"
-            color="primary"
-            :variant="group ? 'tonal' : 'flat'"
-            :prepend-icon="group ? 'logout' : 'group_add'"
-            :loading="joiningGroup"
+            type="button"
+            class="h-9 px-4 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            :class="group ? 'oc-btn-danger' : 'oc-btn-primary'"
+            :disabled="(!frostUser && !group) || joiningGroup"
             @click="onJoin"
           >
-            {{ group ? t('multiplayer.leaveGroup') : (groupId.trim() ? 'Join Group' : 'Create Group') }}
-          </v-btn>
-          <v-btn
-            icon
-            variant="text"
+            <v-progress-circular v-if="joiningGroup" indeterminate size="13" width="2" color="white" />
+            <v-icon v-else size="16">{{ group ? 'logout' : 'group_add' }}</v-icon>
+            <span>{{ group ? t('multiplayer.leaveGroup') : (groupId.trim() ? 'Join Group' : 'Create Group') }}</span>
+          </button>
+          <button
+            type="button"
+            class="oc-btn-secondary w-9 h-9 p-0 inline-flex items-center justify-center cursor-pointer"
             :disabled="!group || groupState !== 'connected'"
+            aria-label="Copy group code"
             @click="copyGroup"
           >
-            <v-icon :color="copied ? 'success' : undefined">{{ copied ? 'check' : 'content_copy' }}</v-icon>
-          </v-btn>
+            <v-icon size="16" :color="copied ? 'success' : undefined">{{ copied ? 'check' : 'content_copy' }}</v-icon>
+          </button>
         </div>
 
-        <v-alert v-if="!frostUser" class="mt-3" density="compact" type="warning" variant="tonal">
-          Sign in with your Frost account to create groups, add friends, and host servers.
-        </v-alert>
-        <v-alert
-          v-if="displayedGroupError"
-          class="mt-3"
-          density="compact"
-          type="error"
-          closable
-          @click:close="localGroupError = ''"
-        >
-          {{ t('multiplayer.connectionError') }}: {{ displayedGroupError }}
-        </v-alert>
+        <div v-if="!frostUser" class="oc-banner is-warn mt-3">
+          <v-icon size="17" color="warning">account_circle</v-icon>
+          <span class="text-xs text-[var(--oc-text)] flex-1">
+            Sign in with your Frost account in Global Settings → General to create groups, add friends, and host servers.
+          </span>
+        </div>
+        <div v-if="displayedGroupError" class="oc-banner is-danger mt-3">
+          <v-icon size="17" color="error">error</v-icon>
+          <span class="text-xs text-[var(--oc-text)] flex-1">
+            {{ t('multiplayer.connectionError') }}: {{ displayedGroupError }}
+          </span>
+          <button type="button" class="oc-icon-btn-sm cursor-pointer" @click="localGroupError = ''">
+            <v-icon size="14">close</v-icon>
+          </button>
+        </div>
 
-        <div v-if="!group && myGroups.length > 0" class="invites-strip mt-3">
-          <div class="text-caption font-weight-bold text-primary mb-2">
+        <div v-if="!group && myGroups.length > 0" class="invites-strip mt-3.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-[var(--oc-text-secondary)] mb-2">
             Your Saved Groups
           </div>
           <div class="invites-grid">
             <div v-for="saved in myGroups" :key="saved.roomId" class="invite-card">
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-2">
-                  <span class="font-weight-medium truncate">{{ saved.name }}</span>
-                  <v-chip
-                    size="x-small"
-                    :color="saved.status === 'open' ? 'success' : undefined"
-                    variant="tonal"
-                    label
-                  >
+                  <span class="text-xs font-semibold text-[var(--oc-text)] truncate">{{ saved.name }}</span>
+                  <span class="oc-status-pill is-xs" :class="saved.status === 'open' ? 'is-success' : ''">
                     {{ saved.status === 'open' ? 'Active' : 'Saved' }}
-                  </v-chip>
+                  </span>
                 </div>
-                <div class="text-caption text-medium-emphasis truncate">
+                <div class="text-[11px] font-mono text-[var(--oc-text-secondary)] truncate mt-0.5">
                   Code: {{ saved.roomId }}
                 </div>
               </div>
-              <div class="flex items-center gap-1">
-                <v-btn
-                  color="primary"
-                  size="small"
-                  variant="flat"
-                  :loading="joiningGroup"
+              <div class="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  class="oc-btn-primary h-7 px-3 text-[11px] font-semibold cursor-pointer"
+                  :disabled="joiningGroup"
                   @click="joinInvitedGroup(saved)"
                 >
                   Reopen
-                </v-btn>
-                <v-btn
-                  icon="delete_outline"
-                  size="x-small"
-                  color="error"
-                  variant="text"
-                  :loading="friendsBusy"
+                </button>
+                <button
+                  type="button"
+                  class="oc-icon-btn-sm text-red-400 cursor-pointer"
+                  :disabled="friendsBusy"
+                  aria-label="Remove saved group"
                   @click="removeSavedGroup(saved.roomId)"
-                />
+                >
+                  <v-icon size="15">delete_outline</v-icon>
+                </button>
               </div>
             </div>
           </div>
         </div>
 
-        <div v-if="!group && groupInvites.length > 0" class="invites-strip mt-3">
-          <div class="text-caption font-weight-bold text-primary mb-2">
+        <div v-if="!group && groupInvites.length > 0" class="invites-strip mt-3.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-[var(--oc-brand)] mb-2">
             Group Invites from Friends
           </div>
           <div class="invites-grid">
             <div v-for="invite in groupInvites" :key="invite.roomId" class="invite-card">
               <div class="min-w-0 flex-1">
-                <div class="font-weight-medium truncate">{{ invite.name }}</div>
-                <div class="text-caption text-medium-emphasis truncate">
+                <div class="text-xs font-semibold text-[var(--oc-text)] truncate">{{ invite.name }}</div>
+                <div class="text-[11px] text-[var(--oc-text-secondary)] truncate mt-0.5">
                   Host: {{ invite.hostName }} · Code: {{ invite.roomId }}
                 </div>
-                <v-chip
+                <span
                   v-if="invite.hostedServer?.active"
-                  class="mt-1"
-                  size="x-small"
-                  color="success"
-                  label
+                  class="oc-status-pill is-xs is-success mt-1"
                 >
-                  Server Live: {{ invite.hostedServer.motd || invite.hostedServer.instanceName || 'Minecraft Server' }}
-                </v-chip>
+                  Live: {{ invite.hostedServer.motd || invite.hostedServer.instanceName || 'Minecraft Server' }}
+                </span>
               </div>
-              <v-btn
-                color="primary"
-                size="small"
-                variant="flat"
-                :loading="joiningGroup"
+              <button
+                type="button"
+                class="oc-btn-primary h-7 px-3 text-[11px] font-semibold cursor-pointer"
+                :disabled="joiningGroup"
                 @click="joinInvitedGroup(invite)"
               >
-                Join Group
-              </v-btn>
+                Join
+              </button>
             </div>
           </div>
         </div>
@@ -304,227 +308,215 @@
         <template v-if="section === 'connections'">
           <!-- Dedicated Group Server Manager Card (Host) -->
           <div v-if="group && groupRole === 'master'" class="host-server-card mb-4">
-            <div v-if="serverSupported" class="mb-3 flex flex-wrap items-center gap-2 border-b pb-3">
-              <v-select
-                :model-value="serverState.id"
-                :items="serverProfileItems"
-                item-title="title"
-                item-value="value"
-                label="Saved Local Server on Your PC"
-                density="compact"
-                variant="outlined"
-                hide-details
-                class="min-w-[260px] flex-1"
-                :disabled="serverState.status !== 'stopped' || serverBusy"
-                @update:model-value="onSelectServerProfile"
-              />
-              <v-btn
-                color="primary"
-                variant="tonal"
-                size="small"
-                prepend-icon="add"
+            <div v-if="serverSupported" class="mb-3 flex flex-wrap items-center gap-2 pb-3 border-b border-[var(--oc-border)]">
+              <div class="flex items-center gap-2 flex-1 min-w-[240px]">
+                <span class="text-[11px] font-medium text-[var(--oc-text-secondary)] whitespace-nowrap">Local Server:</span>
+                <select
+                  :value="serverState.id"
+                  aria-label="Saved Local Server on Your PC"
+                  class="oc-select-compact flex-1"
+                  :disabled="serverState.status !== 'stopped' || serverBusy"
+                  @change="onSelectServerProfile(($event.target as HTMLSelectElement).value)"
+                >
+                  <option v-for="srv in serverProfileItems" :key="srv.value" :value="srv.value">
+                    {{ srv.title }}
+                  </option>
+                </select>
+              </div>
+              <button
+                type="button"
+                class="oc-btn-secondary h-8 px-3 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
                 :disabled="serverState.status !== 'stopped' || serverBusy"
                 @click="openCreateServerDialog"
               >
-                Create New Server
-              </v-btn>
-              <v-btn
-                color="error"
-                variant="tonal"
-                size="small"
-                prepend-icon="delete_outline"
+                <v-icon size="15">add</v-icon>
+                <span>New Server</span>
+              </button>
+              <button
+                type="button"
+                class="oc-btn-danger h-8 px-3 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
                 :disabled="!canDeleteActiveServer"
                 @click="openDeleteServerDialog"
               >
-                Delete Server
-              </v-btn>
+                <v-icon size="15">delete_outline</v-icon>
+                <span>Delete</span>
+              </button>
             </div>
 
-            <v-alert
+            <div
               v-if="!serverState.installed && reusableServerProfiles.length > 0"
-              class="mb-3"
-              density="compact"
-              type="info"
-              variant="tonal"
+              class="oc-banner is-brand mb-3"
             >
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <span>
-                  You already have {{ reusableServerProfiles.length }} saved server(s) on this PC. Start an old one or continue creating this new one:
-                </span>
-                <div class="flex flex-wrap gap-2">
-                  <v-btn
-                    v-for="oldSrv in reusableServerProfiles.slice(0, 3)"
-                    :key="oldSrv.id"
-                    size="x-small"
-                    color="primary"
-                    variant="flat"
-                    :disabled="serverState.status !== 'stopped' || serverBusy"
-                    @click="onSelectServerProfile(oldSrv.id)"
-                  >
-                    Use "{{ oldSrv.name }}"
-                  </v-btn>
-                </div>
+              <span class="text-xs text-[var(--oc-text)] flex-1">
+                You already have {{ reusableServerProfiles.length }} saved server(s) on this PC. Start an existing one or continue creating this one:
+              </span>
+              <div class="flex flex-wrap gap-1.5">
+                <button
+                  v-for="oldSrv in reusableServerProfiles.slice(0, 3)"
+                  :key="oldSrv.id"
+                  type="button"
+                  class="oc-btn-primary h-7 px-2.5 text-[11px] font-medium cursor-pointer"
+                  :disabled="serverState.status !== 'stopped' || serverBusy"
+                  @click="onSelectServerProfile(oldSrv.id)"
+                >
+                  Use "{{ oldSrv.name }}"
+                </button>
               </div>
-            </v-alert>
+            </div>
 
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2">
-                  <v-icon color="primary">dns</v-icon>
-                  <h2 class="text-subtitle-1 font-weight-bold">{{ serverState.name || serverState.motd || 'Frost Together Server' }}</h2>
-                  <v-chip size="x-small" label :color="serverStatusColor">
+                  <v-icon size="20" class="text-[var(--oc-brand)]">dns</v-icon>
+                  <h2 class="text-[15px] font-bold text-[var(--oc-text)] m-0">
+                    {{ serverState.name || serverState.motd || 'Frost Together Server' }}
+                  </h2>
+                  <span
+                    class="oc-status-pill is-xs"
+                    :class="serverState.status === 'running' ? 'is-success' : (serverState.status === 'starting' || serverState.status === 'installing') ? 'is-brand' : serverState.status === 'stopping' ? 'is-warn' : ''"
+                  >
                     {{ serverStatusLabel }}
-                  </v-chip>
-                  <v-chip size="x-small" label variant="tonal">
+                  </span>
+                  <span class="oc-status-pill is-xs">
                     {{ serverState.software.toUpperCase() }} {{ serverState.mcVersion }}
-                  </v-chip>
-                  <v-chip size="x-small" label variant="tonal">
+                  </span>
+                  <span class="oc-status-pill is-xs">
                     {{ serverState.ramGb }} GB RAM
-                  </v-chip>
+                  </span>
                 </div>
-                <p class="text-caption text-medium-emphasis mt-1">
-                  Start the dedicated server for this group. Both you and your friends can join directly once it's live—use the <strong>≡</strong> menu to open Console, RAM, Software &amp; Plugins.
+                <p class="text-xs text-[var(--oc-text-secondary)] mt-1 mb-0">
+                  Start the dedicated server for this group. Use <strong>Manage</strong> to configure Console, RAM, Software &amp; Plugins.
                 </p>
               </div>
 
               <div class="flex flex-wrap items-center gap-2">
-                <v-btn
+                <button
                   v-if="serverState.status === 'stopped'"
-                  color="success"
-                  variant="flat"
-                  prepend-icon="play_arrow"
-                  :loading="serverBusy"
-                  :disabled="!serverSupported"
+                  type="button"
+                  class="oc-btn-success h-9 px-4 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  :disabled="!serverSupported || serverBusy"
                   @click="startServer"
                 >
-                  Start Server
-                </v-btn>
+                  <v-progress-circular v-if="serverBusy" indeterminate size="13" width="2" color="white" />
+                  <v-icon v-else size="16">play_arrow</v-icon>
+                  <span>Start Server</span>
+                </button>
                 <template v-else>
-                  <v-btn
-                    color="warning"
-                    variant="tonal"
-                    prepend-icon="pause"
-                    :loading="serverState.status === 'stopping'"
+                  <button
+                    type="button"
+                    class="oc-btn-secondary h-9 px-3.5 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
                     :disabled="serverState.status === 'installing'"
                     @click="stopServer"
                   >
-                    Stop
-                  </v-btn>
-                  <v-btn
-                    color="primary"
-                    variant="tonal"
-                    prepend-icon="restart_alt"
+                    <v-icon size="15">pause</v-icon>
+                    <span>Stop</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="oc-btn-secondary h-9 px-3.5 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
                     :disabled="serverState.status === 'installing' || serverState.status === 'stopping'"
                     @click="restartServer"
                   >
-                    Restart
-                  </v-btn>
+                    <v-icon size="15">restart_alt</v-icon>
+                    <span>Restart</span>
+                  </button>
                 </template>
 
-                <v-btn
+                <button
                   v-if="serverState.status === 'running' || serverState.status === 'starting'"
-                  color="primary"
-                  variant="flat"
-                  prepend-icon="sports_esports"
-                  :disabled="!selectedJoinInstancePath"
-                  :loading="launchingHostClient"
+                  type="button"
+                  class="oc-btn-primary h-9 px-4 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  :disabled="!selectedJoinInstancePath || launchingHostClient"
                   @click="joinLocalHostedServer"
                 >
-                  Join in Minecraft
-                </v-btn>
+                  <v-progress-circular v-if="launchingHostClient" indeterminate size="13" width="2" color="white" />
+                  <v-icon v-else size="16">sports_esports</v-icon>
+                  <span>Join in Minecraft</span>
+                </button>
 
-                <v-btn
+                <button
                   data-testid="server-manager-menu"
-                  icon
-                  variant="tonal"
-                  color="primary"
+                  type="button"
+                  class="oc-btn-secondary h-9 px-3 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
                   title="Server Console, RAM, Software & Plugins"
                   @click="openServerDrawer('console')"
                 >
-                  <v-icon>menu</v-icon>
-                </v-btn>
+                  <v-icon size="16">tune</v-icon>
+                  <span>Manage</span>
+                </button>
               </div>
             </div>
 
-            <div class="mt-3 flex flex-wrap items-center gap-3">
-              <v-select
-                v-if="instanceItems.length > 0"
-                v-model="selectedJoinInstancePath"
-                :items="instanceItems"
-                item-title="title"
-                item-value="value"
-                label="Your Minecraft Client to Join With"
-                density="compact"
-                variant="outlined"
-                hide-details
-                class="max-w-xs"
-              />
-              <v-chip
+            <div class="mt-3 flex flex-wrap items-center gap-2.5">
+              <div v-if="instanceItems.length > 0" class="flex items-center gap-2">
+                <span class="text-[11px] font-medium text-[var(--oc-text-secondary)]">Client:</span>
+                <select
+                  v-model="selectedJoinInstancePath"
+                  aria-label="Your Minecraft Client to Join With"
+                  class="oc-select-compact max-w-[230px]"
+                >
+                  <option v-for="inst in instanceItems" :key="inst.value" :value="inst.value">
+                    {{ inst.title }}
+                  </option>
+                </select>
+              </div>
+              <button
                 v-if="serverState.status === 'running' || serverState.status === 'starting'"
-                size="small"
-                variant="outlined"
-                color="success"
+                type="button"
+                class="oc-addr-chip is-success cursor-pointer"
                 @click="copyAddress(`127.0.0.1:${serverState.port}`)"
               >
-                <v-icon start size="14">link</v-icon>
-                Tunnel: 127.0.0.1:{{ serverState.port }}
-                <v-icon end size="14">{{ copiedAddr ? 'check' : 'content_copy' }}</v-icon>
-              </v-chip>
-              <v-chip
+                <v-icon size="13">link</v-icon>
+                <span>Tunnel: 127.0.0.1:{{ serverState.port }}</span>
+                <v-icon size="12">{{ copiedAddr ? 'check' : 'content_copy' }}</v-icon>
+              </button>
+              <button
                 v-if="(serverState.status === 'running' || serverState.status === 'starting') && serverState.directAddress"
-                size="small"
-                variant="outlined"
-                color="primary"
+                type="button"
+                class="oc-addr-chip is-brand cursor-pointer"
                 @click="copyAddress(serverState.directAddress)"
               >
-                <v-icon start size="14">public</v-icon>
-                UPnP Direct: {{ serverState.directAddress }}
-                <v-icon end size="14">{{ copiedAddr ? 'check' : 'content_copy' }}</v-icon>
-              </v-chip>
-              <v-chip
+                <v-icon size="13">public</v-icon>
+                <span>UPnP Direct: {{ serverState.directAddress }}</span>
+                <v-icon size="12">{{ copiedAddr ? 'check' : 'content_copy' }}</v-icon>
+              </button>
+              <button
                 v-if="(serverState.status === 'running' || serverState.status === 'starting') && serverState.lanAddress"
-                size="small"
-                variant="outlined"
+                type="button"
+                class="oc-addr-chip cursor-pointer"
                 @click="copyAddress(serverState.lanAddress)"
               >
-                <v-icon start size="14">lan</v-icon>
-                LAN: {{ serverState.lanAddress }}
-                <v-icon end size="14">{{ copiedAddr ? 'check' : 'content_copy' }}</v-icon>
-              </v-chip>
+                <v-icon size="13">lan</v-icon>
+                <span>LAN: {{ serverState.lanAddress }}</span>
+                <v-icon size="12">{{ copiedAddr ? 'check' : 'content_copy' }}</v-icon>
+              </button>
             </div>
 
-            <v-alert
+            <div
               v-if="serverNeedsRestart && (serverState.status === 'running' || serverState.status === 'starting')"
-              class="mt-3"
-              density="compact"
-              type="warning"
-              variant="tonal"
+              class="oc-banner is-warn mt-3"
             >
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <span>New plugins or mods were installed while the server is running. Restart the server to load them!</span>
-                <v-btn
-                  size="x-small"
-                  color="warning"
-                  variant="flat"
-                  prepend-icon="restart_alt"
-                  :loading="serverBusy"
-                  @click="restartServer"
-                >
-                  Restart Server Now
-                </v-btn>
-              </div>
-            </v-alert>
+              <v-icon size="16" color="warning">restart_alt</v-icon>
+              <span class="text-xs text-[var(--oc-text)] flex-1">
+                New plugins or mods were installed while running. Restart the server to load them.
+              </span>
+              <button
+                type="button"
+                class="oc-btn-primary h-7 px-3 text-[11px] font-semibold cursor-pointer"
+                :disabled="serverBusy"
+                @click="restartServer"
+              >
+                Restart Now
+              </button>
+            </div>
 
-            <v-alert
-              v-if="serverError || serverState.error"
-              class="mt-3"
-              density="compact"
-              type="error"
-              closable
-              @click:close="serverError = ''"
-            >
-              {{ serverError || serverState.error }}
-            </v-alert>
+            <div v-if="serverError || serverState.error" class="oc-banner is-danger mt-3">
+              <v-icon size="16" color="error">error</v-icon>
+              <span class="text-xs text-[var(--oc-text)] flex-1">{{ serverError || serverState.error }}</span>
+              <button type="button" class="oc-icon-btn-sm cursor-pointer" @click="serverError = ''">
+                <v-icon size="14">close</v-icon>
+              </button>
+            </div>
           </div>
 
           <!-- Member Quick-Join Banner -->
@@ -532,91 +524,78 @@
             <div v-if="activeJoinEndpoint" class="flex flex-wrap items-center justify-between gap-3">
               <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2">
-                  <v-icon color="success">sports_esports</v-icon>
-                  <span class="text-subtitle-1 font-weight-bold">Server Ready to Join!</span>
-                  <v-chip
-                    size="x-small"
-                    :color="activeJoinEndpoint.via === 'relay' ? 'primary' : 'success'"
-                    label
+                  <v-icon size="19" color="success">sports_esports</v-icon>
+                  <span class="text-[15px] font-bold text-[var(--oc-text)]">Server Ready to Join!</span>
+                  <span
+                    class="oc-status-pill is-xs"
+                    :class="activeJoinEndpoint.via === 'relay' ? 'is-brand' : 'is-success'"
                   >
                     {{ activeJoinEndpoint.via === 'relay' ? 'Firebase Relay' : 'Direct P2P' }}
-                  </v-chip>
-                  <v-chip
-                    size="x-small"
-                    variant="outlined"
-                    color="primary"
+                  </span>
+                  <button
+                    type="button"
+                    class="oc-addr-chip is-brand cursor-pointer"
                     @click="copyAddress(`127.0.0.1:${activeJoinEndpoint.port}`)"
                   >
-                    127.0.0.1:{{ activeJoinEndpoint.port }}
-                    <v-icon end size="12">{{ copiedAddr ? 'check' : 'content_copy' }}</v-icon>
-                  </v-chip>
+                    <span>127.0.0.1:{{ activeJoinEndpoint.port }}</span>
+                    <v-icon size="12">{{ copiedAddr ? 'check' : 'content_copy' }}</v-icon>
+                  </button>
                 </div>
-                <div class="text-body-2 text-medium-emphasis truncate mt-1">
+                <div class="text-xs text-[var(--oc-text-secondary)] truncate mt-1">
                   {{ activeJoinEndpoint.motd || 'Minecraft Server' }}
                   <template v-if="activeGroupHostedServer?.instanceName"> · {{ activeGroupHostedServer.instanceName }}</template>
                   · Hosted by {{ activeJoinEndpoint.displayName }}
                 </div>
               </div>
               <div class="flex flex-wrap items-center gap-2">
-                <v-select
+                <select
                   v-if="!activeJoinEndpoint.sharing && instanceItems.length > 0"
                   v-model="selectedJoinInstancePath"
-                  :items="instanceItems"
-                  item-title="title"
-                  item-value="value"
-                  label="Client Instance"
-                  density="compact"
-                  variant="outlined"
-                  hide-details
-                  class="w-52"
-                />
-                <v-btn
+                  aria-label="Client Instance"
+                  class="oc-select-compact w-48"
+                >
+                  <option v-for="inst in instanceItems" :key="inst.value" :value="inst.value">
+                    {{ inst.title }}
+                  </option>
+                </select>
+                <button
                   v-if="activeJoinEndpoint.via === 'webrtc' && activeJoinEndpoint.connection && activeJoinEndpoint.lanServer"
-                  color="success"
-                  size="large"
-                  variant="flat"
-                  prepend-icon="login"
-                  :disabled="(!activeJoinEndpoint.sharing && !selectedJoinInstancePath) || isJoinedGameRunning(activeJoinEndpoint.connection.id)"
-                  :loading="joiningSession === activeJoinEndpoint.connection.id"
+                  type="button"
+                  class="oc-btn-success h-9 px-4 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  :disabled="(!activeJoinEndpoint.sharing && !selectedJoinInstancePath) || isJoinedGameRunning(activeJoinEndpoint.connection.id) || joiningSession === activeJoinEndpoint.connection.id"
                   @click="joinPeerGame(activeJoinEndpoint.connection, activeJoinEndpoint.lanServer, activeJoinEndpoint.accountId)"
                 >
-                  Join Server in Minecraft
-                </v-btn>
-                <v-btn
+                  <v-progress-circular v-if="joiningSession === activeJoinEndpoint.connection.id" indeterminate size="13" width="2" color="white" />
+                  <v-icon v-else size="16">login</v-icon>
+                  <span>Join Server in Minecraft</span>
+                </button>
+                <button
                   v-else
-                  color="success"
-                  size="large"
-                  variant="flat"
-                  prepend-icon="login"
-                  :disabled="!selectedJoinInstancePath"
-                  :loading="launchingHostClient"
+                  type="button"
+                  class="oc-btn-success h-9 px-4 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  :disabled="!selectedJoinInstancePath || launchingHostClient"
                   @click="launchIntoServer('127.0.0.1', activeJoinEndpoint.port)"
                 >
-                  Join Server in Minecraft
-                </v-btn>
+                  <v-progress-circular v-if="launchingHostClient" indeterminate size="13" width="2" color="white" />
+                  <v-icon v-else size="16">login</v-icon>
+                  <span>Join Server in Minecraft</span>
+                </button>
               </div>
             </div>
             <div v-else-if="activeGroupHostedServer?.active" class="flex flex-col gap-3">
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="min-w-0 flex-1">
                   <div class="flex flex-wrap items-center gap-2">
-                    <v-icon color="primary">dns</v-icon>
-                    <span class="text-subtitle-1 font-weight-bold">
+                    <v-icon size="19" class="text-[var(--oc-brand)]">dns</v-icon>
+                    <span class="text-[15px] font-bold text-[var(--oc-text)]">
                       Host Server Live: {{ activeGroupHostedServer.motd || 'Minecraft Server' }}
                     </span>
-                    <v-chip v-if="activeGroupHostedServer.instanceName" size="x-small" color="primary" label>
+                    <span v-if="activeGroupHostedServer.instanceName" class="oc-status-pill is-xs is-brand">
                       {{ activeGroupHostedServer.instanceName }}
-                    </v-chip>
-                    <v-chip
-                      size="x-small"
-                      label
-                      :color="
-                        relayState.status === 'error'
-                          ? 'error'
-                          : activeGroupHostedServer.status === 'starting'
-                            ? 'info'
-                            : 'warning'
-                      "
+                    </span>
+                    <span
+                      class="oc-status-pill is-xs"
+                      :class="relayState.status === 'error' ? 'is-danger' : activeGroupHostedServer.status === 'starting' ? 'is-brand' : 'is-warn'"
                     >
                       {{
                         relayState.status === 'error'
@@ -627,9 +606,9 @@
                               ? 'Activating Firebase Relay...'
                               : 'Connecting P2P / Relay...'
                       }}
-                    </v-chip>
+                    </span>
                   </div>
-                  <div class="text-caption text-medium-emphasis mt-1">
+                  <div class="text-xs text-[var(--oc-text-secondary)] mt-1">
                     {{
                       relayState.status === 'error'
                         ? (relayState.error || 'Relay tunnel hit an error. Click Retry Tunnel or use Direct/LAN Join below.')
@@ -642,67 +621,66 @@
                   </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                  <v-select
+                  <select
                     v-if="instanceItems.length > 0"
                     v-model="selectedJoinInstancePath"
-                    :items="instanceItems"
-                    item-title="title"
-                    item-value="value"
-                    label="Client Instance"
-                    density="compact"
-                    variant="outlined"
-                    hide-details
-                    class="w-52"
-                  />
-                  <v-btn
+                    aria-label="Client Instance"
+                    class="oc-select-compact w-48"
+                  >
+                    <option v-for="inst in instanceItems" :key="inst.value" :value="inst.value">
+                      {{ inst.title }}
+                    </option>
+                  </select>
+                  <button
                     v-if="activeGroupHostedServer.directAddress"
-                    color="success"
-                    variant="flat"
-                    prepend-icon="public"
-                    :disabled="!selectedJoinInstancePath"
-                    :loading="launchingHostClient"
+                    type="button"
+                    class="oc-btn-success h-9 px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    :disabled="!selectedJoinInstancePath || launchingHostClient"
                     @click="joinDirectServerAddress(activeGroupHostedServer.directAddress)"
                   >
-                    Join Direct ({{ activeGroupHostedServer.directAddress }})
-                  </v-btn>
-                  <v-btn
+                    <v-icon size="15">public</v-icon>
+                    <span>Join Direct ({{ activeGroupHostedServer.directAddress }})</span>
+                  </button>
+                  <button
                     v-if="activeGroupHostedServer.lanAddress"
-                    color="primary"
-                    variant="tonal"
-                    prepend-icon="lan"
-                    :disabled="!selectedJoinInstancePath"
-                    :loading="launchingHostClient"
+                    type="button"
+                    class="oc-btn-secondary h-9 px-3 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                    :disabled="!selectedJoinInstancePath || launchingHostClient"
                     @click="joinDirectServerAddress(activeGroupHostedServer.lanAddress)"
                   >
-                    Join LAN ({{ activeGroupHostedServer.lanAddress }})
-                  </v-btn>
-                  <v-btn
-                    color="warning"
-                    variant="tonal"
-                    prepend-icon="sync"
-                    :loading="joiningGroup"
+                    <v-icon size="15">lan</v-icon>
+                    <span>Join LAN ({{ activeGroupHostedServer.lanAddress }})</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="oc-btn-secondary h-9 px-3 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                    :disabled="joiningGroup"
                     @click="reconnectGroupTunnel"
                   >
-                    Retry Tunnel
-                  </v-btn>
+                    <v-icon size="15">sync</v-icon>
+                    <span>Retry Tunnel</span>
+                  </button>
                 </div>
               </div>
-              <v-alert v-if="joinError" density="compact" type="error" closable @click:close="joinError = ''">
-                {{ joinError }}
-              </v-alert>
+              <div v-if="joinError" class="oc-banner is-danger">
+                <span class="text-xs text-[var(--oc-text)] flex-1">{{ joinError }}</span>
+                <button type="button" class="oc-icon-btn-sm cursor-pointer" @click="joinError = ''">
+                  <v-icon size="14">close</v-icon>
+                </button>
+              </div>
             </div>
-            <div v-else class="flex items-center gap-3 text-body-2 text-medium-emphasis">
-              <v-progress-circular indeterminate size="18" width="2" color="primary" />
+            <div v-else class="flex items-center gap-3 text-xs text-[var(--oc-text-secondary)]">
+              <v-progress-circular indeterminate size="16" width="2" color="primary" />
               <span>Connected to group. Waiting for the host to start the server...</span>
             </div>
           </div>
 
           <div class="panel-heading">
             <div>
-              <h2 class="text-h6 font-weight-bold">
+              <h2 class="text-[16px] font-bold text-[var(--oc-text)] m-0">
                 {{ group ? 'Group Members' : t('multiplayer.connections') }}
               </h2>
-              <div class="text-body-2 text-medium-emphasis">
+              <div class="text-xs text-[var(--oc-text-secondary)] mt-0.5">
                 {{
                   group
                     ? 'Players currently connected in this Firebase group'
@@ -710,317 +688,327 @@
                 }}
               </div>
             </div>
-            <div class="flex items-center gap-2">
-              <v-chip label size="small">{{ peerItems.length }}</v-chip>
-            </div>
+            <span class="oc-status-pill is-xs">{{ peerItems.length }}</span>
           </div>
 
           <div v-if="peerItems.length" class="connection-list">
-            <v-alert v-if="joinError" class="mb-3" density="compact" type="error" closable @click:close="joinError = ''">
-              {{ joinError }}
-            </v-alert>
+            <div v-if="joinError" class="oc-banner is-danger mb-2">
+              <span class="text-xs text-[var(--oc-text)] flex-1">{{ joinError }}</span>
+              <button type="button" class="oc-icon-btn-sm cursor-pointer" @click="joinError = ''">
+                <v-icon size="14">close</v-icon>
+              </button>
+            </div>
             <div v-for="peer in peerItems" :key="peer.key" class="connection-row">
               <PlayerAvatar
                 v-if="peer.connection?.userInfo.avatar"
                 :dimension="40"
                 :src="peer.connection.userInfo.avatar"
               />
-              <v-avatar v-else size="40" color="primary" variant="tonal">
-                <v-icon size="20">{{ peer.member?.peerId === groupMasterPeerId ? 'home' : 'person' }}</v-icon>
-              </v-avatar>
+              <div v-else class="oc-rail-avatar is-lg">
+                <v-icon size="19" class="text-[var(--oc-brand)]">{{ peer.member?.peerId === groupMasterPeerId ? 'home' : 'person' }}</v-icon>
+              </div>
               <div class="min-w-0 flex-1">
-                <div class="truncate font-weight-medium">
+                <div class="text-sm font-semibold text-[var(--oc-text)] truncate">
                   {{ peer.member?.displayName || peer.member?.accountId || peer.connection?.userInfo.name || peer.key }}
                 </div>
-                <div class="mt-1 flex flex-wrap items-center gap-2">
-                  <v-chip
+                <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                  <span
                     v-if="peer.member"
-                    size="x-small"
-                    label
-                    :color="peer.member.peerId === groupMasterPeerId ? 'primary' : undefined"
+                    class="oc-status-pill is-xs"
+                    :class="peer.member.peerId === groupMasterPeerId ? 'is-brand' : ''"
                   >
-                    <v-icon start>{{ peer.member.peerId === groupMasterPeerId ? 'home' : 'person' }}</v-icon>
-                    {{ peer.member.peerId === groupMasterPeerId ? 'Host' : t('multiplayer.member') }}
-                  </v-chip>
-                  <v-chip
+                    <v-icon size="12">{{ peer.member.peerId === groupMasterPeerId ? 'home' : 'person' }}</v-icon>
+                    <span>{{ peer.member.peerId === groupMasterPeerId ? 'Host' : t('multiplayer.member') }}</span>
+                  </span>
+                  <span
                     v-if="peer.member?.peerId === groupMasterPeerId && groupRole === 'member' && activeJoinEndpoint?.via === 'relay'"
-                    size="x-small"
-                    label
-                    color="success"
+                    class="oc-status-pill is-xs is-success"
                   >
-                    <v-icon start>swap_horiz</v-icon>
-                    Firebase Relay
-                  </v-chip>
-                  <v-chip
+                    <v-icon size="12">swap_horiz</v-icon>
+                    <span>Firebase Relay</span>
+                  </span>
+                  <span
                     v-else-if="peer.connectionState && peer.connectionState !== 'connecting' && peer.connectionState !== 'new'"
-                    size="x-small"
-                    label
-                    :color="stateToColor[peer.connectionState]"
+                    class="oc-status-pill is-xs"
+                    :class="stateToColor[peer.connectionState] === 'success' ? 'is-success' : stateToColor[peer.connectionState] === 'error' ? 'is-danger' : 'is-brand'"
                   >
-                    <v-icon start>signal_cellular_alt</v-icon>
                     {{ tConnectionStates[peer.connectionState] }}
-                  </v-chip>
-                  <v-chip
+                  </span>
+                  <span
                     v-if="peer.connection?.selectedCandidate"
-                    size="x-small"
-                    label
-                    :color="isRelay(peer.connection) ? 'warning' : 'success'"
+                    class="oc-status-pill is-xs"
+                    :class="isRelay(peer.connection) ? 'is-warn' : 'is-success'"
                   >
                     {{ isRelay(peer.connection) ? t('multiplayer.relayConnection') : t('multiplayer.directConnection') }}
-                  </v-chip>
+                  </span>
                   <span
                     v-if="peer.connection?.connectionState === 'connected'"
-                    class="text-caption text-medium-emphasis"
+                    class="text-[11px] font-mono text-[var(--oc-text-secondary)]"
                   >
                     {{ peer.connection.ping }}ms
                   </span>
-                  <v-chip v-if="peer.lanServer" size="x-small" label color="success">
-                    <v-icon start>sports_esports</v-icon>
-                    {{ peer.lanServer.motd || t('multiplayer.gameAvailable') }}
-                  </v-chip>
+                  <span v-if="peer.lanServer" class="oc-status-pill is-xs is-success">
+                    <v-icon size="12">sports_esports</v-icon>
+                    <span>{{ peer.lanServer.motd || t('multiplayer.gameAvailable') }}</span>
+                  </span>
                 </div>
               </div>
               <v-progress-circular
                 v-if="(!peer.connectionState || peer.connectionState === 'connecting' || peer.connectionState === 'new') && !(peer.member?.peerId === groupMasterPeerId && groupRole === 'member' && activeJoinEndpoint)"
                 indeterminate
-                :size="20"
+                :size="18"
                 :width="2"
               />
-              <v-btn
+              <button
                 v-if="peer.lanServer"
-                color="primary"
-                prepend-icon="login"
-                size="small"
-                variant="flat"
-                :disabled="(!peer.connection?.sharing && !selectedJoinInstancePath) || isJoinedGameRunning(peer.connection?.id)"
-                :loading="joiningSession === peer.connection?.id"
+                type="button"
+                class="oc-btn-primary h-8 px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                :disabled="(!peer.connection?.sharing && !selectedJoinInstancePath) || isJoinedGameRunning(peer.connection?.id) || joiningSession === peer.connection?.id"
                 @click="peer.connection && joinPeerGame(peer.connection, peer.lanServer, peer.member?.accountId)"
               >
-                Join Server
-              </v-btn>
-              <v-btn
+                <v-icon size="15">login</v-icon>
+                <span>Join Server</span>
+              </button>
+              <button
                 v-if="groupRole === 'master' && peer.member && peer.member.peerId !== groupSelfPeerId && peer.connection?.connectionState === 'connected'"
-                icon="home"
-                size="small"
-                variant="text"
+                type="button"
+                class="oc-btn-secondary w-8 h-8 p-0 inline-flex items-center justify-center cursor-pointer"
                 title="Transfer Host"
                 @click="transferGroupMaster(peer.member.peerId)"
-              />
-              <v-btn
+              >
+                <v-icon size="15">home</v-icon>
+              </button>
+              <button
                 v-if="peer.connection"
-                icon="link_off"
-                size="small"
-                variant="text"
-                color="error"
+                type="button"
+                class="oc-btn-danger w-8 h-8 p-0 inline-flex items-center justify-center cursor-pointer"
+                aria-label="Disconnect peer"
                 @click="showDelete(peer.connection.id)"
-              />
+              >
+                <v-icon size="15">link_off</v-icon>
+              </button>
             </div>
           </div>
 
           <div v-else-if="!group" class="empty-guide mt-4">
             <div class="guide-grid">
               <div class="guide-step">
-                <v-avatar color="primary" variant="tonal" size="36"><v-icon>person_search</v-icon></v-avatar>
-                <div class="font-weight-bold mt-2">1. Add Friends</div>
-                <div class="text-caption text-medium-emphasis mt-1">
-                  Search Frost players by name, email, or Friend Code in the Friends tab and accept requests.
+                <div class="oc-guide-icon">
+                  <v-icon size="20" class="text-[var(--oc-brand)]">person_search</v-icon>
                 </div>
-                <v-btn class="mt-3" size="small" variant="tonal" color="primary" @click="section = 'friends'">
-                  Open Friends
-                </v-btn>
+                <div class="text-sm font-bold text-[var(--oc-text)] mt-3">1. Add Friends</div>
+                <div class="text-xs text-[var(--oc-text-secondary)] mt-1 leading-relaxed">
+                  Search Frost players by display name, email, or Friend Code in the Friends tab and accept requests.
+                </div>
+                <button
+                  type="button"
+                  class="oc-btn-secondary h-8 px-3.5 text-xs font-medium mt-3 inline-flex items-center gap-1.5 cursor-pointer"
+                  @click="section = 'friends'"
+                >
+                  <span>Open Friends</span>
+                  <v-icon size="14">arrow_forward</v-icon>
+                </button>
               </div>
               <div class="guide-step">
-                <v-avatar color="primary" variant="tonal" size="36"><v-icon>group_add</v-icon></v-avatar>
-                <div class="font-weight-bold mt-2">2. Create a Group</div>
-                <div class="text-caption text-medium-emphasis mt-1">
-                  Click Create Group above, then invite accepted friends anytime.
+                <div class="oc-guide-icon">
+                  <v-icon size="20" class="text-[var(--oc-brand)]">group_add</v-icon>
+                </div>
+                <div class="text-sm font-bold text-[var(--oc-text)] mt-3">2. Create a Group</div>
+                <div class="text-xs text-[var(--oc-text-secondary)] mt-1 leading-relaxed">
+                  Click Create Group above, share the Group Code, or invite accepted friends with one click.
                 </div>
               </div>
               <div class="guide-step">
-                <v-avatar color="success" variant="tonal" size="36"><v-icon>dns</v-icon></v-avatar>
-                <div class="font-weight-bold mt-2">3. Start Server &amp; Play</div>
-                <div class="text-caption text-medium-emphasis mt-1">
-                  Start Paper, Spigot, Fabric, or Vanilla right inside the group and everyone joins directly!
+                <div class="oc-guide-icon is-success">
+                  <v-icon size="20" color="success">dns</v-icon>
+                </div>
+                <div class="text-sm font-bold text-[var(--oc-text)] mt-3">3. Start Server &amp; Play</div>
+                <div class="text-xs text-[var(--oc-text-secondary)] mt-1 leading-relaxed">
+                  Launch Paper, Spigot, Fabric, Purpur, or Vanilla right inside the group and everyone joins directly!
                 </div>
               </div>
             </div>
           </div>
 
-          <Hint
+          <div
             v-else
-            class="connection-empty"
-            icon="sports_kabaddi"
-            :size="64"
-            text="You're in the group! Start the server above or invite friends from your Friends list."
-          />
+            class="oc-mp-empty mt-4"
+          >
+            <Hint
+              icon="sports_kabaddi"
+              :size="56"
+              text="You're in the group! Start the server above or invite friends from your Friends list."
+            />
+          </div>
         </template>
 
         <template v-else-if="section === 'friends'">
           <div class="panel-heading">
             <div>
-              <h2 class="text-h6 font-weight-bold">Friends &amp; Requests</h2>
-              <div class="text-body-2 text-medium-emphasis">
+              <h2 class="text-[18px] font-bold text-[var(--oc-text)] m-0">Friends &amp; Requests</h2>
+              <div class="text-xs text-[var(--oc-text-secondary)] mt-0.5">
                 Find Frost Launcher players by display name, email, or Friend Code.
               </div>
             </div>
-            <v-chip v-if="myFriendCode" color="primary" variant="tonal" label @click="copyFriendCode">
-              <v-icon start size="16">tag</v-icon>
-              Your Code: {{ myFriendCode }}
-              <v-icon end size="16">{{ copiedCode ? 'check' : 'content_copy' }}</v-icon>
-            </v-chip>
+            <button
+              v-if="myFriendCode"
+              type="button"
+              class="oc-addr-chip is-brand cursor-pointer"
+              @click="copyFriendCode"
+            >
+              <v-icon size="14">tag</v-icon>
+              <span>Your Code: {{ myFriendCode }}</span>
+              <v-icon size="13">{{ copiedCode ? 'check' : 'content_copy' }}</v-icon>
+            </button>
           </div>
 
-          <v-alert v-if="friendsError" class="mt-3" density="compact" type="error" closable @click:close="friendsError = ''">
-            {{ friendsError }}
-          </v-alert>
+          <div v-if="friendsError" class="oc-banner is-danger mt-3">
+            <v-icon size="16" color="error">error</v-icon>
+            <span class="text-xs text-[var(--oc-text)] flex-1">{{ friendsError }}</span>
+            <button type="button" class="oc-icon-btn-sm cursor-pointer" @click="friendsError = ''">
+              <v-icon size="14">close</v-icon>
+            </button>
+          </div>
 
           <form class="friend-search-bar mt-4" @submit.prevent="runFriendSearch">
-            <v-text-field
-              v-model="friendQuery"
-              density="comfortable"
-              variant="outlined"
-              hide-details
-              clearable
-              prepend-inner-icon="person_search"
-              label="Search friends by name, email, or Friend Code"
-              @click:clear="searchUsers('')"
-            />
-            <v-btn
+            <div class="oc-field">
+              <v-icon size="17" class="text-[var(--oc-text-secondary)] flex-shrink-0">person_search</v-icon>
+              <input
+                v-model="friendQuery"
+                type="text"
+                placeholder="Search friends by name, email, or Friend Code..."
+                class="oc-field-input"
+              >
+              <button
+                v-if="friendQuery"
+                type="button"
+                aria-label="Clear friend search"
+                class="oc-icon-btn-sm cursor-pointer"
+                @click="clearFriendSearch"
+              >
+                <v-icon size="15">close</v-icon>
+              </button>
+            </div>
+            <button
               type="submit"
-              color="primary"
-              variant="flat"
-              height="48"
-              :loading="searching"
-              :disabled="!frostUser"
+              class="oc-btn-primary h-10 px-5 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              :disabled="!frostUser || searching"
             >
-              Search
-            </v-btn>
+              <v-progress-circular v-if="searching" indeterminate size="13" width="2" color="white" />
+              <v-icon v-else size="16">search</v-icon>
+              <span>Search</span>
+            </button>
           </form>
 
           <!-- Search Results -->
           <div v-if="searchAttempted" class="mt-4">
-            <div class="text-overline text-medium-emphasis mb-2">Search Results</div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-[var(--oc-text-secondary)] mb-2">
+              Search Results
+            </div>
             <div v-if="searchResults.length > 0" class="connection-list mt-0">
               <div v-for="user in searchResults" :key="user.uid" class="connection-row">
-                <v-avatar size="38" :color="user.online ? 'success' : 'primary'" variant="tonal">
-                  <span class="font-weight-bold">{{ user.displayName.slice(0, 1).toUpperCase() }}</span>
-                </v-avatar>
+                <div class="oc-rail-avatar is-lg">
+                  <span>{{ user.displayName.slice(0, 1).toUpperCase() }}</span>
+                </div>
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center gap-2 min-w-0">
-                    <span class="font-weight-medium truncate">{{ user.displayName }}</span>
-                    <v-chip
-                      size="x-small"
-                      label
-                      :color="user.online ? 'success' : undefined"
-                      :variant="user.online ? 'tonal' : 'outlined'"
-                    >
+                    <span class="text-sm font-semibold text-[var(--oc-text)] truncate">{{ user.displayName }}</span>
+                    <span class="oc-status-pill is-xs" :class="user.online ? 'is-success' : ''">
                       <span class="presence-dot" :class="user.online ? 'presence-dot--online' : 'presence-dot--offline'" />
                       {{ user.online ? 'Online' : 'Offline' }}
-                    </v-chip>
+                    </span>
                   </div>
-                  <div class="text-caption text-medium-emphasis truncate">
+                  <div class="text-xs text-[var(--oc-text-secondary)] truncate">
                     {{ user.email ? `${user.email} · ` : '' }}Code: {{ user.friendCode }}
                   </div>
                 </div>
-                <template v-if="getRelationWith(user.uid)?.status === 'accepted'">
-                  <v-chip size="small" color="success" label>Friends</v-chip>
-                </template>
-                <template v-else-if="getRelationWith(user.uid)?.status === 'pending' && getRelationWith(user.uid)?.toUid === myUid">
-                  <v-btn
-                    size="small"
-                    color="success"
-                    variant="flat"
-                    :loading="friendsBusy"
-                    @click="acceptRequest(getRelationWith(user.uid)!.id)"
-                  >
-                    Accept Request
-                  </v-btn>
-                </template>
-                <template v-else-if="getRelationWith(user.uid)?.status === 'pending'">
-                  <v-chip size="small" color="primary" variant="tonal" label>Request Sent</v-chip>
-                </template>
-                <v-btn
+                <span v-if="getRelationWith(user.uid)?.status === 'accepted'" class="oc-status-pill is-xs is-success">
+                  Friends
+                </span>
+                <button
+                  v-else-if="getRelationWith(user.uid)?.status === 'pending' && getRelationWith(user.uid)?.toUid === myUid"
+                  type="button"
+                  class="oc-btn-success h-8 px-3 text-xs font-semibold cursor-pointer"
+                  :disabled="friendsBusy"
+                  @click="acceptRequest(getRelationWith(user.uid)!.id)"
+                >
+                  Accept Request
+                </button>
+                <span v-else-if="getRelationWith(user.uid)?.status === 'pending'" class="oc-status-pill is-xs is-brand">
+                  Request Sent
+                </span>
+                <button
                   v-else
-                  size="small"
-                  color="primary"
-                  variant="flat"
-                  prepend-icon="person_add"
-                  :loading="friendsBusy"
+                  type="button"
+                  class="oc-btn-primary h-8 px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  :disabled="friendsBusy"
                   @click="sendRequest(user)"
                 >
-                  Add Friend
-                </v-btn>
+                  <v-icon size="15">person_add</v-icon>
+                  <span>Add Friend</span>
+                </button>
               </div>
             </div>
-            <div v-else-if="!searching" class="text-body-2 text-medium-emphasis py-2">
+            <div v-else-if="!searching" class="text-xs text-[var(--oc-text-secondary)] py-2">
               No Frost users matched "{{ lastFriendQuery }}". Ask them to sign in once or double-check their Friend Code / email.
             </div>
           </div>
 
           <!-- Incoming Friend Requests -->
           <div v-if="incomingRequests.length > 0" class="mt-5">
-            <div class="text-overline text-medium-emphasis mb-2">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-[var(--oc-text-secondary)] mb-2">
               Incoming Friend Requests ({{ incomingRequests.length }})
             </div>
             <div class="connection-list mt-0">
               <div v-for="req in incomingRequests" :key="req.id" class="connection-row">
-                <v-avatar size="38" :color="isUserOnline(req.fromUid) ? 'success' : 'warning'" variant="tonal">
-                  <span class="font-weight-bold">{{ req.fromName.slice(0, 1).toUpperCase() }}</span>
-                </v-avatar>
+                <div class="oc-rail-avatar is-lg">
+                  <span>{{ req.fromName.slice(0, 1).toUpperCase() }}</span>
+                </div>
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center gap-2 min-w-0">
-                    <span class="font-weight-medium truncate">{{ req.fromName }}</span>
-                    <v-chip
-                      size="x-small"
-                      label
-                      :color="isUserOnline(req.fromUid) ? 'success' : undefined"
-                      :variant="isUserOnline(req.fromUid) ? 'tonal' : 'outlined'"
-                    >
+                    <span class="text-sm font-semibold text-[var(--oc-text)] truncate">{{ req.fromName }}</span>
+                    <span class="oc-status-pill is-xs" :class="isUserOnline(req.fromUid) ? 'is-success' : ''">
                       <span class="presence-dot" :class="isUserOnline(req.fromUid) ? 'presence-dot--online' : 'presence-dot--offline'" />
                       {{ isUserOnline(req.fromUid) ? 'Online' : 'Offline' }}
-                    </v-chip>
+                    </span>
                   </div>
-                  <div class="text-caption text-medium-emphasis truncate">
+                  <div class="text-xs text-[var(--oc-text-secondary)] truncate">
                     {{ req.fromEmail ? `${req.fromEmail} · ` : '' }}Code: {{ req.fromCode }}
                   </div>
                 </div>
-                <v-btn
-                  size="small"
-                  color="success"
-                  variant="flat"
-                  prepend-icon="check"
-                  :loading="friendsBusy"
+                <button
+                  type="button"
+                  class="oc-btn-success h-8 px-3 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                  :disabled="friendsBusy"
                   @click="acceptRequest(req.id)"
                 >
-                  Accept
-                </v-btn>
-                <v-btn
-                  size="small"
-                  color="error"
-                  variant="text"
-                  :loading="friendsBusy"
+                  <v-icon size="15">check</v-icon>
+                  <span>Accept</span>
+                </button>
+                <button
+                  type="button"
+                  class="oc-btn-danger h-8 px-3 text-xs font-medium cursor-pointer"
+                  :disabled="friendsBusy"
                   @click="removeFriendOrRequest(req.id)"
                 >
                   Decline
-                </v-btn>
+                </button>
               </div>
             </div>
           </div>
 
           <!-- Accepted Friends -->
           <div class="mt-5">
-            <div class="flex items-center gap-2 text-overline text-medium-emphasis mb-2">
+            <div class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[var(--oc-text-secondary)] mb-2">
               <span>Friends ({{ friends.length }})</span>
-              <v-chip
+              <span
                 v-if="friends.length > 0"
-                size="x-small"
-                :color="onlineFriendsCount > 0 ? 'success' : undefined"
-                :variant="onlineFriendsCount > 0 ? 'tonal' : 'outlined'"
-                label
+                class="oc-status-pill is-xs"
+                :class="onlineFriendsCount > 0 ? 'is-success' : ''"
               >
                 <span class="presence-dot" :class="onlineFriendsCount > 0 ? 'presence-dot--online' : 'presence-dot--offline'" />
                 {{ onlineFriendsCount }} Online
-              </v-chip>
+              </span>
             </div>
             <div v-if="friends.length > 0" class="connection-list mt-0">
               <div
@@ -1029,65 +1017,58 @@
                 class="connection-row"
                 :class="{ 'connection-row--offline': !friend.online }"
               >
-                <v-avatar size="38" :color="friend.online ? 'success' : 'secondary'" variant="tonal">
-                  <span class="font-weight-bold">{{ friend.displayName.slice(0, 1).toUpperCase() }}</span>
-                </v-avatar>
+                <div class="oc-rail-avatar is-lg">
+                  <span>{{ friend.displayName.slice(0, 1).toUpperCase() }}</span>
+                </div>
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center gap-2 min-w-0">
-                    <span class="font-weight-medium truncate">{{ friend.displayName }}</span>
-                    <v-chip
-                      size="x-small"
-                      label
-                      :color="friend.online ? 'success' : undefined"
-                      :variant="friend.online ? 'tonal' : 'outlined'"
-                    >
+                    <span class="text-sm font-semibold text-[var(--oc-text)] truncate">{{ friend.displayName }}</span>
+                    <span class="oc-status-pill is-xs" :class="friend.online ? 'is-success' : ''">
                       <span class="presence-dot" :class="friend.online ? 'presence-dot--online' : 'presence-dot--offline'" />
                       {{ friend.online ? 'Online' : 'Offline' }}
-                    </v-chip>
+                    </span>
                   </div>
-                  <div class="text-caption text-medium-emphasis truncate">
+                  <div class="text-xs text-[var(--oc-text-secondary)] truncate">
                     {{ friend.email ? `${friend.email} · ` : '' }}Code: {{ friend.friendCode }}
                   </div>
                 </div>
-                <v-btn
+                <button
                   v-if="group"
-                  size="small"
-                  color="primary"
-                  variant="tonal"
-                  prepend-icon="send"
+                  type="button"
+                  class="oc-btn-secondary h-8 px-3 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
                   @click="inviteFriend(friend.uid)"
                 >
-                  {{ invitedInSession.has(friend.uid) ? 'Invited' : 'Invite to Group' }}
-                </v-btn>
-                <v-btn
+                  <v-icon size="14">send</v-icon>
+                  <span>{{ invitedInSession.has(friend.uid) ? 'Invited' : 'Invite to Group' }}</span>
+                </button>
+                <button
                   v-else
-                  size="small"
-                  color="primary"
-                  variant="flat"
-                  prepend-icon="group_add"
-                  :loading="joiningGroup"
+                  type="button"
+                  class="oc-btn-primary h-8 px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  :disabled="joiningGroup"
                   @click="createGroupForFriend(friend)"
                 >
-                  Create Group &amp; Invite
-                </v-btn>
-                <v-btn
-                  icon="person_remove"
-                  size="small"
-                  variant="text"
-                  color="error"
+                  <v-icon size="14">group_add</v-icon>
+                  <span>Create Group &amp; Invite</span>
+                </button>
+                <button
+                  type="button"
+                  class="oc-btn-danger w-8 h-8 p-0 inline-flex items-center justify-center cursor-pointer"
                   title="Remove friend"
                   @click="removeFriendOrRequest(friend.requestId)"
-                />
+                >
+                  <v-icon size="15">person_remove</v-icon>
+                </button>
               </div>
             </div>
-            <div v-else class="text-body-2 text-medium-emphasis py-3">
+            <div v-else class="oc-mp-panel mt-2 p-6 text-center text-xs text-[var(--oc-text-secondary)]">
               No friends added yet. Search by display name, email, or Friend Code above to send your first request.
             </div>
           </div>
 
           <!-- Outgoing Requests -->
           <div v-if="outgoingRequests.length > 0" class="mt-5">
-            <div class="text-overline text-medium-emphasis mb-2">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-[var(--oc-text-secondary)] mb-2">
               Sent Requests ({{ outgoingRequests.length }})
             </div>
             <div class="connection-list mt-0">
@@ -1097,32 +1078,26 @@
                 class="connection-row"
                 :class="{ 'connection-row--offline': !isUserOnline(req.toUid) }"
               >
-                <v-avatar size="38" :color="isUserOnline(req.toUid) ? 'success' : 'secondary'" variant="tonal">
-                  <span class="font-weight-bold">{{ req.toName.slice(0, 1).toUpperCase() }}</span>
-                </v-avatar>
+                <div class="oc-rail-avatar is-lg">
+                  <span>{{ req.toName.slice(0, 1).toUpperCase() }}</span>
+                </div>
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center gap-2 min-w-0">
-                    <span class="font-weight-medium truncate">{{ req.toName }}</span>
-                    <v-chip
-                      size="x-small"
-                      label
-                      :color="isUserOnline(req.toUid) ? 'success' : undefined"
-                      :variant="isUserOnline(req.toUid) ? 'tonal' : 'outlined'"
-                    >
+                    <span class="text-sm font-semibold text-[var(--oc-text)] truncate">{{ req.toName }}</span>
+                    <span class="oc-status-pill is-xs" :class="isUserOnline(req.toUid) ? 'is-success' : ''">
                       <span class="presence-dot" :class="isUserOnline(req.toUid) ? 'presence-dot--online' : 'presence-dot--offline'" />
                       {{ isUserOnline(req.toUid) ? 'Online' : 'Offline' }}
-                    </v-chip>
+                    </span>
                   </div>
-                  <div class="text-caption text-medium-emphasis truncate">Pending acceptance · Code: {{ req.toCode }}</div>
+                  <div class="text-xs text-[var(--oc-text-secondary)] truncate">Pending acceptance · Code: {{ req.toCode }}</div>
                 </div>
-                <v-btn
-                  size="small"
-                  variant="text"
-                  color="error"
+                <button
+                  type="button"
+                  class="oc-btn-danger h-8 px-3 text-xs font-medium cursor-pointer"
                   @click="removeFriendOrRequest(req.id)"
                 >
                   Cancel
-                </v-btn>
+                </button>
               </div>
             </div>
           </div>
@@ -1131,58 +1106,76 @@
         <template v-else-if="section === 'settings'">
           <div class="panel-heading">
             <div>
-              <h2 class="text-h6 font-weight-bold">{{ t('setting.name') }}</h2>
-              <div class="text-body-2 text-medium-emphasis">Connection transport and network diagnostics</div>
+              <h2 class="text-[18px] font-bold text-[var(--oc-text)] m-0">{{ t('setting.name') }}</h2>
+              <div class="text-xs text-[var(--oc-text-secondary)] mt-0.5">
+                Connection transport and relay diagnostics
+              </div>
             </div>
           </div>
-          <div class="settings-list">
-            <SettingItemSelect
-              v-model="multiplayerTransport"
-              :title="t('setting.multiplayerTransport')"
-              :description="t('setting.multiplayerTransportDescription')"
-              :items="multiplayerTransportItems"
-            />
-            <div class="ram-box mt-4">
-              <div class="font-weight-bold mb-1">Custom TURN Relay (Optional)</div>
-              <div class="text-caption text-medium-emphasis mb-3">
-                Built-in Firebase Relay connects friends automatically whenever Direct P2P is blocked by strict NAT or CGNAT. You only need a Custom TURN server if you run your own coturn relay.
+          <div class="settings-list flex flex-col gap-3">
+            <!-- Transport Selector Card -->
+            <div class="oc-mp-panel p-4 flex flex-wrap items-center justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <div class="text-sm font-semibold text-[var(--oc-text)]">{{ t('setting.multiplayerTransport') }}</div>
+                <div class="text-xs text-[var(--oc-text-secondary)] mt-0.5">{{ t('setting.multiplayerTransportDescription') }}</div>
               </div>
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <v-text-field
-                  v-model="draftTurnUrl"
-                  label="TURN Server URL"
-                  placeholder="turn:your-turn-host:3478"
-                  density="compact"
-                  variant="outlined"
-                  hide-details
-                />
-                <v-text-field
-                  v-model="draftTurnUser"
-                  label="TURN Username"
-                  density="compact"
-                  variant="outlined"
-                  hide-details
-                />
-                <v-text-field
-                  v-model="draftTurnCredential"
-                  label="TURN Credential"
-                  type="password"
-                  density="compact"
-                  variant="outlined"
-                  hide-details
-                />
+              <div class="oc-segmented">
+                <button
+                  v-for="opt in multiplayerTransportItems"
+                  :key="opt.value"
+                  type="button"
+                  class="oc-seg-btn"
+                  :class="{ 'is-active': multiplayerTransport === opt.value }"
+                  @click="multiplayerTransport = opt.value as any"
+                >
+                  {{ opt.text }}
+                </button>
               </div>
-              <div class="mt-3 flex justify-end">
-                <v-btn
-                  color="primary"
-                  size="small"
-                  variant="flat"
-                  prepend-icon="save"
-                  :loading="serverBusy"
+            </div>
+
+            <!-- Custom TURN Relay Card -->
+            <div class="oc-mp-panel p-4">
+              <div class="text-sm font-semibold text-[var(--oc-text)] mb-1">Custom TURN Relay (Optional)</div>
+              <div class="text-xs text-[var(--oc-text-secondary)] mb-3">
+                Built-in Firebase Relay connects friends automatically whenever Direct P2P is blocked by strict NAT or CGNAT. Add a Custom TURN server only if you run your own coturn relay.
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                <div class="oc-field">
+                  <input
+                    v-model="draftTurnUrl"
+                    type="text"
+                    placeholder="TURN Server URL (turn:host:3478)"
+                    class="oc-field-input"
+                  >
+                </div>
+                <div class="oc-field">
+                  <input
+                    v-model="draftTurnUser"
+                    type="text"
+                    placeholder="TURN Username"
+                    class="oc-field-input"
+                  >
+                </div>
+                <div class="oc-field">
+                  <input
+                    v-model="draftTurnCredential"
+                    type="password"
+                    placeholder="TURN Credential"
+                    class="oc-field-input"
+                  >
+                </div>
+              </div>
+              <div class="mt-3 flex items-center justify-end gap-2">
+                <span v-if="relaySaved" class="text-xs font-medium text-emerald-400">Saved</span>
+                <button
+                  type="button"
+                  class="oc-btn-primary h-8 px-4 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  :disabled="serverBusy"
                   @click="saveTurnOnly"
                 >
-                  Save Relay Settings
-                </v-btn>
+                  <v-icon size="14">save</v-icon>
+                  <span>Save Relay Settings</span>
+                </button>
               </div>
             </div>
           </div>
@@ -1190,107 +1183,124 @@
       </section>
     </div>
 
-    <!-- Three Parallel Lines (≡) Server Manager Drawer -->
-    <v-dialog v-model="serverDrawerOpen" max-width="860" scrollable>
-      <v-card class="server-drawer-card">
-        <v-card-title class="flex items-center justify-between gap-3 py-3 px-4 border-b">
+    <!-- Server Manager Dialog -->
+    <v-dialog v-model="serverDrawerOpen" max-width="880" scrollable>
+      <div class="oc-mp-dialog flex flex-col overflow-hidden">
+        <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-[var(--oc-border)]">
           <div class="flex items-center gap-2 min-w-0">
-            <v-icon color="primary">dns</v-icon>
-            <span class="font-weight-bold truncate">Server Manager</span>
-            <v-chip size="x-small" :color="serverStatusColor" label>{{ serverStatusLabel }}</v-chip>
-            <v-chip size="x-small" variant="tonal" label>
+            <v-icon size="20" class="text-[var(--oc-brand)]">dns</v-icon>
+            <span class="text-base font-bold text-[var(--oc-text)] truncate">Server Manager</span>
+            <span
+              class="oc-status-pill is-xs"
+              :class="serverState.status === 'running' ? 'is-success' : (serverState.status === 'starting' || serverState.status === 'installing') ? 'is-brand' : ''"
+            >
+              {{ serverStatusLabel }}
+            </span>
+            <span class="oc-status-pill is-xs">
               {{ serverState.software.toUpperCase() }} {{ serverState.mcVersion }}
-            </v-chip>
+            </span>
           </div>
           <div class="flex items-center gap-2">
-            <v-btn
+            <button
               v-if="serverState.status === 'stopped'"
-              size="small"
-              color="success"
-              variant="flat"
-              prepend-icon="play_arrow"
-              :loading="serverBusy"
+              type="button"
+              class="oc-btn-success h-8 px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              :disabled="serverBusy"
               @click="startServer"
             >
-              Start
-            </v-btn>
+              <v-icon size="15">play_arrow</v-icon>
+              <span>Start</span>
+            </button>
             <template v-else>
-              <v-btn
-                size="small"
-                color="warning"
-                variant="tonal"
-                prepend-icon="pause"
-                :loading="serverState.status === 'stopping'"
+              <button
+                type="button"
+                class="oc-btn-secondary h-8 px-3 text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
+                :disabled="serverState.status === 'stopping'"
                 @click="stopServer"
               >
-                Stop
-              </v-btn>
-              <v-btn
-                size="small"
-                color="primary"
-                variant="tonal"
-                prepend-icon="restart_alt"
+                <v-icon size="14">pause</v-icon>
+                <span>Stop</span>
+              </button>
+              <button
+                type="button"
+                class="oc-btn-secondary h-8 px-3 text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
                 @click="restartServer"
               >
-                Restart
-              </v-btn>
+                <v-icon size="14">restart_alt</v-icon>
+                <span>Restart</span>
+              </button>
             </template>
-            <v-btn icon="close" size="small" variant="text" @click="serverDrawerOpen = false" />
+            <button type="button" class="oc-icon-btn-sm cursor-pointer" @click="serverDrawerOpen = false">
+              <v-icon size="18">close</v-icon>
+            </button>
           </div>
-        </v-card-title>
+        </div>
 
-        <v-tabs v-model="serverDrawerTab" color="primary" density="comfortable" class="border-b px-2">
-          <v-tab value="console" prepend-icon="terminal">Console</v-tab>
-          <v-tab value="ram" prepend-icon="memory">RAM &amp; Settings</v-tab>
-          <v-tab value="software" prepend-icon="layers">Software</v-tab>
-          <v-tab value="addons" prepend-icon="extension">Plugins &amp; Mods</v-tab>
-        </v-tabs>
-
-        <v-card-text class="pa-4 server-drawer-body">
-          <v-alert
-            v-if="serverError || serverState.error"
-            class="mb-3"
-            density="compact"
-            type="error"
-            closable
-            @click:close="serverError = ''"
+        <div class="flex items-center gap-1.5 px-5 py-2.5 border-b border-[var(--oc-border)] bg-[var(--oc-page)]">
+          <button
+            v-for="dt in [
+              { id: 'console', icon: 'terminal', label: 'Console' },
+              { id: 'ram', icon: 'memory', label: 'RAM & Settings' },
+              { id: 'software', icon: 'layers', label: 'Software' },
+              { id: 'addons', icon: 'extension', label: 'Plugins & Mods' },
+            ]"
+            :key="dt.id"
+            type="button"
+            class="oc-nav-pill"
+            :class="{ 'is-active': serverDrawerTab === dt.id }"
+            @click="serverDrawerTab = dt.id as any"
           >
-            {{ serverError || serverState.error }}
-          </v-alert>
+            <v-icon size="15">{{ dt.icon }}</v-icon>
+            <span>{{ dt.label }}</span>
+          </button>
+        </div>
+
+        <div class="p-5 server-drawer-body oc-scroll">
+          <div v-if="serverError || serverState.error" class="oc-banner is-danger mb-3">
+            <span class="text-xs text-[var(--oc-text)] flex-1">{{ serverError || serverState.error }}</span>
+            <button type="button" class="oc-icon-btn-sm cursor-pointer" @click="serverError = ''">
+              <v-icon size="14">close</v-icon>
+            </button>
+          </div>
 
           <!-- Tab 1: Console -->
           <div v-if="serverDrawerTab === 'console'" class="flex flex-col gap-3">
             <div class="flex items-center justify-between">
-              <span class="text-caption text-medium-emphasis">
+              <span class="text-xs text-[var(--oc-text-secondary)]">
                 Live server output · RAM: {{ serverState.ramGb }} GB · Port: {{ serverState.port }}
               </span>
-              <v-btn size="x-small" variant="text" prepend-icon="delete_sweep" @click="clearLogs">
-                Clear
-              </v-btn>
+              <button
+                type="button"
+                class="oc-btn-secondary h-7 px-2.5 text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                @click="clearLogs"
+              >
+                <v-icon size="14">delete_sweep</v-icon>
+                <span>Clear</span>
+              </button>
             </div>
             <div ref="consoleEl" class="server-console-box">
-              <div v-if="logs.length === 0" class="opacity-50">
+              <div v-if="logs.length === 0" class="opacity-55">
                 Server console is idle. Click Start to launch {{ serverState.software.toUpperCase() }} {{ serverState.mcVersion }}.
               </div>
               <div v-for="(line, idx) in logs" :key="idx">{{ line }}</div>
             </div>
             <form class="flex items-center gap-2" @submit.prevent="submitConsoleCommand">
-              <v-text-field
-                v-model="consoleCommand"
-                density="compact"
-                variant="outlined"
-                hide-details
-                placeholder="Type a server command (e.g. op Steve, gamemode creative Steve, say Hello)"
-                :disabled="serverState.status !== 'running' && serverState.status !== 'starting'"
-              />
-              <v-btn
+              <div class="oc-field flex-1">
+                <input
+                  v-model="consoleCommand"
+                  type="text"
+                  placeholder="Type a server command (e.g. op Steve, gamemode creative Steve, say Hello)"
+                  :disabled="serverState.status !== 'running' && serverState.status !== 'starting'"
+                  class="oc-field-input"
+                >
+              </div>
+              <button
                 type="submit"
-                color="primary"
-                variant="flat"
+                class="oc-btn-primary h-9 px-4 text-xs font-semibold cursor-pointer"
                 :disabled="!consoleCommand.trim() || (serverState.status !== 'running' && serverState.status !== 'starting')"
               >
                 Send
-              </v-btn>
+              </button>
             </form>
           </div>
 
@@ -1299,10 +1309,10 @@
             <div class="ram-box">
               <div class="flex items-center justify-between mb-2">
                 <div>
-                  <div class="font-weight-bold">RAM Allocation</div>
-                  <div class="text-caption text-medium-emphasis">Memory (-Xmx) assigned to the Minecraft server</div>
+                  <div class="text-sm font-bold text-[var(--oc-text)]">RAM Allocation</div>
+                  <div class="text-xs text-[var(--oc-text-secondary)]">Memory (-Xmx) assigned to the Minecraft server</div>
                 </div>
-                <v-chip color="primary" label class="font-weight-bold">{{ draftRamGb }} GB</v-chip>
+                <span class="oc-status-pill is-brand">{{ draftRamGb }} GB</span>
               </div>
               <v-slider
                 v-model="draftRamGb"
@@ -1316,98 +1326,82 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <v-text-field
-                v-model="draftMotd"
-                label="Server MOTD"
-                density="compact"
-                variant="outlined"
-                hide-details
-              />
-              <v-text-field
-                v-model.number="draftPort"
-                label="Server Port"
-                type="number"
-                density="compact"
-                variant="outlined"
-                hide-details
-              />
-              <v-text-field
-                v-model.number="draftMaxPlayers"
-                label="Max Players"
-                type="number"
-                density="compact"
-                variant="outlined"
-                hide-details
-              />
+              <div>
+                <div class="text-[11px] font-medium text-[var(--oc-text-secondary)] mb-1">Server MOTD</div>
+                <div class="oc-field">
+                  <input v-model="draftMotd" type="text" class="oc-field-input">
+                </div>
+              </div>
+              <div>
+                <div class="text-[11px] font-medium text-[var(--oc-text-secondary)] mb-1">Server Port</div>
+                <div class="oc-field">
+                  <input v-model.number="draftPort" type="number" class="oc-field-input">
+                </div>
+              </div>
+              <div>
+                <div class="text-[11px] font-medium text-[var(--oc-text-secondary)] mb-1">Max Players</div>
+                <div class="oc-field">
+                  <input v-model.number="draftMaxPlayers" type="number" class="oc-field-input">
+                </div>
+              </div>
             </div>
 
-            <v-switch
-              v-model="draftOnlineMode"
-              color="primary"
-              label="Online Mode (require official Mojang authentication; turn OFF for offline Frost players)"
-              hide-details
-            />
+            <label class="flex items-center gap-2.5 text-xs text-[var(--oc-text)] cursor-pointer">
+              <v-switch v-model="draftOnlineMode" color="primary" density="compact" hide-details />
+              <span>Online Mode (require official Mojang authentication; turn OFF for offline Frost players)</span>
+            </label>
 
-            <div class="ram-box mt-2">
-              <div class="font-weight-bold mb-1">Custom TURN Relay (Optional — For Strict NAT / Mobile Hotspots)</div>
-              <div class="text-caption text-medium-emphasis mb-3">
-                Direct WebRTC P2P is free. Only needed if your friend gets stuck on "Connecting P2P Tunnel" due to strict Symmetric NAT / CGNAT (supports any free Metered / OpenRelay or self-hosted coturn URL).
+            <div class="ram-box">
+              <div class="text-sm font-bold text-[var(--oc-text)] mb-1">Custom TURN Relay (Optional)</div>
+              <div class="text-xs text-[var(--oc-text-secondary)] mb-3">
+                Direct WebRTC P2P is free. Only needed if your friend gets stuck on "Connecting P2P Tunnel" due to strict NAT / CGNAT.
               </div>
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <v-text-field
-                  v-model="draftTurnUrl"
-                  label="TURN Server URL"
-                  placeholder="turn:global.relay.metered.ca:80"
-                  density="compact"
-                  variant="outlined"
-                  hide-details
-                />
-                <v-text-field
-                  v-model="draftTurnUser"
-                  label="TURN Username"
-                  density="compact"
-                  variant="outlined"
-                  hide-details
-                />
-                <v-text-field
-                  v-model="draftTurnCredential"
-                  label="TURN Credential"
-                  type="password"
-                  density="compact"
-                  variant="outlined"
-                  hide-details
-                />
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                <div class="oc-field">
+                  <input v-model="draftTurnUrl" type="text" placeholder="turn:global.relay.metered.ca:80" class="oc-field-input">
+                </div>
+                <div class="oc-field">
+                  <input v-model="draftTurnUser" type="text" placeholder="TURN Username" class="oc-field-input">
+                </div>
+                <div class="oc-field">
+                  <input v-model="draftTurnCredential" type="password" placeholder="TURN Credential" class="oc-field-input">
+                </div>
               </div>
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
               <div class="flex flex-wrap items-center gap-2">
-                <v-btn variant="tonal" prepend-icon="folder_open" @click="openFolder">
-                  Open Server Folder
-                </v-btn>
-                <v-btn
-                  color="error"
-                  variant="tonal"
-                  prepend-icon="delete_outline"
+                <button
+                  type="button"
+                  class="oc-btn-secondary h-8 px-3 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                  @click="openFolder"
+                >
+                  <v-icon size="15">folder_open</v-icon>
+                  <span>Open Server Folder</span>
+                </button>
+                <button
+                  type="button"
+                  class="oc-btn-danger h-8 px-3 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
                   :disabled="!canDeleteActiveServer"
                   @click="openDeleteServerDialog"
                 >
-                  Delete Server
-                </v-btn>
+                  <v-icon size="15">delete_outline</v-icon>
+                  <span>Delete Server</span>
+                </button>
               </div>
-              <v-btn
-                color="primary"
-                variant="flat"
-                prepend-icon="save"
-                :loading="serverBusy"
+              <button
+                type="button"
+                class="oc-btn-primary h-8 px-4 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                :disabled="serverBusy"
                 @click="saveServerSettings"
               >
-                Save Settings
-              </v-btn>
+                <v-icon size="15">save</v-icon>
+                <span>Save Settings</span>
+              </button>
             </div>
           </div>
 
-          <!-- Tab 3: Software (Paper / Spigot / Fabric / Purpur / Vanilla) -->
+          <!-- Tab 3: Software -->
           <div v-else-if="serverDrawerTab === 'software'" class="flex flex-col gap-4">
             <div class="software-grid">
               <button
@@ -1418,183 +1412,205 @@
                 :class="{ 'software-card--active': draftSoftware === item.value }"
                 @click="selectSoftware(item.value)"
               >
-                <div class="font-weight-bold">{{ item.label }}</div>
-                <div class="text-caption text-medium-emphasis mt-1">{{ item.desc }}</div>
+                <div class="text-sm font-bold text-[var(--oc-text)]">{{ item.label }}</div>
+                <div class="text-xs text-[var(--oc-text-secondary)] mt-1">{{ item.desc }}</div>
               </button>
             </div>
 
             <div class="flex flex-wrap items-center gap-3">
-              <v-select
+              <select
                 v-model="draftMcVersion"
-                :items="versions"
-                :loading="loadingVersions"
-                label="Minecraft Version"
-                density="comfortable"
-                variant="outlined"
-                hide-details
-                class="flex-1"
-              />
-              <v-btn
-                color="primary"
-                variant="flat"
-                height="48"
-                prepend-icon="download"
-                :loading="serverState.status === 'installing' || serverBusy"
-                :disabled="serverState.status !== 'stopped' || !draftMcVersion"
+                aria-label="Minecraft Version"
+                class="oc-select-compact h-10 flex-1"
+                :disabled="loadingVersions"
+              >
+                <option v-for="ver in versions" :key="ver" :value="ver">{{ ver }}</option>
+              </select>
+              <button
+                type="button"
+                class="oc-btn-primary h-10 px-5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                :disabled="serverState.status !== 'stopped' || !draftMcVersion || serverBusy"
                 @click="applySoftwareInstall"
               >
-                Install {{ draftSoftware.toUpperCase() }}
-              </v-btn>
+                <v-progress-circular v-if="serverState.status === 'installing' || serverBusy" indeterminate size="13" width="2" color="white" />
+                <v-icon v-else size="16">download</v-icon>
+                <span>Install {{ draftSoftware.toUpperCase() }}</span>
+              </button>
             </div>
-            <div v-if="serverState.status !== 'stopped'" class="text-caption text-warning">
+            <div v-if="serverState.status !== 'stopped'" class="text-xs text-amber-400">
               Stop the server before switching software or Minecraft version.
             </div>
-            <div v-if="draftSoftware === 'spigot'" class="text-caption text-medium-emphasis">
+            <div v-if="draftSoftware === 'spigot'" class="text-xs text-[var(--oc-text-secondary)]">
               Spigot builds locally via official BuildTools.jar (takes 2–3 minutes on first install; Paper is faster and runs the same Spigot plugins).
             </div>
           </div>
 
           <!-- Tab 4: Plugins & Mods -->
           <div v-else-if="serverDrawerTab === 'addons'" class="flex flex-col gap-4">
-            <v-alert
+            <div
               v-if="serverNeedsRestart && (serverState.status === 'running' || serverState.status === 'starting')"
-              density="compact"
-              type="warning"
-              variant="tonal"
+              class="oc-banner is-warn"
             >
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <span>Restart your server to activate newly installed plugins/mods.</span>
-                <v-btn
-                  size="x-small"
-                  color="warning"
-                  variant="flat"
-                  prepend-icon="restart_alt"
-                  :loading="serverBusy"
-                  @click="restartServer"
-                >
-                  Restart Now
-                </v-btn>
-              </div>
-            </v-alert>
+              <span class="text-xs text-[var(--oc-text)] flex-1">
+                Restart your server to activate newly installed plugins/mods.
+              </span>
+              <button
+                type="button"
+                class="oc-btn-primary h-7 px-3 text-[11px] font-semibold cursor-pointer"
+                :disabled="serverBusy"
+                @click="restartServer"
+              >
+                Restart Now
+              </button>
+            </div>
 
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <v-btn-toggle v-model="addonKind" mandatory color="primary" density="compact">
-                <v-btn value="plugins">Plugins (Paper/Spigot)</v-btn>
-                <v-btn value="mods">Mods (Fabric)</v-btn>
-              </v-btn-toggle>
-              <v-btn size="small" variant="tonal" prepend-icon="folder_open" @click="openFolder">
-                Open {{ addonKind }}/ Folder
-              </v-btn>
+              <div class="oc-segmented">
+                <button
+                  type="button"
+                  class="oc-seg-btn"
+                  :class="{ 'is-active': addonKind === 'plugins' }"
+                  @click="addonKind = 'plugins'"
+                >
+                  Plugins (Paper/Spigot)
+                </button>
+                <button
+                  type="button"
+                  class="oc-seg-btn"
+                  :class="{ 'is-active': addonKind === 'mods' }"
+                  @click="addonKind = 'mods'"
+                >
+                  Mods (Fabric)
+                </button>
+              </div>
+              <button
+                type="button"
+                class="oc-btn-secondary h-8 px-3 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                @click="openFolder"
+              >
+                <v-icon size="15">folder_open</v-icon>
+                <span>Open {{ addonKind }}/ Folder</span>
+              </button>
             </div>
 
             <form class="flex items-center gap-2" @submit.prevent="searchModrinthAddons(addonQuery, addonKind)">
-              <v-text-field
-                v-model="addonQuery"
-                density="compact"
-                variant="outlined"
-                hide-details
-                clearable
-                prepend-inner-icon="search"
-                :label="`Search Modrinth ${addonKind} for ${serverState.mcVersion}`"
-              />
-              <v-btn type="submit" color="primary" variant="flat" :loading="searchingAddons">
-                Search
-              </v-btn>
+              <div class="oc-field flex-1">
+                <v-icon size="16" class="text-[var(--oc-text-secondary)]">search</v-icon>
+                <input
+                  v-model="addonQuery"
+                  type="text"
+                  :placeholder="`Search Modrinth ${addonKind} for ${serverState.mcVersion}`"
+                  class="oc-field-input"
+                >
+                <button
+                  v-if="addonQuery"
+                  type="button"
+                  class="oc-icon-btn-sm cursor-pointer"
+                  @click="addonQuery = ''"
+                >
+                  <v-icon size="14">close</v-icon>
+                </button>
+              </div>
+              <button
+                type="submit"
+                class="oc-btn-primary h-9 px-4 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                :disabled="searchingAddons"
+              >
+                <v-progress-circular v-if="searchingAddons" indeterminate size="13" width="2" color="white" />
+                <span>Search</span>
+              </button>
             </form>
 
             <div v-if="addonResults.length > 0" class="addon-list">
               <div v-for="hit in addonResults" :key="hit.project_id" class="connection-row">
-                <v-avatar size="36" rounded="md" color="primary" variant="tonal">
-                  <img v-if="hit.icon_url" :src="hit.icon_url">
-                  <v-icon v-else size="20">extension</v-icon>
-                </v-avatar>
-                <div class="min-w-0 flex-1">
-                  <div class="font-weight-medium truncate">{{ hit.title }}</div>
-                  <div class="text-caption text-medium-emphasis truncate">{{ hit.description }}</div>
+                <div class="oc-list-icon">
+                  <img v-if="hit.icon_url" :src="hit.icon_url" alt="" class="w-full h-full object-cover">
+                  <v-icon v-else size="18" class="text-[var(--oc-brand)]">extension</v-icon>
                 </div>
-                <v-btn
-                  size="small"
-                  color="primary"
-                  variant="flat"
-                  prepend-icon="download"
-                  :loading="installingAddonId === hit.project_id"
+                <div class="min-w-0 flex-1">
+                  <div class="text-sm font-semibold text-[var(--oc-text)] truncate">{{ hit.title }}</div>
+                  <div class="text-xs text-[var(--oc-text-secondary)] truncate">{{ hit.description }}</div>
+                </div>
+                <button
+                  type="button"
+                  class="oc-btn-primary h-8 px-3 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                  :disabled="installingAddonId === hit.project_id"
                   @click="installModrinthAddon(hit, addonKind)"
                 >
-                  Install
-                </v-btn>
+                  <v-progress-circular v-if="installingAddonId === hit.project_id" indeterminate size="12" width="2" color="white" />
+                  <v-icon v-else size="14">download</v-icon>
+                  <span>Install</span>
+                </button>
               </div>
             </div>
 
             <div>
-              <div class="text-overline text-medium-emphasis mb-2">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-[var(--oc-text-secondary)] mb-2">
                 Installed {{ addonKind }} ({{ filteredInstalledAddons.length }})
               </div>
               <div v-if="filteredInstalledAddons.length > 0" class="addon-list">
                 <div v-for="addon in filteredInstalledAddons" :key="`${addon.folder}:${addon.name}`" class="connection-row">
-                  <v-icon color="primary">inventory_2</v-icon>
+                  <v-icon size="18" class="text-[var(--oc-brand)]">inventory_2</v-icon>
                   <div class="min-w-0 flex-1">
-                    <div class="font-weight-medium truncate">{{ addon.name }}</div>
-                    <div class="text-caption text-medium-emphasis">
+                    <div class="text-sm font-medium text-[var(--oc-text)] truncate">{{ addon.name }}</div>
+                    <div class="text-xs text-[var(--oc-text-secondary)]">
                       {{ addon.folder }}/ · {{ (addon.size / 1024).toFixed(1) }} KB
                     </div>
                   </div>
-                  <v-btn
-                    icon="delete"
-                    size="small"
-                    variant="text"
-                    color="error"
+                  <button
+                    type="button"
+                    class="oc-btn-danger w-8 h-8 p-0 inline-flex items-center justify-center cursor-pointer"
+                    aria-label="Remove addon"
                     @click="removeAddon(addon)"
-                  />
+                  >
+                    <v-icon size="15">delete</v-icon>
+                  </button>
                 </div>
               </div>
-              <div v-else class="text-body-2 text-medium-emphasis">
+              <div v-else class="text-xs text-[var(--oc-text-secondary)]">
                 No {{ addonKind }} installed yet. Search Modrinth above or drop .jar files into the {{ addonKind }}/ folder.
               </div>
             </div>
           </div>
-        </v-card-text>
-      </v-card>
+        </div>
+      </div>
     </v-dialog>
 
     <v-dialog v-model="createServerDialogOpen" max-width="480">
-      <v-card>
-        <v-card-title class="flex items-center justify-between">
-          <span>Create New Local Server</span>
-          <v-btn icon="close" size="small" variant="text" @click="createServerDialogOpen = false" />
-        </v-card-title>
-        <v-card-text class="flex flex-col gap-3 pt-2">
-          <v-text-field
-            v-model="newServerName"
-            label="Server Name"
-            placeholder="e.g. Survival SMP or Modded World"
-            density="compact"
-            variant="outlined"
-            hide-details
-          />
-          <v-select
-            v-model="newServerSoftware"
-            :items="softwareOptions"
-            item-title="label"
-            item-value="value"
-            label="Server Software"
-            density="compact"
-            variant="outlined"
-            hide-details
-            @update:model-value="onNewServerSoftwareChange"
-          />
-          <v-select
-            v-model="newServerMcVersion"
-            :items="versions"
-            label="Minecraft Version"
-            density="compact"
-            variant="outlined"
-            :loading="loadingVersions"
-            hide-details
-          />
+      <div class="oc-mp-dialog overflow-hidden">
+        <div class="flex items-center justify-between px-5 py-3.5 border-b border-[var(--oc-border)]">
+          <span class="text-base font-bold text-[var(--oc-text)]">Create New Local Server</span>
+          <button type="button" class="oc-icon-btn-sm cursor-pointer" @click="createServerDialogOpen = false">
+            <v-icon size="18">close</v-icon>
+          </button>
+        </div>
+        <div class="p-5 flex flex-col gap-3">
           <div>
-            <div class="flex items-center justify-between text-caption mb-1">
-              <span>RAM Allocation</span>
-              <span class="font-weight-bold">{{ newServerRamGb }} GB</span>
+            <div class="text-[11px] font-medium text-[var(--oc-text-secondary)] mb-1">Server Name</div>
+            <div class="oc-field">
+              <input v-model="newServerName" type="text" placeholder="e.g. Survival SMP or Modded World" class="oc-field-input">
+            </div>
+          </div>
+          <div>
+            <div class="text-[11px] font-medium text-[var(--oc-text-secondary)] mb-1">Server Software</div>
+            <select
+              v-model="newServerSoftware"
+              class="oc-select-compact w-full h-9"
+              @change="onNewServerSoftwareChange(($event.target as HTMLSelectElement).value as any)"
+            >
+              <option v-for="sw in softwareOptions" :key="sw.value" :value="sw.value">{{ sw.label }}</option>
+            </select>
+          </div>
+          <div>
+            <div class="text-[11px] font-medium text-[var(--oc-text-secondary)] mb-1">Minecraft Version</div>
+            <select v-model="newServerMcVersion" class="oc-select-compact w-full h-9" :disabled="loadingVersions">
+              <option v-for="ver in versions" :key="ver" :value="ver">{{ ver }}</option>
+            </select>
+          </div>
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="text-[var(--oc-text-secondary)]">RAM Allocation</span>
+              <span class="font-bold text-[var(--oc-text)]">{{ newServerRamGb }} GB</span>
             </div>
             <v-slider
               v-model="newServerRamGb"
@@ -1605,24 +1621,28 @@
               hide-details
             />
           </div>
-          <div class="text-caption text-medium-emphasis">
-            This creates a separate folder on your computer so your existing servers and worlds stay untouched.
+          <div class="text-xs text-[var(--oc-text-secondary)]">
+            Creates an isolated folder on your PC so your existing servers and worlds stay untouched.
           </div>
-        </v-card-text>
-        <v-card-actions class="px-4 pb-4">
-          <v-spacer />
-          <v-btn variant="text" @click="createServerDialogOpen = false">Cancel</v-btn>
-          <v-btn
-            color="primary"
-            variant="flat"
-            :loading="serverBusy"
-            :disabled="!newServerName.trim()"
+        </div>
+        <div class="px-5 pb-4 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            class="oc-btn-secondary h-8 px-3.5 text-xs font-medium cursor-pointer"
+            @click="createServerDialogOpen = false"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="oc-btn-primary h-8 px-4 text-xs font-semibold cursor-pointer"
+            :disabled="!newServerName.trim() || serverBusy"
             @click="confirmCreateNewServer"
           >
             Create Server
-          </v-btn>
-        </v-card-actions>
-      </v-card>
+          </button>
+        </div>
+      </div>
     </v-dialog>
 
     <SimpleDialog
@@ -1669,7 +1689,6 @@
 import Hint from '@/components/Hint.vue'
 import { useTutorial } from '@/composables/tutorial'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
-import SettingItemSelect from '@/components/SettingItemSelect.vue'
 import SimpleDialog from '@/components/SimpleDialog.vue'
 import { useService } from '@/composables'
 import { useRendererCommandHost } from '@/composables/commandHost'
@@ -2236,7 +2255,9 @@ async function applySoftwareInstall() {
   await installSoftware(draftSoftware.value, draftMcVersion.value)
 }
 
+const relaySaved = ref(false)
 async function saveTurnOnly() {
+  relaySaved.value = false
   await saveTurnConfig(
     draftTurnUrl.value.trim()
       ? {
@@ -2247,6 +2268,8 @@ async function saveTurnOnly() {
       : null,
   )
   await refreshIceServers().catch(() => {})
+  relaySaved.value = true
+  setTimeout(() => { relaySaved.value = false }, 2_500)
 }
 
 async function saveServerSettings() {
@@ -2498,6 +2521,13 @@ async function runFriendSearch() {
   await searchUsers(friendQuery.value)
 }
 
+function clearFriendSearch() {
+  friendQuery.value = ''
+  lastFriendQuery.value = ''
+  searchAttempted.value = false
+  void searchUsers('')
+}
+
 async function sendRequest(user: FrostUserProfile) {
   await sendFriendRequest(user)
 }
@@ -2606,9 +2636,11 @@ useTutorial(
 
 <style scoped>
 .multiplayer-desktop {
-  --workspace-side-panel-width: 280px;
+  --workspace-side-panel-width: 248px;
   display: grid;
   grid-template-columns: var(--workspace-side-panel-width) minmax(0, 1fr);
+  background: var(--oc-page, #11171c);
+  color: var(--oc-text, #d5dbff);
   overflow: hidden;
 }
 
@@ -2618,45 +2650,138 @@ useTutorial(
   flex-direction: column;
   justify-content: space-between;
   padding: 18px 12px 14px;
+  background: var(--oc-page-elevated, #151c22);
+  border-right: 1px solid var(--oc-border, rgba(255, 255, 255, 0.1));
 }
 
 .rail-brand {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 0 8px 14px;
+  padding: 0 6px 14px;
+}
+
+.oc-rail-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--oc-brand-soft, rgba(43, 75, 255, 0.18));
+  border: 1px solid var(--oc-border, rgba(255, 255, 255, 0.12));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .rail-profile {
-  padding: 8px 10px;
-  border: 1px solid rgba(var(--v-border-color), calc(var(--v-border-opacity) * 0.8));
-  border-radius: 8px;
-  background: rgba(var(--v-theme-on-surface), 0.035);
+  padding: 9px 10px;
+  border: 1px solid var(--oc-border, rgba(255, 255, 255, 0.1));
+  border-radius: 10px;
+  background: var(--oc-card, #1a2229);
+}
+
+.oc-rail-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--oc-brand-soft, rgba(43, 75, 255, 0.2));
+  border: 1px solid var(--oc-border, rgba(255, 255, 255, 0.12));
+  color: var(--oc-text, #d5dbff);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.oc-rail-avatar.is-lg {
+  width: 38px;
+  height: 38px;
+  font-size: 14px;
 }
 
 .rail-code-btn {
   display: inline-flex;
   align-items: center;
-  border: 0;
-  padding: 0;
-  background: transparent;
   cursor: pointer;
 }
 
-.rail-nav {
-  padding: 0;
+.oc-nav-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 9px;
+  color: var(--oc-text-secondary, #8a91a6);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.oc-nav-row:hover:not(.is-active) {
+  color: var(--oc-text, #d5dbff);
+  background: var(--oc-ghost, rgba(255, 255, 255, 0.06));
+}
+
+.oc-nav-row.is-active {
+  background: var(--oc-brand-soft, rgba(43, 75, 255, 0.22));
+  color: var(--oc-text, #d5dbff);
+  font-weight: 600;
+}
+
+.oc-pill-live {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  background: rgba(34, 197, 94, 0.18);
+  color: #4ade80;
+}
+
+.oc-pill-badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--oc-brand, #2b4bff);
+  color: #ffffff;
 }
 
 .rail-network {
-  padding: 14px 10px 4px;
-  border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  padding: 12px 6px 2px;
+  border-top: 1px solid var(--oc-border, rgba(255, 255, 255, 0.1));
 }
 
 .rail-network-row {
   min-height: 34px;
-  padding: 6px 8px;
+  padding: 6px 9px;
+  border-radius: 9px;
+  border: 1px solid var(--oc-border, rgba(255, 255, 255, 0.08));
+  background: var(--oc-card, #1a2229);
+}
+
+.oc-icon-btn-sm {
+  width: 24px;
+  height: 24px;
   border-radius: 6px;
-  background: rgba(var(--v-theme-on-surface), 0.035);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--oc-text-secondary);
+}
+
+.oc-icon-btn-sm:hover {
+  background: var(--oc-ghost-hover, rgba(255, 255, 255, 0.1));
+  color: var(--oc-text);
 }
 
 .desktop-main {
@@ -2664,17 +2789,25 @@ useTutorial(
   min-width: 0;
   min-height: 0;
   grid-template-rows: auto minmax(0, 1fr);
-  gap: 12px;
-  padding: 12px;
+  gap: 14px;
+  padding: 18px 24px;
   overflow: hidden;
 }
 
-.join-panel {
+.join-panel,
+.host-server-card,
+.member-join-card,
+.oc-mp-panel {
   min-width: 0;
-  padding: 16px 20px;
-  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
-  border-radius: 8px;
-  background: rgba(var(--v-theme-surface), 0.86);
+  padding: 16px 18px;
+  border: 1px solid var(--oc-border, rgba(255, 255, 255, 0.1));
+  border-radius: 14px;
+  background: var(--oc-page-elevated, #151c22);
+}
+
+.host-server-card,
+.member-join-card {
+  border-color: rgba(43, 75, 255, 0.35);
 }
 
 .join-heading,
@@ -2689,19 +2822,217 @@ useTutorial(
 .join-controls {
   display: grid;
   align-items: center;
-  grid-template-columns: minmax(220px, 1fr) auto auto;
-  gap: 10px;
-  margin-top: 14px;
+  grid-template-columns: minmax(200px, 1fr) auto auto;
+  gap: 8px;
+  margin-top: 12px;
 }
 
 .join-controls--creating {
-  grid-template-columns: minmax(180px, 1fr) minmax(200px, 1fr) auto auto;
+  grid-template-columns: minmax(170px, 1fr) minmax(190px, 1fr) auto auto;
+}
+
+.oc-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 9px;
+  background: var(--oc-card, #1a2229);
+  border: 1px solid var(--oc-border, rgba(255, 255, 255, 0.1));
+  transition: border-color 140ms ease;
+}
+
+.oc-field:focus-within {
+  border-color: var(--oc-brand, #2b4bff);
+}
+
+.oc-field-input {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  color: var(--oc-text, #d5dbff);
+}
+
+.oc-field-input::placeholder {
+  color: var(--oc-text-secondary, #8a91a6);
+}
+
+.oc-select-compact {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--oc-border, rgba(255, 255, 255, 0.1));
+  background: var(--oc-card, #1a2229);
+  color: var(--oc-text, #d5dbff);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.oc-select-compact option {
+  background: var(--oc-page-elevated, #151c22);
+  color: var(--oc-text, #d5dbff);
+}
+
+.oc-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--oc-ghost, rgba(255, 255, 255, 0.08));
+  color: var(--oc-text-secondary, #8a91a6);
+  border: 1px solid var(--oc-border, rgba(255, 255, 255, 0.1));
+}
+
+.oc-status-pill.is-xs {
+  height: 21px;
+  padding: 0 8px;
+  font-size: 10.5px;
+}
+
+.oc-status-pill.is-brand {
+  background: var(--oc-brand-soft, rgba(43, 75, 255, 0.2));
+  border-color: rgba(43, 75, 255, 0.4);
+  color: var(--oc-text, #d5dbff);
+}
+
+.oc-status-pill.is-success {
+  background: rgba(34, 197, 94, 0.16);
+  border-color: rgba(34, 197, 94, 0.35);
+  color: #4ade80;
+}
+
+.oc-status-pill.is-warn {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.35);
+  color: #fbbf24;
+}
+
+.oc-status-pill.is-danger {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.35);
+  color: #f87171;
+}
+
+.oc-addr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--oc-border, rgba(255, 255, 255, 0.12));
+  background: var(--oc-card, #1a2229);
+  color: var(--oc-text, #d5dbff);
+  font-size: 11.5px;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 500;
+}
+
+.oc-addr-chip.is-success {
+  border-color: rgba(34, 197, 94, 0.4);
+  color: #4ade80;
+}
+
+.oc-addr-chip.is-brand {
+  border-color: rgba(43, 75, 255, 0.45);
+}
+
+.oc-banner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--oc-border);
+  background: var(--oc-card, #1a2229);
+}
+
+.oc-banner.is-warn {
+  border-color: rgba(245, 158, 11, 0.4);
+  background: rgba(245, 158, 11, 0.12);
+}
+
+.oc-banner.is-danger {
+  border-color: rgba(239, 68, 68, 0.4);
+  background: rgba(239, 68, 68, 0.12);
+}
+
+.oc-banner.is-brand {
+  border-color: rgba(43, 75, 255, 0.4);
+  background: var(--oc-brand-soft, rgba(43, 75, 255, 0.16));
+}
+
+.oc-btn-success {
+  border-radius: 10px;
+  background: #16a34a;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  transition: filter 140ms ease;
+}
+
+.oc-btn-success:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.oc-btn-success:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.oc-btn-danger {
+  border-radius: 9px;
+  background: rgba(239, 68, 68, 0.18);
+  border: 1px solid rgba(239, 68, 68, 0.38);
+  color: #fca5a5;
+  transition: background-color 140ms ease;
+}
+
+.oc-btn-danger:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.28);
+}
+
+.oc-btn-danger:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.oc-segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--oc-card, #1a2229);
+  border: 1px solid var(--oc-border, rgba(255, 255, 255, 0.1));
+}
+
+.oc-seg-btn {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--oc-text-secondary);
+  cursor: pointer;
+}
+
+.oc-seg-btn.is-active {
+  background: var(--oc-brand, #2b4bff);
+  color: #ffffff;
+  font-weight: 600;
 }
 
 .invites-grid {
   display: grid;
-  gap: 8px;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
 }
 
 .invite-card {
@@ -2709,24 +3040,27 @@ useTutorial(
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  border: 1px solid rgba(var(--v-theme-primary), 0.35);
-  border-radius: 8px;
-  background: rgba(var(--v-theme-primary), 0.07);
+  border: 1px solid var(--oc-border, rgba(255, 255, 255, 0.1));
+  border-radius: 11px;
+  background: var(--oc-card, #1a2229);
 }
 
 .content-panel {
   min-width: 0;
   min-height: 0;
-  padding: 6px 8px 18px;
-  overflow: auto;
+  padding: 2px 4px 18px;
+  overflow-y: auto;
 }
 
-.host-server-card,
-.member-join-card {
-  padding: 14px 16px;
-  border: 1px solid rgba(var(--v-theme-primary), 0.3);
-  border-radius: 8px;
-  background: rgba(var(--v-theme-surface), 0.72);
+.content-panel::-webkit-scrollbar,
+.oc-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.content-panel::-webkit-scrollbar-thumb,
+.oc-scroll::-webkit-scrollbar-thumb {
+  background: var(--oc-border, rgba(255, 255, 255, 0.14));
+  border-radius: 999px;
 }
 
 .friend-search-bar {
@@ -2744,16 +3078,31 @@ useTutorial(
 
 .guide-step {
   padding: 16px;
-  border: 1px solid rgba(var(--v-border-color), calc(var(--v-border-opacity) * 0.75));
-  border-radius: 8px;
-  background: rgba(var(--v-theme-surface), 0.55);
+  border: 1px solid var(--oc-border, rgba(255, 255, 255, 0.1));
+  border-radius: 14px;
+  background: var(--oc-page-elevated, #151c22);
+}
+
+.oc-guide-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--oc-brand-soft, rgba(43, 75, 255, 0.18));
+  border: 1px solid var(--oc-border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.oc-guide-icon.is-success {
+  background: rgba(34, 197, 94, 0.16);
 }
 
 .connection-list,
 .addon-list {
   display: grid;
   gap: 8px;
-  margin-top: 16px;
+  margin-top: 12px;
 }
 
 .addon-list {
@@ -2765,55 +3114,111 @@ useTutorial(
   min-width: 0;
   align-items: center;
   gap: 12px;
-  padding: 11px 12px;
-  border: 1px solid rgba(var(--v-border-color), calc(var(--v-border-opacity) * 0.75));
-  border-radius: 6px;
+  padding: 11px 14px;
+  border: 1px solid var(--oc-border, rgba(255, 255, 255, 0.08));
+  border-radius: 12px;
+  background: var(--oc-card, #1a2229);
+  transition: border-color 140ms ease;
+}
+
+.connection-row:hover {
+  border-color: var(--oc-border-hover, rgba(255, 255, 255, 0.2));
 }
 
 .connection-row--offline {
-  opacity: 0.76;
+  opacity: 0.72;
+}
+
+.oc-list-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: var(--oc-page-elevated, #151c22);
+  border: 1px solid var(--oc-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
 }
 
 .presence-dot {
   display: inline-block;
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 9999px;
-  margin-right: 5px;
   flex-shrink: 0;
 }
 
 .presence-dot--online {
-  background-color: rgb(var(--v-theme-success));
+  background-color: #22c55e;
 }
 
 .presence-dot--offline {
-  background-color: rgba(var(--v-theme-on-surface), 0.4);
+  background-color: rgba(148, 163, 184, 0.6);
 }
 
-.connection-empty {
-  min-height: 150px;
-  margin-top: 16px;
+.oc-mp-empty {
+  min-height: 160px;
+  border-radius: 14px;
+  border: 1px dashed var(--oc-border);
+  background: var(--oc-page-elevated);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .settings-list {
-  margin-top: 14px;
+  margin-top: 12px;
+}
+
+.oc-mp-dialog {
+  border-radius: 16px;
+  border: 1px solid var(--oc-border, rgba(255, 255, 255, 0.12));
+  background: var(--oc-page-elevated, #151c22);
+  color: var(--oc-text, #d5dbff);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.oc-nav-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--oc-text-secondary);
+  cursor: pointer;
+}
+
+.oc-nav-pill:hover:not(.is-active) {
+  color: var(--oc-text);
+  background: var(--oc-ghost);
+}
+
+.oc-nav-pill.is-active {
+  background: var(--oc-brand-soft);
+  color: var(--oc-text);
+  font-weight: 600;
 }
 
 .server-drawer-body {
-  min-height: 440px;
-  max-height: 72vh;
+  min-height: 400px;
+  max-height: 70vh;
   overflow-y: auto;
 }
 
 .server-console-box {
-  height: 330px;
+  height: 310px;
   overflow-y: auto;
   padding: 12px;
-  border-radius: 8px;
-  border: 1px solid rgba(var(--v-border-color), 0.6);
-  background: rgba(0, 0, 0, 0.42);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  border-radius: 10px;
+  border: 1px solid var(--oc-border);
+  background: #0b0f14;
+  color: #e2e8f0;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 12px;
   line-height: 1.5;
   white-space: pre-wrap;
@@ -2823,44 +3228,44 @@ useTutorial(
 
 .ram-box {
   padding: 14px;
-  border-radius: 8px;
-  border: 1px solid rgba(var(--v-border-color), 0.6);
-  background: rgba(var(--v-theme-surface), 0.55);
+  border-radius: 12px;
+  border: 1px solid var(--oc-border);
+  background: var(--oc-card, #1a2229);
 }
 
 .software-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
   gap: 10px;
 }
 
 .software-card {
   padding: 12px;
   text-align: left;
-  border-radius: 8px;
-  border: 1px solid rgba(var(--v-border-color), 0.7);
-  background: rgba(var(--v-theme-surface), 0.5);
+  border-radius: 10px;
+  border: 1px solid var(--oc-border);
+  background: var(--oc-card, #1a2229);
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .software-card:hover {
-  border-color: rgba(var(--v-theme-primary), 0.5);
+  border-color: var(--oc-border-hover);
 }
 
 .software-card--active {
-  border-color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.12);
+  border-color: var(--oc-brand, #2b4bff);
+  background: var(--oc-brand-soft, rgba(43, 75, 255, 0.18));
 }
 
 @media (max-width: 920px) {
   .multiplayer-desktop {
-    --workspace-side-panel-width: 220px;
+    --workspace-side-panel-width: 210px;
   }
 
   .desktop-main {
-    gap: 8px;
-    padding: 8px;
+    gap: 10px;
+    padding: 12px;
   }
 
   .join-panel {
@@ -2869,14 +3274,6 @@ useTutorial(
 
   .join-controls--creating {
     grid-template-columns: 1fr;
-  }
-
-  .content-panel {
-    padding: 4px 6px 12px;
-  }
-
-  .rail-brand .text-caption {
-    display: none;
   }
 }
 
@@ -2892,14 +3289,6 @@ useTutorial(
   .join-panel {
     padding-top: 10px;
     padding-bottom: 10px;
-  }
-
-  .join-heading .text-body-2 {
-    display: none;
-  }
-
-  .join-controls {
-    margin-top: 8px;
   }
 }
 </style>

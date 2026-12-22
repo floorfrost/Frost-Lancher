@@ -26,7 +26,7 @@ import {
   initializeFirestore,
   type Firestore,
 } from 'firebase/firestore'
-import { ref, readonly, triggerRef } from 'vue'
+import { computed, ref, readonly, triggerRef } from 'vue'
 import type { UserProfile } from '@xmcl/runtime-api'
 
 const firebaseConfig = {
@@ -41,6 +41,12 @@ const firebaseConfig = {
 
 export const FROST_PROFILE_MIGRATION_V1_KEY = 'frost_auth_profile_reset_v1'
 export const FROST_AUTH_RELOGIN_V2_KEY = 'frost_auth_relogin_v2'
+export const FROST_ADMIN_EMAILS = ['floorfrost@gmail.com'] as const
+
+export function isFrostAdminEmail(email: string | null | undefined): boolean {
+  const normalized = email?.trim().toLowerCase()
+  return Boolean(normalized && (FROST_ADMIN_EMAILS as readonly string[]).includes(normalized))
+}
 
 let firebaseApp: FirebaseApp | undefined
 let firebaseAuth: Auth | undefined
@@ -352,9 +358,12 @@ export function useFrostAuth() {
     await signOut(getFrostFirebaseAuth())
   }
 
+  const isAdmin = computed(() => isFrostAdminEmail(frostUser.value?.email))
+
   return {
     frostUser: readonly(frostUser),
     frostAuthReady: readonly(frostAuthReady),
+    isAdmin,
     loading,
     error,
     signInWithEmail,

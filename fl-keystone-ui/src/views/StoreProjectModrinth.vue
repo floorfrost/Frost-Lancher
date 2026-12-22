@@ -5,6 +5,8 @@ import { TeamMember } from '@/components/StoreProjectMembers.vue'
 import { kInstances } from '@/composables/instances'
 import { useMarkdown } from '@/composables/markdown'
 import { useModpackInstaller } from '@/composables/modpackInstaller'
+import { useOneClientStoreInstall } from '@/composables/useOneClientStoreInstall'
+import type { StoreProjectType } from '@/composables/useSearchedItems'
 import { kModrinthTags } from '@/composables/modrinth'
 import { useModrinthProject } from '@/composables/modrinthProject'
 import { useModrinthVersions } from '@/composables/modrinthVersions'
@@ -133,9 +135,21 @@ const { versions, error } = useModrinthVersions(computed(() => props.id))
 
 const _installing = ref(false)
 const { notify } = useNotifier()
+const { installResourceVersion } = useOneClientStoreInstall()
+const projectType = computed<StoreProjectType>(() => (proj.value?.project_type as StoreProjectType) || 'modpack')
 const onInstall = (v: StoreProjectVersion) => {
   _installing.value = true
-  installModpack({ projectId: proj.value!.id, versionId: v.id, icon: project.value?.iconUrl, market: 0 }).catch((e) => {
+  const currentType = proj.value?.project_type
+  const task: Promise<unknown> = currentType && currentType !== 'modpack'
+    ? installResourceVersion({
+        provider: 'modrinth',
+        projectType: currentType as Exclude<StoreProjectType, 'modpack'>,
+        versionId: v.id,
+        icon: project.value?.iconUrl,
+        title: project.value?.localizedTitle || project.value?.title,
+      })
+    : installModpack({ projectId: proj.value!.id, versionId: v.id, icon: project.value?.iconUrl, market: 0 })
+  task.catch((e) => {
     notify({ level: 'error', title: e.message })
   }).finally(() => {
     _installing.value = false
@@ -214,6 +228,7 @@ usePresence(computed(() => t('presence.modrinthProject', { name: project.value?.
     :installed="!!existed"
     :loading-members="loadingMembers"
     :team-error="teamError"
+    :content-type="projectType"
     :get-version-detail="getVersionDetail"
     @install="onInstall"
     @open="onOpen"

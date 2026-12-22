@@ -1,20 +1,31 @@
 <template>
   <div class="log-view-container flex flex-col h-full">
-    <div class="log-toolbar flex items-center gap-2 p-2 flex-shrink-0 flex-grow-0">
-      <v-text-field
-        v-model="searchText"
-        :placeholder="t('logView.searchPlaceholder')"
-        density="compact"
-        hide-details
-        variant="outlined"
-        clearable
-        prepend-inner-icon="search"
-        class="max-w-xs"
-      />
+    <div class="log-toolbar flex items-center justify-between gap-3 px-4 py-2.5 flex-shrink-0 flex-grow-0">
+      <div class="oc-log-search max-w-sm w-full">
+        <v-icon size="16" class="text-[var(--oc-text-secondary)] flex-shrink-0">search</v-icon>
+        <input
+          v-model="searchText"
+          type="text"
+          :placeholder="t('logView.searchPlaceholder')"
+          class="oc-log-search__input"
+        >
+        <button
+          v-if="searchText"
+          type="button"
+          class="oc-log-search__clear"
+          aria-label="Clear search"
+          @click="searchText = ''"
+        >
+          <v-icon size="14">close</v-icon>
+        </button>
+      </div>
+      <div class="oc-log-line-count font-mono text-xs text-[var(--oc-text-secondary)]">
+        {{ displayLogs.length }}
+      </div>
     </div>
     <div
       ref="scroller"
-      class="visible-scroll rounded p-2 text-sm flex-grow overflow-auto"
+      class="visible-scroll p-3 text-sm flex-grow overflow-auto"
       @wheel="onWheel"
     >
       <div
@@ -57,16 +68,15 @@
       </div>
 
       <v-fab-transition>
-        <v-btn
+        <button
           v-if="!locked"
-          class="z-10 absolute right-6 bottom-4"
-          elevation="2"
-          color="primary"
+          type="button"
+          class="oc-btn-primary z-10 absolute right-6 bottom-4 h-10 w-10 inline-flex items-center justify-center rounded-full shadow-lg cursor-pointer"
           @click="scrollToBottom"
-         icon>
-        <v-icon>arrow_downward</v-icon>
-      </v-btn>
-    </v-fab-transition>
+        >
+          <v-icon size="20">arrow_downward</v-icon>
+        </button>
+      </v-fab-transition>
     </div>
   </div>
 </template>
@@ -191,9 +201,9 @@ const levelText: Record<string, string> = reactive({
   warn: computed(() => t('logLevel.warning')),
 })
 const levelClasses: Record<string, string> = reactive({
-  info: computed(() => isDark.value ? 'text-gray-300' : 'text-black-500'),
-  warn: computed(() => 'text-orange-600'),
-  error: computed(() => 'text-rose-600'),
+  info: computed(() => 'text-[var(--oc-text)]'),
+  warn: computed(() => isDark.value ? 'text-amber-400' : 'text-amber-600'),
+  error: computed(() => isDark.value ? 'text-rose-400' : 'text-rose-600'),
 })
 
 const locked = ref(true)
@@ -238,22 +248,61 @@ function scrollToBottom() {
 <style scoped>
 .log-view-container {
   @apply relative;
+  background: var(--oc-page, #11171c);
 }
 
 .log-toolbar {
-  @apply border-b border-gray-600;
+  background: var(--oc-page-elevated, #151c22);
+  border-bottom: 1px solid var(--oc-border, rgba(255, 255, 255, 0.1));
+}
+
+.oc-log-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: calc(9px * var(--oc-radius-scale, 1));
+  background: var(--oc-component, #1e2730);
+  border: 1px solid var(--oc-border, rgba(255, 255, 255, 0.1));
+  transition: border-color 0.14s ease;
+}
+
+.oc-log-search:focus-within {
+  border-color: var(--oc-brand, #2b4bff);
+}
+
+.oc-log-search__input {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--oc-text, inherit);
+}
+
+.oc-log-search__input::placeholder {
+  color: var(--oc-text-secondary, #8a91a6);
+}
+
+.oc-log-search__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--oc-text-secondary, #8a91a6);
+  cursor: pointer;
 }
 
 .level {
-  @apply select-none rounded border border-current border-solid p-1 mr-1;
+  @apply select-none rounded border border-current border-solid px-1.5 py-0.5 mr-1.5 text-[11px] font-semibold;
 }
 
 .source {
-  @apply text-yellow-400 rounded border border-current border-dotted p-1 select-none rounded mr-1;
+  color: var(--oc-brand, #60a5fa);
+  @apply rounded border border-current border-dotted px-1.5 py-0.5 select-none mr-1.5 text-[11px];
 }
 
 .date {
-  @apply p-1 text-gray-400 rounded border border-current border-dashed select-none rounded mr-1;
+  color: var(--oc-text-secondary, #9ca3af);
+  @apply px-1.5 py-0.5 rounded border border-current border-dashed select-none mr-1.5 text-[11px];
 }
 
 .group-count {
@@ -261,15 +310,16 @@ function scrollToBottom() {
 }
 
 .content {
-  @apply whitespace-pre-wrap break-words;
+  @apply whitespace-pre-wrap break-words font-mono text-xs;
 }
 
 .log-record {
-  @apply px-2 leading-7 border-l-3 border-current;
+  @apply px-2.5 py-0.5 leading-6 border-l-3 border-current rounded-r;
 }
 
 .log-record:hover {
-  @apply bg-[rgba(255,255,255,0.05)] cursor-text;
+  background: var(--oc-ghost, rgba(255, 255, 255, 0.05));
+  cursor: text;
 }
 
 </style>

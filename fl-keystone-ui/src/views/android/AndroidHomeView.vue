@@ -1,11 +1,11 @@
 <template>
   <div data-testid="android-home-page" class="px-4 pt-3 pb-24 flex flex-col gap-4">
-    <!-- Hero Instance & 3D Jett Stage Card -->
+    <!-- Hero Instance Backdrop Card -->
     <section
       data-testid="android-home-hero-card"
       class="w-full rounded-xl bg-[#171C20] border border-[#3E4850] overflow-hidden flex flex-col shadow-lg"
     >
-      <!-- 3D Character Viewport (Locked to Jett Animation + Minecraft Scenic Backdrop) -->
+      <!-- Scenic Minecraft Backdrop -->
       <div class="android-home-stage relative w-full h-[272px] bg-[#090F13] flex items-center justify-center overflow-hidden">
         <!-- Scenic Minecraft Frost Backdrop (Static WebP for smooth 60fps mobile performance) -->
         <img
@@ -19,12 +19,8 @@
           style="background: radial-gradient(circle at 50% 42%, rgba(9, 15, 19, 0.14) 0%, rgba(9, 15, 19, 0.62) 100%)"
         />
 
-        <!-- Top Subtle Badges -->
-        <div class="absolute top-3 inset-x-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
-          <span class="px-2.5 py-1 rounded-full bg-[#244D65]/90 border border-[#29B6F6]/30 text-[#C6E7FF] text-[11px] font-semibold inline-flex items-center gap-1">
-            <span class="material-symbols-outlined text-[14px] text-[#81CFFF]" aria-hidden="true">air</span>
-            <span>Jett Stage</span>
-          </span>
+        <!-- Top Controls -->
+        <div class="absolute top-3 inset-x-3 z-20 flex items-center justify-end gap-2 pointer-events-none">
           <button
             type="button"
             data-testid="android-home-instance-settings-chip"
@@ -35,8 +31,6 @@
             <span class="material-symbols-outlined text-[17px]" aria-hidden="true">tune</span>
           </button>
         </div>
-
-        <HomeCharacterStage class="z-10" />
 
         <!-- Bottom Scrim Matching Stitch Gradient -->
         <div
@@ -290,7 +284,6 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import androidHomeBg from '@/assets/android-home-mc-bg.webp'
-import HomeCharacterStage from '@/views/HomeCharacterStage.vue'
 import { useService } from '@/composables'
 import { useDialog } from '@/composables/dialog'
 import {

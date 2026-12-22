@@ -4,27 +4,35 @@
       <v-virtual-scroll
         v-if="content === '' && files.length !== 0"
         :key="0"
-        class="visible-scroll v-list h-full max-h-[70vh] overflow-auto select-none"
+        class="visible-scroll oc-log-list h-full max-h-[70vh] overflow-auto select-none px-5 py-4"
         :bench="10"
         :items="files.map((name, index) => ({ name, id: `${name}-${index}` }))"
         :item-height="60"
       >
         <template #default="{ item }">
-          <HomeLogDialogTabItem
-            :source="item"
-            :open-file="openFile"
-            :remove-file="removeFile"
-            :show-file="showFile"
-            :disabled="pending"
-          />
+          <div class="pb-2">
+            <HomeLogDialogTabItem
+              :source="item"
+              :is-crash="!log"
+              :open-file="openFile"
+              :remove-file="removeFile"
+              :show-file="showFile"
+              :disabled="pending"
+            />
+          </div>
         </template>
       </v-virtual-scroll>
-      <div v-else-if="content === '' && files.length === 0" :key="2" class="h-[420px]">
-        <div class="flex h-full items-center justify-center">
-          <h1 v-if="!pending" class="opacity-60">
-            {{ t('logsCrashes.placeholder') }}
-          </h1>
-          <v-progress-circular v-else :size="80" color="primary" indeterminate />
+      <div v-else-if="content === '' && files.length === 0" :key="2" class="h-[420px] px-6">
+        <div class="flex h-full flex-col items-center justify-center gap-3 text-center">
+          <template v-if="!pending">
+            <div class="oc-log-empty-icon" aria-hidden="true">
+              <v-icon size="28">{{ log ? 'description' : 'bug_report' }}</v-icon>
+            </div>
+            <div class="text-sm font-medium text-[var(--oc-text-secondary)]">
+              {{ t('logsCrashes.placeholder') }}
+            </div>
+          </template>
+          <v-progress-circular v-else :size="56" color="primary" indeterminate />
         </div>
       </div>
       <div
@@ -32,33 +40,45 @@
         :key="1"
         class="log-viewer flex flex-col overflow-hidden"
       >
-        <div class="log-viewer__header flex items-center gap-2 px-4 py-2">
-          <v-btn
+        <div class="log-viewer__header flex items-center gap-2.5 px-4 py-2.5">
+          <button
             v-shared-tooltip="() => t('shared.back')"
-            icon="arrow_back"
-            variant="text"
-            size="small"
+            type="button"
+            class="oc-btn-secondary h-8 w-8 inline-flex items-center justify-center cursor-pointer"
+            :aria-label="t('shared.back')"
             @click="goBack"
-          />
-          <v-icon class="opacity-70">{{ log ? 'description' : 'bug_report' }}</v-icon>
-          <span class="font-medium truncate flex-1">{{ showedFile }}</span>
-          <v-btn
+          >
+            <v-icon size="18">arrow_back</v-icon>
+          </button>
+          <v-icon size="18" class="text-[var(--oc-brand)]">{{ log ? 'description' : 'bug_report' }}</v-icon>
+          <span class="font-medium text-sm text-[var(--oc-text)] truncate flex-1">{{ showedFile }}</span>
+          <button
+            v-shared-tooltip="() => t('logsCrashes.showFile')"
+            type="button"
+            class="oc-btn-ghost h-8 w-8 inline-flex items-center justify-center cursor-pointer"
+            :aria-label="t('logsCrashes.showFile')"
+            @click="showFile(showedFile)"
+          >
+            <v-icon size="17">folder_open</v-icon>
+          </button>
+          <button
             v-shared-tooltip="() => copied ? t('shared.copied') : t('shared.copy')"
-            :icon="copied ? 'check' : 'content_copy'"
-            variant="text"
-            size="small"
-            :color="copied ? 'success' : undefined"
+            type="button"
+            class="oc-btn-secondary h-8 px-3 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+            :class="{ 'is-copied': copied }"
             @click="copyContent"
-          />
+          >
+            <v-icon size="15">{{ copied ? 'check' : 'content_copy' }}</v-icon>
+            <span>{{ copied ? t('shared.copied') : t('shared.copy') }}</span>
+          </button>
         </div>
-        <v-divider />
-        <LogView v-if="log" class="visible-scroll max-h-[60vh] overflow-auto" :logs="logs" />
-        <div v-else class="grid grid-cols-12 gap-4 p-4 h-[60vh] overflow-hidden">
+        <LogView v-if="log" class="visible-scroll h-[62vh] overflow-hidden" :logs="logs" />
+        <div v-else class="grid grid-cols-12 gap-4 p-4 h-[62vh] overflow-hidden">
           <pre
-            class="visible-scroll surface-rounded-item col-span-12 lg:col-span-8 overflow-auto p-4 m-0 text-xs leading-relaxed log-pre min-w-0 min-h-0 max-h-full"
+            class="visible-scroll col-span-12 lg:col-span-8 overflow-auto p-4 m-0 text-xs leading-relaxed log-pre min-w-0 min-h-0 max-h-full"
             >{{ content }}</pre
           >
-          <div class="visible-scroll col-span-12 lg:col-span-4 min-w-0 min-h-0 max-h-full overflow-auto">
+          <div class="oc-crash-ai-panel visible-scroll col-span-12 lg:col-span-4 min-w-0 min-h-0 max-h-full overflow-auto">
             <AppCrashAIHint :useCNAI="useCNAI" :getPrompt="getPrompt" :getAgentPrompt="getAgentPrompt" @close="hideDialog" />
           </div>
         </div>
@@ -175,15 +195,46 @@ watch(
 </script>
 
 <style scoped>
-.log-viewer__header {
-  background: rgba(var(--v-theme-on-surface), 0.04);
+.oc-log-list {
+  background: var(--oc-page, #11171c);
 }
+
+.oc-log-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: calc(14px * var(--oc-radius-scale, 1));
+  background: var(--oc-page-elevated, #151c22);
+  border: 1px solid var(--oc-border, rgba(255, 255, 255, 0.1));
+  color: var(--oc-text-secondary, #8a91a6);
+}
+
+.log-viewer__header {
+  background: var(--oc-page-elevated, #151c22);
+  border-bottom: 1px solid var(--oc-border, rgba(255, 255, 255, 0.1));
+}
+
+.oc-btn-secondary.is-copied {
+  color: #34d399;
+  border-color: rgba(52, 211, 153, 0.45);
+}
+
 .log-pre {
-  background: rgba(var(--v-theme-on-surface), 0.05);
+  background: var(--oc-component, #1e2730);
+  border: 1px solid var(--oc-border, rgba(255, 255, 255, 0.1));
+  border-radius: calc(10px * var(--oc-radius-scale, 1));
+  color: var(--oc-text, inherit);
+  font-family: var(--oc-font-mono, monospace);
   white-space: pre-wrap;
   word-break: break-word;
 }
-.log-pre:hover {
-  background: rgba(var(--v-theme-on-surface), 0.08);
+
+.oc-crash-ai-panel {
+  background: var(--oc-page-elevated, #151c22);
+  border: 1px solid var(--oc-border, rgba(255, 255, 255, 0.1));
+  border-radius: calc(12px * var(--oc-radius-scale, 1));
+  padding: 16px;
 }
 </style>

@@ -8,7 +8,6 @@
     <v-card
       data-testid="skin-library-dialog"
       class="skin-library-dialog rounded-3xl flex flex-row h-[min(700px,88vh)] overflow-hidden border"
-      :style="{ '--closet-stance-accent': activeAnimationOption.accentHex }"
     >
       <!-- Left Panel: 3D Showcase Stage & Actions -->
       <div class="closet-preview-pane relative w-[340px] flex-shrink-0 flex flex-col justify-between p-5 border-r overflow-y-auto invisible-scroll">
@@ -140,11 +139,6 @@
               >
                 <v-icon size="18">download</v-icon>
               </v-btn>
-            </div>
-
-            <!-- Stage Animation Selector -->
-            <div class="w-full pt-2.5 border-t border-[rgba(var(--v-theme-on-surface),0.08)]">
-              <SkinStanceSelector />
             </div>
           </div>
         </div>
@@ -718,7 +712,6 @@
 
 <script lang="ts" setup>
 import PlayerCape from '@/components/PlayerCape.vue'
-import SkinStanceSelector from '@/components/SkinStanceSelector.vue'
 import SkinView from '@/components/SkinView.vue'
 import UserSkinCard from '@/components/UserSkinCard.vue'
 import { getDropFilePaths } from '@/composables/dropHandler'
@@ -729,7 +722,6 @@ import { SkinLibraryItem, useUserSkinLibrary } from '@/composables/userSkinLibra
 import { isAnimatedCapeUrl, useFrostCosmetics, type SavedSkinItem } from '@/composables/frostCosmetics'
 import { toStaticCapePngDataUrl } from '@/composables/animatedCape'
 import { UserSkinModel } from '@/composables/userSkin'
-import { useSkinAnimation } from '@/composables/userSkinAnimation'
 import { AUTHORITY_MICROSOFT, AuthorityMetadata, GameProfileAndTexture, UserProfile, UserServiceKey } from '@xmcl/runtime-api'
 
 const props = defineProps<{
@@ -743,7 +735,6 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-const { activeAnimationOption } = useSkinAnimation()
 const { notify } = useNotifier()
 const toLocaleError = useLocaleError()
 const { customSkins, allSkins, equippedSkinIds, refresh, addSkin, removeSkin, updateSkin, setEquippedSkin, fetchSkinFromUsername } = useUserSkinLibrary()
@@ -1256,7 +1247,7 @@ async function selectAccountCape(url: string | undefined) {
   height: 320px;
   background: radial-gradient(
     circle at 50% 45%,
-    color-mix(in srgb, var(--closet-stance-accent, #38bdf8) 22%, transparent) 0%,
+    color-mix(in srgb, #38bdf8 22%, transparent) 0%,
     rgba(56, 189, 248, 0.08) 48%,
     transparent 74%
   );
@@ -1273,7 +1264,7 @@ async function selectAccountCape(url: string | undefined) {
 .closet-3d-stage {
   background: radial-gradient(
     circle at 50% 56%,
-    color-mix(in srgb, var(--closet-stance-accent, #38bdf8) 14%, rgba(var(--v-theme-on-surface), 0.07)) 0%,
+    color-mix(in srgb, #38bdf8 14%, rgba(var(--v-theme-on-surface), 0.07)) 0%,
     rgba(var(--v-theme-on-surface), 0.03) 70%,
     transparent 100%
   );
@@ -1291,7 +1282,7 @@ async function selectAccountCape(url: string | undefined) {
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    color-mix(in srgb, var(--closet-stance-accent, #38bdf8) 28%, transparent) 0%,
+    color-mix(in srgb, #38bdf8 28%, transparent) 0%,
     transparent 70%
   );
   filter: blur(24px);
@@ -1308,12 +1299,12 @@ async function selectAccountCape(url: string | undefined) {
   border-radius: 50%;
   background: radial-gradient(
     ellipse at center,
-    color-mix(in srgb, var(--closet-stance-accent, #38bdf8) 40%, transparent) 0%,
+    color-mix(in srgb, #38bdf8 40%, transparent) 0%,
     rgba(56, 189, 248, 0.1) 58%,
     transparent 80%
   );
-  border: 1px solid color-mix(in srgb, var(--closet-stance-accent, #38bdf8) 48%, rgba(255, 255, 255, 0.22));
-  box-shadow: 0 0 20px color-mix(in srgb, var(--closet-stance-accent, #38bdf8) 34%, transparent);
+  border: 1px solid color-mix(in srgb, #38bdf8 48%, rgba(255, 255, 255, 0.22));
+  box-shadow: 0 0 20px color-mix(in srgb, #38bdf8 34%, transparent);
 }
 
 .closet-motion-toggle {

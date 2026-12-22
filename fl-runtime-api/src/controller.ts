@@ -87,6 +87,7 @@ interface WindowControllerEventMap {
   minimize: boolean
   navigate: string
   'in-game-overlay-open': { defaultTab?: 'resourcepacks' | 'shaderpacks' }
+  'in-game-overlay-close': void
 }
 
 export interface MonitorInfo {

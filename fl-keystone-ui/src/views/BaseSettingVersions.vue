@@ -24,7 +24,7 @@
       :width="390"
       :title="t('localVersion.reinstallTitle', { version: reinstallDialog.target.value })"
       :confirm-icon="'build'"
-      :color="'orange en-1'"
+      :color="'primary'"
       :confirm="t('shared.yes')"
       @cancel="reinstallDialog.cancel"
       @confirm="reinstallDialog.confirm"

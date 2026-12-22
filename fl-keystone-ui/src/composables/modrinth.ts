@@ -206,6 +206,7 @@ export function useModrinth(
 
   return {
     pageCount: pages,
+    totalHits: computed(() => searchData.value?.total_hits ?? 0),
     projects,
     refresh,
     refreshing,

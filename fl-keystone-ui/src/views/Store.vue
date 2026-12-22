@@ -1,7 +1,7 @@
 <template>
   <div
     data-testid="store-page"
-    class="store visible-scroll relative flex flex-col items-center overflow-auto"
+    class="store visible-scroll relative flex flex-col flex-1 min-h-0 h-full w-full items-center overflow-auto"
   >
     <router-view v-slot="{ Component }">
       <Transition
@@ -9,7 +9,7 @@
         @after-enter="end"
         @leave="start"
       >
-        <component :is="Component" class="flex flex-col w-full" />
+        <component :is="Component" class="flex flex-col w-full flex-1 min-h-0" />
       </Transition>
     </router-view>
   </div>

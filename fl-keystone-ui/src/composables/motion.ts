@@ -1,7 +1,7 @@
 import { useLocalStorage, useMediaQuery } from '@vueuse/core'
 import { computed, watchEffect, type ComputedRef } from 'vue'
 import { IS_ANDROID } from './platformTarget'
-import { useRenderPause } from './renderPause'
+import { useRenderPause, type RenderPauseCoordinatorLike } from './renderPause'
 
 export type MotionPreset = 'auto' | 'ultra' | 'balanced' | 'lite'
 export type ResolvedMotionTier = 'ultra' | 'balanced' | 'lite'
@@ -101,9 +101,9 @@ function normalizePreset(value: unknown): MotionPreset {
  * Central Frost Launcher motion and performance settings composable.
  * Respects OS reduced-motion preferences, hardware specs, and active Minecraft processes.
  */
-export function useMotionSettings() {
+export function useMotionSettings(coordinatorOverride?: RenderPauseCoordinatorLike) {
   const prefersReduced = useMediaQuery('(prefers-reduced-motion: reduce)')
-  const { shouldPauseRender, hasRunningGame, isDocumentHidden } = useRenderPause()
+  const { shouldPauseRender, hasRunningGame, isDocumentHidden } = useRenderPause(coordinatorOverride)
 
   const preset = computed<MotionPreset>({
     get: () => (IS_ANDROID ? 'lite' : normalizePreset(storedMotionPreset.value)),
@@ -150,8 +150,8 @@ export function useMotionSettings() {
  * Syncs resolved motion tier and render-pause state onto `<html>` dataset attributes
  * so global CSS rules can pause infinite loops and scale blur/motion zero-cost.
  */
-export function useSyncMotionRootAttributes() {
-  const settings = useMotionSettings()
+export function useSyncMotionRootAttributes(coordinatorOverride?: RenderPauseCoordinatorLike) {
+  const settings = useMotionSettings(coordinatorOverride)
 
   watchEffect(() => {
     if (typeof document === 'undefined') return

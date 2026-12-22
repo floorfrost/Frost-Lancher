@@ -2,208 +2,193 @@
   <v-dialog
     v-model="visible"
     fullscreen
-    transition="dialog-bottom-transition"
+    :persistent="true"
+    no-click-animation
+    transition="fade-transition"
     class="in-game-overlay-dialog"
   >
-    <div class="in-game-overlay-container flex flex-col h-full w-full select-none text-white relative overflow-hidden font-sans">
-      <!-- Cyber-Frost Dynamic Animated Ambient Backdrop -->
-      <div class="overlay-glass-bg absolute inset-0 -z-10" />
-      <div class="ambient-orb ambient-orb-1" />
-      <div class="ambient-orb ambient-orb-2" />
-      <div class="ambient-orb ambient-orb-3" />
-      <div class="ambient-orb ambient-orb-4" />
-      <div class="aurora-beam" />
-      <div class="overlay-glass-noise absolute inset-0 -z-10 pointer-events-none" />
-      <div class="overlay-mesh-pattern absolute inset-0 -z-10 opacity-30" />
-
-      <!-- Top HUD Header -->
-      <header class="flex-shrink-0 flex items-center justify-between px-8 py-3.5 border-b border-cyan-500/25 bg-slate-950/70 backdrop-blur-3xl z-20 shadow-[0_4px_30px_rgba(0,0,0,0.5)]">
-        <!-- Left: Logo & In-Game Status -->
-        <div class="flex items-center gap-4">
-          <div class="flex items-center gap-3">
-            <div class="brand-frost-icon flex items-center justify-center w-10 h-10 rounded-2xl bg-cyan-500/20 border border-cyan-400/40 shadow-[0_0_20px_rgba(6,182,212,0.4)]">
-              <v-icon color="#38bdf8" size="24">ac_unit</v-icon>
-            </div>
-            <div class="flex flex-col">
-              <span class="text-base font-black tracking-wider bg-gradient-to-r from-white via-cyan-100 to-cyan-400 bg-clip-text text-transparent">
-                FROST IN-GAME HUB
-              </span>
-              <span class="text-[10px] text-cyan-200/60 font-semibold tracking-wide">
-                INSTANT SHADERS & RESOURCE PACKS
-              </span>
-            </div>
+    <div
+      data-testid="in-game-overlay"
+      class="in-game-overlay-container oc-overlay-page flex flex-col h-full w-full select-none relative overflow-hidden"
+    >
+      <!-- Top OneClient Header -->
+      <header class="oc-overlay-header flex-shrink-0 flex flex-wrap xl:flex-nowrap items-center justify-between gap-2 px-5 py-3 border-b border-[var(--oc-border)] bg-[var(--oc-page-elevated)] z-20">
+        <!-- Left: Title & Game Status -->
+        <div class="flex items-center gap-2.5 min-w-0 shrink-0">
+          <div class="flex flex-col min-w-0">
+            <span class="text-sm font-bold text-[var(--oc-text)] tracking-tight leading-tight">
+              In-Game Pack Hub
+            </span>
+            <span class="hidden 2xl:inline text-[11px] text-[var(--oc-text-secondary)]">
+              Minecraft {{ runtime.minecraft || 'Latest' }} · Resource Packs & Shaders
+            </span>
           </div>
 
-          <!-- Status Indicator Pill -->
-          <div
+          <span
             v-if="isGameRunning"
-            class="live-game-badge flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold border border-emerald-500/50 bg-emerald-950/50 text-emerald-300 shadow-[0_0_15px_rgba(16,185,129,0.25)]"
+            class="hidden lg:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold border border-emerald-500/40 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
           >
-            <span class="pulse-dot w-2 h-2 rounded-full bg-emerald-400" />
-            <span>MINECRAFT ACTIVE</span>
-            <span class="kbd-micro">Ctrl + F</span>
-          </div>
-          <div
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            <span>In Game</span>
+            <kbd class="oc-kbd">Ctrl+F</kbd>
+          </span>
+          <span
             v-else
-            class="flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold border border-cyan-500/30 bg-cyan-950/30 text-cyan-300"
+            class="hidden lg:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium border border-[var(--oc-border)] bg-[var(--oc-card)] text-[var(--oc-text-secondary)]"
           >
-            <v-icon size="14" color="#38bdf8">sports_esports</v-icon>
-            <span>PROFILE READY</span>
-            <span class="kbd-micro">Ctrl + F</span>
-          </div>
+            <v-icon size="13" class="text-[var(--oc-brand)]">sports_esports</v-icon>
+            <span>Ready</span>
+            <kbd class="oc-kbd">Ctrl+F</kbd>
+          </span>
         </div>
 
-        <!-- Center: Primary Navigation Tabs & View Mode -->
-        <div class="flex items-center gap-3">
-          <!-- Category Tabs -->
-          <div class="category-tabs-container flex items-center gap-1.5 p-1 rounded-2xl border border-cyan-500/30">
+        <!-- Center: Segmented Navigation -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="oc-segmented">
             <button
               type="button"
-              class="tab-btn px-4 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer"
-              :class="currentTab === 'resourcepacks' ? 'active-tab' : 'inactive-tab'"
+              data-testid="overlay-tab-resourcepacks"
+              class="oc-seg-tab inline-flex items-center gap-1.5 px-2.5 h-8 text-xs font-medium"
+              :class="{ 'is-active': currentTab === 'resourcepacks' }"
               @click="switchTab('resourcepacks')"
             >
-              <v-icon size="16">palette</v-icon>
+              <v-icon size="15">palette</v-icon>
               <span>Resource Packs</span>
-              <span
-                v-if="localResourcePacksCount > 0"
-                class="px-1.5 py-0.2 rounded-md text-[10px] bg-cyan-950/80 text-cyan-300 border border-cyan-500/30"
-              >
+              <span v-if="localResourcePacksCount > 0" class="oc-count-pill">
                 {{ localResourcePacksCount }}
               </span>
             </button>
             <button
               type="button"
-              class="tab-btn px-4 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer"
-              :class="currentTab === 'shaderpacks' ? 'active-tab' : 'inactive-tab'"
+              data-testid="overlay-tab-shaderpacks"
+              class="oc-seg-tab inline-flex items-center gap-1.5 px-2.5 h-8 text-xs font-medium"
+              :class="{ 'is-active': currentTab === 'shaderpacks' }"
               @click="switchTab('shaderpacks')"
             >
-              <v-icon size="16">wb_sunny</v-icon>
+              <v-icon size="15">wb_sunny</v-icon>
               <span>Shaders</span>
-              <span
-                v-if="localShadersCount > 0"
-                class="px-1.5 py-0.2 rounded-md text-[10px] bg-cyan-950/80 text-cyan-300 border border-cyan-500/30"
-              >
+              <span v-if="localShadersCount > 0" class="oc-count-pill">
                 {{ localShadersCount }}
               </span>
             </button>
           </div>
 
-          <!-- Browse vs Installed Segmented Switch -->
-          <div class="view-mode-container flex items-center gap-1 p-1 rounded-2xl border border-white/10">
+          <div class="oc-segmented">
             <button
               type="button"
-              class="view-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
-              :class="currentView === 'browse' ? 'active-view-btn' : 'inactive-view-btn'"
+              data-testid="overlay-view-browse"
+              class="oc-seg-tab inline-flex items-center gap-1.5 px-2.5 h-8 text-xs font-medium"
+              :class="{ 'is-active': currentView === 'browse' }"
               @click="currentView = 'browse'"
             >
-              <v-icon size="15">travel_explore</v-icon>
-              <span>Browse Modrinth</span>
+              <v-icon size="14">travel_explore</v-icon>
+              <span>Browse</span>
             </button>
             <button
               type="button"
-              class="view-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
-              :class="currentView === 'installed' ? 'active-view-btn' : 'inactive-view-btn'"
+              data-testid="overlay-view-installed"
+              class="oc-seg-tab inline-flex items-center gap-1.5 px-2.5 h-8 text-xs font-medium"
+              :class="{ 'is-active': currentView === 'installed' }"
               @click="currentView = 'installed'"
             >
-              <v-icon size="15">inventory_2</v-icon>
+              <v-icon size="14">inventory_2</v-icon>
               <span>Installed ({{ currentTab === 'resourcepacks' ? localResourcePacksCount : localShadersCount }})</span>
             </button>
           </div>
         </div>
 
-        <!-- Right: Folder, Full Manager & Return to Game -->
-        <div class="flex items-center gap-2.5">
-          <v-btn
-            variant="tonal"
-            color="cyan"
-            size="small"
-            class="header-glass-btn rounded-xl font-bold flex items-center gap-1"
+        <!-- Right: Utility Actions & Close -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            class="oc-btn-secondary h-8 px-2.5 text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
             title="Open Directory in File Explorer"
             @click="openFolder"
           >
-            <v-icon size="16" start>folder_open</v-icon>
-            <span>Folder</span>
-          </v-btn>
-
-          <v-btn
-            variant="tonal"
-            color="cyan"
-            size="small"
-            class="header-glass-btn rounded-xl font-bold"
-            @click="openFullManager"
-          >
-            <v-icon start size="16">open_in_new</v-icon>
-            <span>Full Manager</span>
-          </v-btn>
+            <v-icon size="15">folder_open</v-icon>
+            <span class="hidden md:inline">Folder</span>
+          </button>
 
           <button
             type="button"
-            class="close-hud-btn flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-red-500/25 to-rose-600/25 hover:from-red-500/40 hover:to-rose-600/40 text-red-100 border border-red-500/40 transition-all font-bold text-xs cursor-pointer shadow-[0_0_20px_rgba(239,68,68,0.2)]"
+            class="oc-btn-secondary h-8 px-2.5 text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
+            @click="openFullManager"
+          >
+            <v-icon size="15">open_in_new</v-icon>
+            <span>Manager</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="overlay-close-button"
+            class="oc-btn-secondary h-8 px-2.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:border-rose-500/50 hover:text-rose-600 dark:hover:text-rose-400"
             @click="closeOverlay"
           >
-            <span>Back to Game</span>
-            <span class="kbd-hint text-[10px] bg-red-950/80 px-1.5 py-0.5 rounded border border-red-400/50">ESC</span>
+            <span>Close</span>
+            <kbd class="oc-kbd">ESC</kbd>
           </button>
         </div>
       </header>
 
-      <!-- Success Notification Toast (Floating Top Center) -->
+      <!-- Floating Install Notification -->
       <transition name="toast-pop">
         <div
           v-if="installedToast"
-          class="toast-glass-bubble absolute top-18 left-1/2 -translate-x-1/2 z-50 flex items-center gap-4 px-6 py-3.5 rounded-2xl"
+          class="oc-toast absolute top-18 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-3 rounded-xl border border-[var(--oc-border)] bg-[var(--oc-page-elevated)] shadow-xl"
         >
-          <div class="toast-icon-box w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0">
-            <v-icon color="#38bdf8" size="24">check_circle</v-icon>
+          <div class="w-9 h-9 rounded-lg bg-[var(--oc-brand-soft)] flex items-center justify-center flex-shrink-0 text-[var(--oc-brand)]">
+            <v-icon size="20">check_circle</v-icon>
           </div>
-          <div class="flex flex-col">
-            <span class="text-sm font-black text-cyan-200">{{ installedToast.title }}</span>
-            <span class="text-xs text-slate-300">{{ installedToast.body }}</span>
+          <div class="flex flex-col min-w-0">
+            <span class="text-xs font-bold text-[var(--oc-text)]">{{ installedToast.title }}</span>
+            <span class="text-[11px] text-[var(--oc-text-secondary)]">{{ installedToast.body }}</span>
           </div>
-          <v-btn
-            icon
-            size="x-small"
-            variant="text"
-            class="ml-2 text-slate-400 hover:text-white"
+          <button
+            type="button"
+            class="oc-btn-ghost w-7 h-7 inline-flex items-center justify-center cursor-pointer"
             @click="installedToast = null"
           >
-            <v-icon size="16">close</v-icon>
-          </v-btn>
+            <v-icon size="15">close</v-icon>
+          </button>
         </div>
       </transition>
 
       <!-- MAIN BODY -->
-      <main class="flex-1 flex flex-col min-h-0 px-8 py-5 max-w-7xl w-full mx-auto overflow-hidden z-10">
+      <main class="flex-1 flex flex-col min-h-0 px-6 md:px-8 py-5 max-w-7xl w-full mx-auto overflow-hidden">
         <!-- 1. BROWSE MODRINTH VIEW -->
         <template v-if="currentView === 'browse'">
           <!-- Search & Filter Controls -->
-          <div class="search-bar-wrap mb-4 flex flex-col gap-3">
-            <div class="flex flex-wrap items-center gap-3">
+          <div class="flex flex-col gap-3 mb-4 shrink-0">
+            <div class="flex flex-wrap items-center gap-2.5">
               <!-- Search Box -->
-              <div class="relative flex-1 min-w-[280px]">
-                <v-text-field
+              <div class="oc-search-box flex items-center gap-2 px-3 h-9 flex-1 min-w-[240px]">
+                <v-icon size="16" class="text-[var(--oc-text-secondary)] shrink-0">search</v-icon>
+                <input
                   v-model="searchQuery"
-                  prepend-inner-icon="search"
-                  :placeholder="currentTab === 'resourcepacks' ? 'Search Resource Packs (e.g. Bare Bones, Faithful, PvP, 32x, Medieval)...' : 'Search Shaders (e.g. Complementary, BSL, MakeUp, Iris, Sildurs)...'"
-                  variant="solo"
-                  density="comfortable"
-                  rounded="xl"
-                  hide-details
-                  clearable
-                  class="overlay-search-input"
+                  data-testid="overlay-search-input"
+                  type="text"
+                  :placeholder="currentTab === 'resourcepacks' ? 'Search Resource Packs (e.g. Bare Bones, Faithful, PvP, 32x)...' : 'Search Shaders (e.g. Complementary, BSL, MakeUp, Iris)...'"
+                  class="flex-1 min-w-0 bg-transparent text-xs text-[var(--oc-text)] outline-none placeholder:text-[var(--oc-text-secondary)]"
                   @keydown.esc.stop="closeOverlay"
-                />
+                >
+                <button
+                  v-if="searchQuery"
+                  type="button"
+                  class="text-[var(--oc-text-secondary)] hover:text-[var(--oc-text)] cursor-pointer flex items-center"
+                  @click="searchQuery = ''"
+                >
+                  <v-icon size="14">close</v-icon>
+                </button>
               </div>
 
-              <!-- Sort By Dropdown / Pills -->
-              <div class="glass-segmented-pills flex items-center gap-1 p-1 rounded-xl">
+              <!-- Sort Segmented Pills -->
+              <div class="oc-segmented">
                 <button
                   v-for="s in sortOptions"
                   :key="s.value"
                   type="button"
-                  class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer"
-                  :class="selectedSort === s.value ? 'bg-cyan-500/25 text-cyan-300 border border-cyan-400/50 shadow-[0_0_12px_rgba(6,182,212,0.3)]' : 'text-slate-400 hover:text-white'"
+                  class="oc-seg-tab inline-flex items-center gap-1 px-2.5 h-8 text-xs font-medium"
+                  :class="{ 'is-active': selectedSort === s.value }"
                   @click="changeSort(s.value)"
                 >
                   <v-icon size="13">{{ s.icon }}</v-icon>
@@ -211,293 +196,263 @@
                 </button>
               </div>
 
-              <!-- Version Filter Toggle -->
+              <!-- Version Compatibility Toggle -->
               <button
                 type="button"
-                class="version-filter-chip flex items-center gap-2 px-3.5 py-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer"
-                :class="onlyCompatible ? 'bg-cyan-500/20 border-cyan-400/60 text-cyan-200 shadow-[0_0_16px_rgba(6,182,212,0.25)]' : 'bg-slate-800/40 border-white/10 text-slate-400 hover:text-white'"
+                class="oc-tab-pill h-9 px-3 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                :class="{ 'is-active': onlyCompatible }"
                 @click="toggleVersionFilter"
               >
-                <v-icon size="16" :color="onlyCompatible ? '#38bdf8' : 'slate'">filter_alt</v-icon>
+                <v-icon size="14">filter_alt</v-icon>
                 <span>Match {{ runtime.minecraft || 'Game Ver' }}</span>
-                <span class="w-2 h-2 rounded-full transition-colors" :class="onlyCompatible ? 'bg-cyan-400 shadow-[0_0_8px_#38bdf8]' : 'bg-slate-600'" />
               </button>
             </div>
 
-            <!-- Quick Category Tags Filter Strip -->
-            <div class="flex items-center gap-2 overflow-x-auto py-1 custom-scrollbar">
-              <span class="text-xs font-bold text-slate-400 flex items-center gap-1 pr-1 flex-shrink-0">
-                <v-icon size="14">label</v-icon>
-                Tags:
-              </span>
+            <!-- Category Filter Pills -->
+            <div class="oc-pills-scroll flex items-center gap-1.5 overflow-x-auto pb-1">
               <button
                 v-for="cat in activeCategories"
                 :key="cat.id"
                 type="button"
-                class="category-chip px-3 py-1 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer border flex-shrink-0"
-                :class="selectedTag === cat.id ? 'active-cat-chip' : 'inactive-cat-chip'"
+                class="oc-tab-pill shrink-0 cursor-pointer"
+                :class="{ 'is-active': selectedTag === cat.id }"
                 @click="toggleTag(cat.id)"
               >
                 {{ cat.label }}
               </button>
             </div>
 
-            <!-- In-Game Pro Tips Banner -->
-            <div class="tips-banner-glass flex items-center justify-between text-xs px-4 py-2.5 rounded-2xl">
-              <div class="flex items-center gap-2.5 text-cyan-300">
-                <v-icon size="16" color="#38bdf8" class="animate-pulse">tips_and_updates</v-icon>
+            <!-- Compact In-Game Reload Hint & Engine Status -->
+            <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-lg border border-[var(--oc-border)] bg-[var(--oc-page-elevated)] text-xs text-[var(--oc-text-secondary)]">
+              <div class="flex items-center gap-2">
+                <v-icon size="15" class="text-[var(--oc-brand)] shrink-0">tips_and_updates</v-icon>
                 <span v-if="currentTab === 'resourcepacks'">
-                  In Minecraft: Press <strong class="text-white bg-cyan-950/80 px-2 py-0.5 rounded-lg border border-cyan-500/40 font-mono shadow-sm">F3 + T</strong> to reload packs instantly without restarting!
+                  In Minecraft: Press <kbd class="oc-kbd mx-0.5">F3 + T</kbd> to reload packs without restarting.
                 </span>
                 <span v-else>
-                  In Minecraft: Go to <strong class="text-white">Video Settings > Shaders</strong> (or press <strong class="text-white bg-cyan-950/80 px-2 py-0.5 rounded-lg border border-cyan-500/40 font-mono shadow-sm">K</strong> with Iris) to switch shaders live!
+                  In Minecraft: Open <strong class="text-[var(--oc-text)]">Video Settings &gt; Shaders</strong> (or <kbd class="oc-kbd mx-0.5">K</kbd> with Iris) to apply shaders live.
                 </span>
               </div>
 
-              <!-- Shader Mod detection status badge -->
               <div v-if="currentTab === 'shaderpacks'" class="flex items-center gap-1.5">
                 <span
                   v-if="detectedShaderMod"
-                  class="flex items-center gap-1 text-[11px] font-bold text-emerald-300 bg-emerald-950/60 px-2.5 py-0.5 rounded-lg border border-emerald-500/40 shadow-[0_0_12px_rgba(16,185,129,0.2)]"
+                  class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400"
                 >
-                  <v-icon size="13" color="#34d399">check_circle</v-icon>
-                  Engine: {{ detectedShaderMod.name }} Active
+                  <v-icon size="13">check_circle</v-icon>
+                  <span>Engine: {{ detectedShaderMod.name }} Active</span>
                 </span>
                 <span
                   v-else
-                  class="flex items-center gap-1 text-[11px] font-bold text-amber-300 bg-amber-950/60 px-2.5 py-0.5 rounded-lg border border-amber-500/40 shadow-[0_0_12px_rgba(245,158,11,0.2)]"
+                  class="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-600 dark:text-amber-400"
                 >
-                  <v-icon size="13" color="#fbbf24">warning</v-icon>
-                  No Iris/OptiFine Detected
+                  <v-icon size="13">warning</v-icon>
+                  <span>No Iris/OptiFine Detected</span>
                 </span>
               </div>
             </div>
           </div>
 
-          <!-- Cards Content Area -->
-          <div class="flex-1 overflow-y-auto pr-2 custom-scrollbar relative">
-            <!-- Loading Animation -->
-            <div v-if="loading" class="overlay-loader-wrapper flex flex-col items-center justify-center h-80 gap-5">
-              <div class="overlay-cyber-spinner relative flex items-center justify-center">
-                <div class="loader-ring-pulse" />
-                <div class="loader-arc-outer" />
-                <div class="loader-arc-inner" />
-                <div class="loader-center-icon flex items-center justify-center">
-                  <v-icon color="#38bdf8" size="26">
-                    {{ currentTab === 'resourcepacks' ? 'palette' : 'wb_sunny' }}
-                  </v-icon>
-                </div>
-              </div>
-              <div class="flex flex-col items-center gap-1.5">
-                <span class="text-sm font-bold text-cyan-200 tracking-wider">
-                  DISCOVERING {{ currentTab === 'resourcepacks' ? 'RESOURCE PACKS' : 'SHADERS' }}
+          <!-- Content Scroll Area -->
+          <div class="flex-1 overflow-y-auto pr-1 visible-scroll">
+            <!-- Loading State -->
+            <div v-if="loading" class="flex flex-col items-center justify-center h-72 gap-3">
+              <v-progress-circular indeterminate size="36" width="3" color="primary" />
+              <div class="flex flex-col items-center gap-1">
+                <span class="text-sm font-semibold text-[var(--oc-text)]">
+                  Loading {{ currentTab === 'resourcepacks' ? 'Resource Packs' : 'Shaders' }}
                 </span>
-                <span class="text-xs text-slate-400 font-medium">Fetching highest-rated community packs from Modrinth...</span>
+                <span class="text-xs text-[var(--oc-text-secondary)]">Searching Modrinth catalog...</span>
               </div>
             </div>
 
             <!-- Empty State -->
-            <div v-else-if="items.length === 0" class="empty-state-card flex flex-col items-center justify-center h-72 gap-3 p-8 rounded-3xl text-slate-400">
-              <div class="w-16 h-16 rounded-2xl bg-cyan-950/40 border border-cyan-500/30 flex items-center justify-center shadow-[0_0_20px_rgba(6,182,212,0.2)]">
-                <v-icon size="36" color="#38bdf8">search_off</v-icon>
+            <div
+              v-else-if="items.length === 0"
+              class="flex flex-col items-center justify-center h-72 gap-3 p-8 rounded-xl border border-[var(--oc-border)] bg-[var(--oc-page-elevated)] text-center"
+            >
+              <div class="w-12 h-12 rounded-xl bg-[var(--oc-card)] border border-[var(--oc-border)] flex items-center justify-center text-[var(--oc-text-secondary)]">
+                <v-icon size="28">search_off</v-icon>
               </div>
-              <span class="text-base font-bold text-slate-200">No packs found matching your query</span>
-              <span class="text-xs text-slate-400 max-w-sm text-center">
+              <span class="text-sm font-bold text-[var(--oc-text)]">No packs found matching your query</span>
+              <span class="text-xs text-[var(--oc-text-secondary)] max-w-sm">
                 Try switching off "Match Version", clearing tags, or searching for other names like "Bare Bones" or "BSL".
               </span>
-              <v-btn
-                variant="outlined"
-                color="cyan"
-                size="small"
-                class="header-glass-btn rounded-xl mt-2 font-bold"
+              <button
+                type="button"
+                class="oc-btn-secondary h-8 px-3.5 text-xs font-medium mt-1 cursor-pointer"
                 @click="resetSearchFilters"
               >
                 Reset Filters
-              </v-btn>
+              </button>
             </div>
 
-            <!-- Cards Grid -->
-            <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 pb-10">
+            <!-- OneClient Cards Grid -->
+            <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pb-8">
               <div
                 v-for="(item, index) in items"
                 :key="item.project_id"
-                class="pack-card group relative flex flex-col justify-between rounded-3xl overflow-hidden"
-                :style="{ animationDelay: `${Math.min(index * 35, 350)}ms` }"
+                class="oc-pkg-card pack-card group flex flex-col justify-between overflow-hidden"
+                :style="{ animationDelay: `${Math.min(index * 25, 240)}ms` }"
               >
-                <!-- Card Shimmer Sweep on Hover -->
-                <div class="card-shimmer-sweep pointer-events-none absolute inset-0 -z-0 opacity-0 group-hover:opacity-100" />
-
-                <!-- Card Visual Banner (Top) -->
+                <!-- Card Visual Banner -->
                 <div
-                  class="card-banner-wrap relative h-38 w-full overflow-hidden cursor-pointer bg-slate-950"
+                  class="relative h-36 w-full overflow-hidden cursor-pointer bg-[var(--oc-page-elevated)] border-b border-[var(--oc-border)]"
                   @click="openPreviewLightbox(item)"
                 >
                   <img
                     v-if="getCardBanner(item)"
                     :src="getCardBanner(item)"
                     :alt="item.title"
-                    class="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-108"
+                    class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                     loading="lazy"
                   />
-                  <!-- Fallback Gradient Mesh if no banner -->
                   <div
                     v-else
-                    class="w-full h-full banner-mesh-gradient flex items-center justify-center relative"
+                    class="w-full h-full flex items-center justify-center text-[var(--oc-text-secondary)] opacity-45"
                   >
-                    <v-icon size="48" color="#38bdf8" class="opacity-30">
+                    <v-icon size="42">
                       {{ currentTab === 'resourcepacks' ? 'palette' : 'wb_sunny' }}
                     </v-icon>
                   </div>
 
-                  <!-- Dark gradient vignette overlay with glass blend -->
-                  <div class="card-banner-vignette absolute inset-0 pointer-events-none" />
+                  <div
+                    v-if="getCardBanner(item)"
+                    class="oc-banner-scrim absolute inset-0 pointer-events-none"
+                  />
 
-                  <!-- Top-Left Category / Style Badge -->
-                  <div class="absolute top-3 left-3 flex items-center gap-1.5 z-10">
+                  <!-- Badges -->
+                  <div class="absolute top-2.5 left-2.5 flex items-center gap-1.5 z-10">
                     <span
                       v-if="item.categories?.[0]"
-                      class="glass-badge-category px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider backdrop-blur-md"
+                      class="oc-badge-overlay px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide"
                     >
                       #{{ item.categories[0] }}
                     </span>
                     <span
                       v-if="getResolutionBadge(item)"
-                      class="glass-badge-res px-2 py-0.5 rounded-full text-[10px] font-black backdrop-blur-md"
+                      class="oc-badge-overlay px-2 py-0.5 rounded text-[10px] font-semibold"
                     >
                       {{ getResolutionBadge(item) }}
                     </span>
                   </div>
 
-                  <!-- Top-Right Compatibility Badge -->
-                  <div class="absolute top-3 right-3 z-10">
+                  <div class="absolute top-2.5 right-2.5 z-10">
                     <span
                       v-if="isCompatible(item)"
-                      class="glass-badge-compat-ok px-2.5 py-0.5 rounded-full text-[10px] font-bold backdrop-blur-md flex items-center gap-1"
+                      class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-950/85 text-emerald-300 border border-emerald-500/40"
                     >
-                      <v-icon size="11" color="#34d399">check</v-icon>
-                      {{ runtime.minecraft || 'Compatible' }}
+                      <v-icon size="11">check</v-icon>
+                      <span>{{ runtime.minecraft || 'Compatible' }}</span>
                     </span>
                     <span
                       v-else
-                      class="glass-badge-compat-warn px-2.5 py-0.5 rounded-full text-[10px] font-bold backdrop-blur-md flex items-center gap-1"
+                      class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-950/85 text-amber-300 border border-amber-500/40"
                     >
-                      <v-icon size="11" color="#fbbf24">warning</v-icon>
-                      Other Ver
+                      <v-icon size="11">warning</v-icon>
+                      <span>Other Ver</span>
                     </span>
                   </div>
 
-                  <!-- Gallery Preview Button Pill (Appears on Hover) -->
                   <div
                     v-if="item.gallery && item.gallery.length > 0"
-                    class="gallery-preview-pill absolute bottom-2.5 right-3 px-2.5 py-1 rounded-xl text-[10px] font-bold backdrop-blur-md flex items-center gap-1 transition-all z-10"
+                    class="oc-badge-overlay absolute bottom-2 right-2.5 px-2 py-0.5 rounded text-[10px] font-medium flex items-center gap-1 z-10"
                   >
-                    <v-icon size="12" color="#38bdf8">photo_library</v-icon>
-                    <span>{{ item.gallery.length }} Screens</span>
+                    <v-icon size="11">photo_library</v-icon>
+                    <span>{{ item.gallery.length }}</span>
                   </div>
                 </div>
 
                 <!-- Card Body -->
-                <div class="p-4 pt-2 flex flex-col flex-1 relative z-10">
-                  <!-- Header: Icon & Title/Author -->
+                <div class="p-4 flex flex-col flex-1">
                   <div class="flex items-start gap-3 mb-2">
-                    <!-- Overlapping Icon -->
-                    <div class="relative -mt-8 flex-shrink-0 z-10">
-                      <img
-                        v-if="item.icon_url"
-                        :src="item.icon_url"
-                        :alt="item.title"
-                        class="card-icon-frame w-14 h-14 rounded-2xl object-cover bg-slate-900"
-                      />
-                      <div
-                        v-else
-                        class="card-icon-frame w-14 h-14 rounded-2xl bg-slate-800 flex items-center justify-center"
-                      >
-                        <v-icon color="#38bdf8" size="26">
-                          {{ currentTab === 'resourcepacks' ? 'palette' : 'wb_sunny' }}
-                        </v-icon>
-                      </div>
+                    <img
+                      v-if="item.icon_url"
+                      :src="item.icon_url"
+                      :alt="item.title"
+                      class="w-11 h-11 rounded-lg object-cover bg-[var(--oc-page-elevated)] border border-[var(--oc-border)] shrink-0"
+                    />
+                    <div
+                      v-else
+                      class="w-11 h-11 rounded-lg bg-[var(--oc-page-elevated)] border border-[var(--oc-border)] flex items-center justify-center text-[var(--oc-brand)] shrink-0"
+                    >
+                      <v-icon size="22">
+                        {{ currentTab === 'resourcepacks' ? 'palette' : 'wb_sunny' }}
+                      </v-icon>
                     </div>
 
-                    <div class="flex-1 min-w-0 pt-0.5">
+                    <div class="flex-1 min-w-0">
                       <h3
-                        class="text-sm font-black text-white truncate group-hover:text-cyan-300 transition-colors"
+                        class="text-sm font-semibold text-[var(--oc-text)] truncate m-0"
                         :title="item.title"
                       >
                         {{ item.title }}
                       </h3>
-                      <div class="flex items-center gap-1 text-[11px] text-slate-400 truncate">
-                        <span>by</span>
-                        <span class="text-cyan-300/90 font-medium">@{{ item.author }}</span>
+                      <div class="text-[11px] text-[var(--oc-text-secondary)] truncate">
+                        by @{{ item.author }}
                       </div>
                     </div>
                   </div>
 
-                  <!-- Description -->
-                  <p class="text-xs text-slate-300 line-clamp-2 leading-relaxed mb-3 flex-1">
+                  <p class="text-xs text-[var(--oc-text-secondary)] line-clamp-2 leading-relaxed mb-3 flex-1">
                     {{ item.description }}
                   </p>
 
-                  <!-- Tags -->
                   <div class="flex items-center gap-1.5 flex-wrap mb-3">
                     <span
                       v-for="cat in (item.categories || []).slice(0, 3)"
                       :key="cat"
-                      class="card-sub-tag px-2 py-0.5 rounded-lg text-[10px] font-medium"
+                      class="oc-mini-pill"
                     >
                       {{ cat }}
                     </span>
                   </div>
 
-                  <!-- Footer: Stats & Install Action -->
-                  <div class="flex items-center justify-between pt-3 border-t border-white/10 text-[11px] text-slate-400">
+                  <div class="flex items-center justify-between pt-3 border-t border-[var(--oc-border)] text-[11px] text-[var(--oc-text-secondary)]">
                     <div class="flex items-center gap-3">
                       <span class="flex items-center gap-1" title="Downloads">
-                        <v-icon size="13" color="#38bdf8">download</v-icon>
+                        <v-icon size="13" class="text-[var(--oc-brand)]">download</v-icon>
                         {{ formatCount(item.downloads) }}
                       </span>
                       <span class="flex items-center gap-1" title="Followers">
-                        <v-icon size="13" color="#facc15">star</v-icon>
+                        <v-icon size="13" class="text-amber-500">star</v-icon>
                         {{ formatCount(item.follows) }}
                       </span>
                     </div>
 
-                    <div class="flex items-center gap-2">
-                      <!-- Screenshots Button -->
-                      <v-btn
+                    <div class="flex items-center gap-1.5">
+                      <button
                         v-if="item.gallery && item.gallery.length > 0"
-                        size="small"
-                        variant="tonal"
-                        color="cyan"
-                        density="comfortable"
-                        class="glass-icon-btn rounded-xl font-bold px-2.5"
+                        type="button"
+                        class="oc-btn-secondary h-8 w-8 inline-flex items-center justify-center cursor-pointer"
                         title="View Screenshots"
                         @click="openPreviewLightbox(item)"
                       >
                         <v-icon size="15">visibility</v-icon>
-                      </v-btn>
+                      </button>
 
-                      <!-- Install Button -->
-                      <v-btn
-                        size="small"
-                        density="comfortable"
-                        :loading="installingIds.includes(item.project_id)"
-                        :class="isProjectInstalled(item.project_id) ? 'installed-badge-btn' : 'install-btn'"
-                        class="font-black rounded-xl px-4"
+                      <button
+                        type="button"
+                        :disabled="installingIds.includes(item.project_id)"
+                        class="h-8 px-3 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                        :class="isProjectInstalled(item.project_id) ? 'oc-installed-btn' : 'oc-btn-primary'"
                         @click="installProject(item)"
                       >
-                        <template v-if="isProjectInstalled(item.project_id)">
-                          <v-icon start size="14">check</v-icon>
-                          Installed
-                        </template>
-                        <template v-else-if="!isCompatible(item)">
-                          <v-icon start size="14">warning</v-icon>
-                          Install
+                        <v-progress-circular
+                          v-if="installingIds.includes(item.project_id)"
+                          indeterminate
+                          size="12"
+                          width="2"
+                        />
+                        <template v-else-if="isProjectInstalled(item.project_id)">
+                          <v-icon size="14">check</v-icon>
+                          <span>Installed</span>
                         </template>
                         <template v-else>
-                          <v-icon start size="14">get_app</v-icon>
-                          Install to Game
+                          <v-icon size="14">get_app</v-icon>
+                          <span>Install</span>
                         </template>
-                      </v-btn>
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -506,69 +461,65 @@
           </div>
         </template>
 
-        <!-- 2. INSTALLED IN GAME VIEW (Local Packs Manager) -->
+        <!-- 2. INSTALLED VIEW -->
         <template v-else>
           <div class="flex-1 flex flex-col min-h-0">
-            <!-- Installed Header & Quick Controls -->
-            <div class="flex items-center justify-between mb-4 px-1">
-              <div class="flex items-center gap-3">
-                <span class="text-sm font-black text-white">
+            <div class="flex items-center justify-between mb-4 px-1 shrink-0">
+              <div class="flex items-center gap-2.5">
+                <span class="text-sm font-bold text-[var(--oc-text)]">
                   {{ currentTab === 'resourcepacks' ? 'Installed Resource Packs' : 'Installed Shaders' }}
                 </span>
-                <span class="text-xs text-slate-400">
-                  ({{ currentTab === 'resourcepacks' ? localResourcePacksCount : localShadersCount }} packs in this profile)
+                <span class="oc-count-pill">
+                  {{ currentTab === 'resourcepacks' ? localResourcePacksCount : localShadersCount }} packs
                 </span>
               </div>
 
-              <div class="flex items-center gap-3">
-                <v-btn
-                  variant="tonal"
-                  color="cyan"
-                  size="small"
-                  class="header-glass-btn rounded-xl font-bold"
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  class="oc-btn-secondary h-8 px-3 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
                   @click="refreshLocalPacks"
                 >
-                  <v-icon start size="15">refresh</v-icon>
+                  <v-icon size="15">refresh</v-icon>
                   <span>Reload Disk</span>
-                </v-btn>
-                <v-btn
-                  variant="tonal"
-                  color="cyan"
-                  size="small"
-                  class="header-glass-btn rounded-xl font-bold"
+                </button>
+                <button
+                  type="button"
+                  class="oc-btn-secondary h-8 px-3 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
                   @click="openFolder"
                 >
-                  <v-icon start size="15">folder</v-icon>
+                  <v-icon size="15">folder</v-icon>
                   <span>Open Folder</span>
-                </v-btn>
+                </button>
               </div>
             </div>
 
-            <!-- Installed Resource Packs List -->
+            <!-- Installed Resource Packs -->
             <div
               v-if="currentTab === 'resourcepacks'"
-              class="flex-1 overflow-y-auto pr-2 custom-scrollbar"
+              class="flex-1 overflow-y-auto pr-1 visible-scroll"
             >
-              <div v-if="localResourcePacks.length === 0" class="empty-state-card flex flex-col items-center justify-center h-64 gap-3 p-8 rounded-3xl text-slate-400">
-                <v-icon size="48" color="#38bdf8" class="opacity-70">palette</v-icon>
-                <span class="text-base font-bold text-slate-300">No Resource Packs Installed</span>
-                <span class="text-xs text-slate-500">Switch to "Browse Modrinth" to discover and download packs with one click!</span>
-                <v-btn
-                  variant="elevated"
-                  color="cyan"
-                  size="small"
-                  class="install-btn rounded-xl font-bold mt-2"
+              <div
+                v-if="localResourcePacks.length === 0"
+                class="flex flex-col items-center justify-center h-64 gap-3 p-8 rounded-xl border border-[var(--oc-border)] bg-[var(--oc-page-elevated)] text-center"
+              >
+                <v-icon size="38" class="text-[var(--oc-text-secondary)]">palette</v-icon>
+                <span class="text-sm font-semibold text-[var(--oc-text)]">No Resource Packs Installed</span>
+                <span class="text-xs text-[var(--oc-text-secondary)]">Switch to "Browse Modrinth" to discover and download packs!</span>
+                <button
+                  type="button"
+                  class="oc-btn-primary h-8 px-4 text-xs font-semibold cursor-pointer mt-1"
                   @click="currentView = 'browse'"
                 >
                   Browse Modrinth
-                </v-btn>
+                </button>
               </div>
 
-              <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-4 pb-8">
+              <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-3 pb-8">
                 <div
                   v-for="pack in localResourcePacks"
                   :key="pack.fileName"
-                  class="local-pack-row flex items-center justify-between p-4 rounded-2xl"
+                  class="oc-pkg-row flex items-center justify-between p-3.5 gap-3"
                   :class="{ 'is-active': pack.enabled }"
                 >
                   <div class="flex items-center gap-3 min-w-0 flex-1">
@@ -576,123 +527,118 @@
                       v-if="pack.icon"
                       :src="pack.icon"
                       :alt="pack.name"
-                      class="w-12 h-12 rounded-xl object-cover bg-slate-800 border border-cyan-500/30 flex-shrink-0 shadow-md"
+                      class="w-11 h-11 rounded-lg object-cover bg-[var(--oc-page-elevated)] border border-[var(--oc-border)] flex-shrink-0"
                     />
                     <div
                       v-else
-                      class="w-12 h-12 rounded-xl bg-slate-800 border border-cyan-500/30 flex items-center justify-center flex-shrink-0 shadow-md"
+                      class="w-11 h-11 rounded-lg bg-[var(--oc-page-elevated)] border border-[var(--oc-border)] flex items-center justify-center text-[var(--oc-brand)] flex-shrink-0"
                     >
-                      <v-icon color="#38bdf8" size="22">palette</v-icon>
+                      <v-icon size="20">palette</v-icon>
                     </div>
 
                     <div class="flex flex-col min-w-0">
                       <div class="flex items-center gap-2">
-                        <span class="text-sm font-black text-white truncate">{{ pack.name || pack.fileName }}</span>
+                        <span class="text-sm font-semibold text-[var(--oc-text)] truncate">{{ pack.name || pack.fileName }}</span>
                         <span
                           v-if="pack.enabled"
-                          class="px-2 py-0.2 rounded text-[10px] font-bold bg-emerald-950/90 text-emerald-300 border border-emerald-500/50 shadow-[0_0_10px_rgba(16,185,129,0.3)]"
+                          class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/35"
                         >
                           ACTIVE
                         </span>
                       </div>
-                      <span class="text-xs text-slate-400 truncate">{{ pack.fileName }}</span>
-                      <span class="text-[10px] text-cyan-300/80 font-mono">{{ getExpectedSize(pack.size || 0) }}</span>
+                      <span class="text-xs text-[var(--oc-text-secondary)] truncate">{{ pack.fileName }}</span>
+                      <span class="text-[10px] text-[var(--oc-text-secondary)] font-mono">{{ getExpectedSize(pack.size || 0) }}</span>
                     </div>
                   </div>
 
-                  <div class="flex items-center gap-3 flex-shrink-0">
-                    <v-switch
-                      :model-value="pack.enabled"
-                      color="cyan"
-                      hide-details
-                      density="compact"
-                      class="custom-toggle-switch"
-                      @update:model-value="toggleResourcePack(pack)"
-                    />
-                    <v-btn
-                      icon
-                      size="small"
-                      variant="text"
-                      color="error"
-                      class="hover:bg-red-500/20 rounded-xl"
+                  <div class="flex items-center gap-2.5 flex-shrink-0">
+                    <button
+                      type="button"
+                      role="switch"
+                      :aria-checked="pack.enabled"
+                      class="oc-switch"
+                      :class="{ 'is-on': pack.enabled }"
+                      @click="toggleResourcePack(pack)"
+                    >
+                      <span class="oc-switch-thumb" />
+                    </button>
+                    <button
+                      type="button"
+                      class="oc-btn-ghost w-8 h-8 inline-flex items-center justify-center text-rose-500 cursor-pointer"
                       title="Uninstall Pack"
                       @click="uninstallResourcePack(pack)"
                     >
-                      <v-icon size="18">delete</v-icon>
-                    </v-btn>
+                      <v-icon size="17">delete</v-icon>
+                    </button>
                   </div>
                 </div>
               </div>
             </div>
 
-            <!-- Installed Shaders List -->
+            <!-- Installed Shaders -->
             <div
               v-else
-              class="flex-1 overflow-y-auto pr-2 custom-scrollbar"
+              class="flex-1 overflow-y-auto pr-1 visible-scroll"
             >
-              <div v-if="localShaderPacksList.length === 0" class="empty-state-card flex flex-col items-center justify-center h-64 gap-3 p-8 rounded-3xl text-slate-400">
-                <v-icon size="48" color="#38bdf8" class="opacity-70">wb_sunny</v-icon>
-                <span class="text-base font-bold text-slate-300">No Shaders Installed</span>
-                <span class="text-xs text-slate-500">Switch to "Browse Modrinth" to download BSL, Complementary, and more!</span>
-                <v-btn
-                  variant="elevated"
-                  color="cyan"
-                  size="small"
-                  class="install-btn rounded-xl font-bold mt-2"
+              <div
+                v-if="localShaderPacksList.length === 0"
+                class="flex flex-col items-center justify-center h-64 gap-3 p-8 rounded-xl border border-[var(--oc-border)] bg-[var(--oc-page-elevated)] text-center"
+              >
+                <v-icon size="38" class="text-[var(--oc-text-secondary)]">wb_sunny</v-icon>
+                <span class="text-sm font-semibold text-[var(--oc-text)]">No Shaders Installed</span>
+                <span class="text-xs text-[var(--oc-text-secondary)]">Switch to "Browse Modrinth" to download BSL, Complementary, and more!</span>
+                <button
+                  type="button"
+                  class="oc-btn-primary h-8 px-4 text-xs font-semibold cursor-pointer mt-1"
                   @click="currentView = 'browse'"
                 >
                   Browse Shaders
-                </v-btn>
+                </button>
               </div>
 
-              <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-4 pb-8">
+              <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-3 pb-8">
                 <div
                   v-for="shader in localShaderPacksList"
                   :key="shader.fileName"
-                  class="local-pack-row flex items-center justify-between p-4 rounded-2xl"
+                  class="oc-pkg-row flex items-center justify-between p-3.5 gap-3"
                   :class="{ 'is-active': activeShader === shader.fileName }"
                 >
                   <div class="flex items-center gap-3 min-w-0 flex-1">
-                    <div class="w-12 h-12 rounded-xl bg-slate-800 border border-cyan-500/30 flex items-center justify-center flex-shrink-0 shadow-md">
-                      <v-icon :color="activeShader === shader.fileName ? '#38bdf8' : 'slate'" size="24">wb_sunny</v-icon>
+                    <div class="w-11 h-11 rounded-lg bg-[var(--oc-page-elevated)] border border-[var(--oc-border)] flex items-center justify-center flex-shrink-0">
+                      <v-icon :class="activeShader === shader.fileName ? 'text-[var(--oc-brand)]' : 'text-[var(--oc-text-secondary)]'" size="22">wb_sunny</v-icon>
                     </div>
 
                     <div class="flex flex-col min-w-0">
                       <div class="flex items-center gap-2">
-                        <span class="text-sm font-black text-white truncate">{{ shader.fileName }}</span>
+                        <span class="text-sm font-semibold text-[var(--oc-text)] truncate">{{ shader.fileName }}</span>
                         <span
                           v-if="activeShader === shader.fileName"
-                          class="px-2 py-0.2 rounded text-[10px] font-black bg-cyan-500/25 text-cyan-300 border border-cyan-400/60 shadow-[0_0_12px_rgba(6,182,212,0.35)]"
+                          class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[var(--oc-brand-soft)] text-[var(--oc-text)] border border-[var(--oc-brand)]"
                         >
-                          ACTIVE SHADER
+                          ACTIVE
                         </span>
                       </div>
-                      <span class="text-[10px] text-cyan-300/80 font-mono">{{ getExpectedSize(shader.size || 0) }}</span>
+                      <span class="text-[10px] text-[var(--oc-text-secondary)] font-mono">{{ getExpectedSize(shader.size || 0) }}</span>
                     </div>
                   </div>
 
                   <div class="flex items-center gap-2 flex-shrink-0">
-                    <v-btn
+                    <button
                       v-if="activeShader !== shader.fileName"
-                      size="small"
-                      variant="tonal"
-                      color="cyan"
-                      class="header-glass-btn rounded-xl font-bold"
+                      type="button"
+                      class="oc-btn-secondary h-8 px-3 text-xs font-medium cursor-pointer"
                       @click="selectShader(shader.fileName)"
                     >
                       Activate
-                    </v-btn>
-                    <v-btn
-                      icon
-                      size="small"
-                      variant="text"
-                      color="error"
-                      class="hover:bg-red-500/20 rounded-xl"
+                    </button>
+                    <button
+                      type="button"
+                      class="oc-btn-ghost w-8 h-8 inline-flex items-center justify-center text-rose-500 cursor-pointer"
                       title="Uninstall Shader"
                       @click="uninstallShaderPack(shader)"
                     >
-                      <v-icon size="18">delete</v-icon>
-                    </v-btn>
+                      <v-icon size="17">delete</v-icon>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -701,98 +647,93 @@
         </template>
       </main>
 
-      <!-- Bottom HUD Status Bar -->
-      <footer class="footer-glass-bar flex-shrink-0 flex items-center justify-between px-8 py-2.5 text-xs text-slate-400 z-20">
-        <div class="flex items-center gap-4">
-          <span class="flex items-center gap-1.5 font-semibold text-cyan-300/80">
-            <v-icon size="15">tune</v-icon>
-            Minecraft {{ runtime.minecraft || 'Latest' }}
+      <!-- Bottom Status Bar -->
+      <footer class="flex-shrink-0 flex flex-wrap items-center justify-between gap-2 px-6 md:px-8 py-2.5 border-t border-[var(--oc-border)] bg-[var(--oc-page-elevated)] text-xs text-[var(--oc-text-secondary)] z-20">
+        <div class="flex items-center gap-4 flex-wrap">
+          <span class="flex items-center gap-1.5 font-medium text-[var(--oc-text)]">
+            <v-icon size="14" class="text-[var(--oc-brand)]">tune</v-icon>
+            <span>Minecraft {{ runtime.minecraft || 'Latest' }}</span>
           </span>
-          <span class="text-slate-600">|</span>
-          <span class="flex items-center gap-1">
-            <kbd class="kbd-micro-glass font-mono">F3 + T</kbd>
+          <span class="opacity-40">|</span>
+          <span class="flex items-center gap-1.5">
+            <kbd class="oc-kbd">F3 + T</kbd>
             <span>Reload Textures in-game</span>
           </span>
-          <span class="text-slate-600">|</span>
-          <span class="flex items-center gap-1">
-            <kbd class="kbd-micro-glass font-mono">Ctrl + F</kbd>
+          <span class="opacity-40">|</span>
+          <span class="flex items-center gap-1.5">
+            <kbd class="oc-kbd">Ctrl + F</kbd>
             <span>Toggle Overlay</span>
           </span>
         </div>
 
-        <div class="flex items-center gap-3">
-          <span class="text-[11px] text-cyan-300/60 font-mono">Frost Cyber-Engine v2.5</span>
-        </div>
+        <span class="text-[11px] font-mono">OneClient Hub</span>
       </footer>
 
       <!-- SCREENSHOT / GALLERY LIGHTBOX MODAL -->
       <v-dialog
         v-model="previewLightboxVisible"
-        max-width="960"
-        transition="dialog-transition"
+        max-width="920"
+        transition="fade-transition"
         class="in-game-preview-lightbox"
       >
         <div
           v-if="previewItem"
-          class="lightbox-glass-card relative flex flex-col rounded-3xl p-6 text-white overflow-hidden"
+          class="oc-lightbox relative flex flex-col rounded-2xl border border-[var(--oc-border)] bg-[var(--oc-page-elevated)] p-5 text-[var(--oc-text)] shadow-2xl overflow-hidden"
         >
-          <!-- Lightbox Header -->
           <div class="flex items-center justify-between mb-4">
             <div class="flex items-center gap-3 min-w-0">
               <img
                 v-if="previewItem.icon_url"
                 :src="previewItem.icon_url"
-                class="w-10 h-10 rounded-xl object-cover bg-slate-900 border border-cyan-400/40 shadow-lg"
+                class="w-10 h-10 rounded-lg object-cover bg-[var(--oc-card)] border border-[var(--oc-border)]"
               />
               <div class="flex flex-col min-w-0">
-                <span class="text-base font-black text-white truncate">{{ previewItem.title }}</span>
-                <span class="text-xs text-cyan-300">by @{{ previewItem.author }}</span>
+                <span class="text-base font-bold text-[var(--oc-text)] truncate">{{ previewItem.title }}</span>
+                <span class="text-xs text-[var(--oc-text-secondary)]">by @{{ previewItem.author }}</span>
               </div>
             </div>
 
-            <div class="flex items-center gap-3">
-              <v-btn
-                size="small"
-                :loading="installingIds.includes(previewItem.project_id)"
-                :class="isProjectInstalled(previewItem.project_id) ? 'installed-badge-btn' : 'install-btn'"
-                class="font-black rounded-xl px-4"
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                :disabled="installingIds.includes(previewItem.project_id)"
+                class="h-8 px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                :class="isProjectInstalled(previewItem.project_id) ? 'oc-installed-btn' : 'oc-btn-primary'"
                 @click="installProject(previewItem)"
               >
                 <template v-if="isProjectInstalled(previewItem.project_id)">
-                  <v-icon start size="14">check</v-icon>
-                  Installed
+                  <v-icon size="14">check</v-icon>
+                  <span>Installed</span>
                 </template>
                 <template v-else>
-                  <v-icon start size="14">get_app</v-icon>
-                  Install to Game
+                  <v-icon size="14">get_app</v-icon>
+                  <span>Install to Game</span>
                 </template>
-              </v-btn>
+              </button>
 
               <button
                 type="button"
-                class="w-8 h-8 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-white/10 flex items-center justify-center text-slate-300 hover:text-white transition-all cursor-pointer"
+                class="oc-btn-secondary w-8 h-8 inline-flex items-center justify-center cursor-pointer"
                 @click="previewLightboxVisible = false"
               >
-                <v-icon size="18">close</v-icon>
+                <v-icon size="17">close</v-icon>
               </button>
             </div>
           </div>
 
-          <!-- Main HD Image Viewport with Next / Prev buttons -->
-          <div class="relative h-[440px] w-full rounded-2xl overflow-hidden bg-black/90 flex items-center justify-center border border-white/10 shadow-inner">
+          <div class="relative h-[420px] w-full rounded-xl overflow-hidden bg-black/90 flex items-center justify-center border border-[var(--oc-border)]">
             <img
               v-if="currentPreviewImage"
               :src="currentPreviewImage"
               :alt="previewItem.title"
               class="w-full h-full object-contain"
             />
-            <div v-else class="text-slate-500 text-sm">No preview image available</div>
+            <div v-else class="text-[var(--oc-text-secondary)] text-sm">No preview image available</div>
 
-            <!-- Left / Right arrows -->
             <button
               v-if="previewImages.length > 1"
               type="button"
-              class="lightbox-arrow-btn left-4"
+              class="oc-lightbox-arrow left-3"
               @click="prevPreviewImage"
             >
               <v-icon size="20">arrow_back</v-icon>
@@ -800,41 +741,38 @@
             <button
               v-if="previewImages.length > 1"
               type="button"
-              class="lightbox-arrow-btn right-4"
+              class="oc-lightbox-arrow right-3"
               @click="nextPreviewImage"
             >
               <v-icon size="20">arrow_forward</v-icon>
             </button>
 
-            <!-- Image counter badge -->
             <div
               v-if="previewImages.length > 1"
-              class="lightbox-counter-badge absolute bottom-3 right-4 px-2.5 py-1 rounded-xl text-xs font-bold font-mono"
+              class="absolute bottom-3 right-3 px-2.5 py-1 rounded-lg bg-black/75 border border-white/15 text-white text-xs font-mono"
             >
               {{ previewImageIndex + 1 }} / {{ previewImages.length }}
             </div>
           </div>
 
-          <!-- Thumbnails Strip -->
           <div
             v-if="previewImages.length > 1"
-            class="flex items-center gap-2 mt-4 overflow-x-auto py-1 custom-scrollbar"
+            class="flex items-center gap-2 mt-3 overflow-x-auto py-1 custom-scrollbar"
           >
             <button
               v-for="(img, idx) in previewImages"
               :key="img"
               type="button"
-              class="relative w-20 h-14 rounded-xl overflow-hidden flex-shrink-0 border-2 transition-all cursor-pointer"
-              :class="previewImageIndex === idx ? 'border-cyan-400 scale-105 shadow-[0_0_15px_rgba(6,182,212,0.5)]' : 'border-slate-800/80 opacity-60 hover:opacity-100'"
+              class="relative w-20 h-14 rounded-lg overflow-hidden flex-shrink-0 border-2 transition-opacity cursor-pointer"
+              :class="previewImageIndex === idx ? 'border-[var(--oc-brand)] opacity-100' : 'border-transparent opacity-60 hover:opacity-100'"
               @click="previewImageIndex = idx"
             >
               <img :src="img" class="w-full h-full object-cover" />
             </button>
           </div>
 
-          <!-- Description Footer -->
-          <div class="mt-4 pt-3 border-t border-white/10 text-xs text-slate-300">
-            <p class="leading-relaxed">{{ previewItem.description }}</p>
+          <div class="mt-3 pt-3 border-t border-[var(--oc-border)] text-xs text-[var(--oc-text-secondary)]">
+            <p class="leading-relaxed m-0">{{ previewItem.description }}</p>
           </div>
         </div>
       </v-dialog>
@@ -1260,638 +1198,232 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-/* Main Fullscreen Container */
 .in-game-overlay-container {
-  background: radial-gradient(circle at 50% 0%, rgba(10, 18, 38, 0.84) 0%, rgba(5, 9, 20, 0.92) 100%);
-  -webkit-backdrop-filter: blur(48px) saturate(210%);
-  backdrop-filter: blur(48px) saturate(210%);
+  background: color-mix(in srgb, var(--oc-page), transparent 4%);
+  color: var(--oc-text);
+  font-family: var(--oc-font-sans, 'Poppins', 'custom', 'Roboto', sans-serif);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
 }
 
-/* Dynamic Ambient Glass Backdrop */
-.overlay-glass-bg {
-  background: radial-gradient(circle at 50% 15%, rgba(14, 165, 233, 0.16), transparent 65%),
-              radial-gradient(circle at 85% 85%, rgba(6, 182, 212, 0.12), transparent 60%),
-              radial-gradient(circle at 15% 75%, rgba(99, 102, 241, 0.10), transparent 55%);
+.oc-segmented {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: calc(9px * var(--oc-radius-scale, 1));
+  background: var(--oc-page);
+  border: 1px solid var(--oc-border);
+  gap: 2px;
 }
 
-/* Floating Ambient Orbs */
-.ambient-orb {
-  position: absolute;
+.oc-seg-tab {
+  border-radius: calc(7px * var(--oc-radius-scale, 1));
+  border: 0;
+  background: transparent;
+  color: var(--oc-text-secondary);
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.oc-seg-tab.is-active {
+  background: var(--oc-card);
+  color: var(--oc-text);
+}
+
+.oc-count-pill {
+  padding: 1px 6px;
   border-radius: 9999px;
-  filter: blur(100px);
-  pointer-events: none;
-  z-index: -10;
-  will-change: transform, opacity;
-}
-
-.ambient-orb-1 {
-  width: 550px;
-  height: 550px;
-  top: -140px;
-  left: -100px;
-  background: rgba(6, 182, 212, 0.28);
-  animation: float-orb-1 14s ease-in-out infinite alternate;
-}
-
-.ambient-orb-2 {
-  width: 600px;
-  height: 600px;
-  bottom: -160px;
-  right: -100px;
-  background: rgba(99, 102, 241, 0.24);
-  animation: float-orb-2 18s ease-in-out infinite alternate;
-}
-
-.ambient-orb-3 {
-  width: 450px;
-  height: 450px;
-  top: 35%;
-  left: 55%;
-  background: rgba(14, 165, 233, 0.20);
-  animation: float-orb-3 16s ease-in-out infinite alternate;
-}
-
-.ambient-orb-4 {
-  width: 420px;
-  height: 420px;
-  top: 10%;
-  right: 15%;
-  background: rgba(52, 211, 153, 0.14);
-  animation: float-orb-4 20s ease-in-out infinite alternate;
-}
-
-/* Aurora Light Sweep */
-.aurora-beam {
-  position: absolute;
-  top: 0;
-  left: -10%;
-  right: -10%;
-  height: 360px;
-  background: radial-gradient(ellipse at 50% 0%, rgba(56, 189, 248, 0.20) 0%, rgba(14, 165, 233, 0.08) 50%, transparent 80%);
-  pointer-events: none;
-  z-index: -9;
-  animation: auroraWave 12s ease-in-out infinite alternate;
-}
-
-/* Frosted Noise Overlay */
-.overlay-glass-noise {
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.04'/%3E%3C/svg%3E");
-  background-repeat: repeat;
-  z-index: -8;
-}
-
-.overlay-mesh-pattern {
-  background-image: radial-gradient(rgba(56, 189, 248, 0.16) 1.2px, transparent 1.2px);
-  background-size: 28px 28px;
-}
-
-/* Brand Frost Icon Animation */
-.brand-frost-icon {
-  animation: brandGlowPulse 4s ease-in-out infinite;
-}
-
-/* Header & Tabs */
-.category-tabs-container {
-  background: rgba(8, 15, 32, 0.65);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 10px rgba(0, 0, 0, 0.2);
-}
-
-.active-tab {
-  background: linear-gradient(135deg, rgba(6, 182, 212, 0.38) 0%, rgba(14, 165, 233, 0.24) 100%);
-  color: #38bdf8;
-  border: 1px solid rgba(56, 189, 248, 0.65);
-  border-top: 1px solid rgba(186, 230, 253, 0.85);
-  box-shadow: 0 0 22px rgba(6, 182, 212, 0.42), inset 0 1px 1px rgba(255, 255, 255, 0.35);
-  text-shadow: 0 0 12px rgba(56, 189, 248, 0.5);
-}
-
-.inactive-tab {
-  color: #94a3b8;
-  border: 1px solid transparent;
-}
-.inactive-tab:hover {
-  color: #f8fafc;
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.view-mode-container {
-  background: rgba(8, 15, 32, 0.65);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-}
-
-.active-view-btn {
-  background: linear-gradient(135deg, rgba(56, 189, 248, 0.28) 0%, rgba(14, 165, 233, 0.18) 100%);
-  color: #38bdf8;
-  border: 1px solid rgba(56, 189, 248, 0.55);
-  border-top: 1px solid rgba(186, 230, 253, 0.75);
-  box-shadow: 0 0 16px rgba(6, 182, 212, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-}
-
-.inactive-view-btn {
-  color: #94a3b8;
-  border: 1px solid transparent;
-}
-.inactive-view-btn:hover {
-  color: #f8fafc;
-  background: rgba(255, 255, 255, 0.06);
-}
-
-.header-glass-btn {
-  background: rgba(14, 165, 233, 0.12) !important;
-  border: 1px solid rgba(56, 189, 248, 0.3) !important;
-  backdrop-filter: blur(12px) !important;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
-}
-.header-glass-btn:hover {
-  background: rgba(14, 165, 233, 0.25) !important;
-  border-color: rgba(56, 189, 248, 0.6) !important;
-  box-shadow: 0 0 18px rgba(6, 182, 212, 0.35) !important;
-  transform: translateY(-1px);
-}
-
-/* Search Bar Glassmorphism */
-.overlay-search-input :deep(.v-field) {
-  background: rgba(11, 20, 38, 0.65) !important;
-  backdrop-filter: blur(24px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
-  border: 1px solid rgba(56, 189, 248, 0.25) !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.2) !important;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35), inset 0 1px 2px rgba(255, 255, 255, 0.1) !important;
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
-}
-
-.overlay-search-input :deep(.v-field--focused) {
-  border-color: rgba(56, 189, 248, 0.85) !important;
-  border-top-color: rgba(186, 230, 253, 0.95) !important;
-  box-shadow: 0 0 35px rgba(6, 182, 212, 0.45), 0 12px 40px rgba(0, 0, 0, 0.5), inset 0 1px 2px rgba(255, 255, 255, 0.3) !important;
-  transform: translateY(-1px);
-}
-
-.glass-segmented-pills {
-  background: rgba(10, 18, 36, 0.65);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-top: 1px solid rgba(255, 255, 255, 0.18);
-}
-
-.version-filter-chip {
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.version-filter-chip:hover {
-  transform: translateY(-1px);
-}
-
-/* Category Chips */
-.category-chip {
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.active-cat-chip {
-  background: linear-gradient(135deg, rgba(6, 182, 212, 0.32) 0%, rgba(14, 165, 233, 0.22) 100%);
-  color: #38bdf8;
-  border-color: rgba(56, 189, 248, 0.75);
-  border-top-color: rgba(186, 230, 253, 0.9);
-  box-shadow: 0 0 16px rgba(6, 182, 212, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.3);
-  transform: translateY(-1.5px);
-}
-.inactive-cat-chip {
-  background: rgba(12, 22, 42, 0.55);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  color: #94a3b8;
-  border-color: rgba(255, 255, 255, 0.08);
-}
-.inactive-cat-chip:hover {
-  color: #f8fafc;
-  background: rgba(20, 36, 68, 0.75);
-  border-color: rgba(56, 189, 248, 0.45);
-  transform: translateY(-2px);
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
-}
-
-/* Pro Tips Banner */
-.tips-banner-glass {
-  background: linear-gradient(90deg, rgba(14, 165, 233, 0.14) 0%, rgba(6, 182, 212, 0.08) 50%, rgba(15, 23, 42, 0.65) 100%);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(56, 189, 248, 0.25);
-  border-top: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
-}
-
-/* Custom Cyber-Frost Loader */
-.overlay-cyber-spinner {
-  width: 76px;
-  height: 76px;
-}
-.loader-ring-pulse {
-  position: absolute;
-  inset: -6px;
-  border-radius: 9999px;
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  box-shadow: 0 0 25px rgba(6, 182, 212, 0.3);
-  animation: brandGlowPulse 2.5s ease-in-out infinite;
-}
-.loader-arc-outer {
-  position: absolute;
-  inset: 0;
-  border-radius: 9999px;
-  border: 3px solid transparent;
-  border-top-color: #38bdf8;
-  border-right-color: #06b6d4;
-  animation: loaderSpinArc 1.2s cubic-bezier(0.5, 0, 0.5, 1) infinite;
-}
-.loader-arc-inner {
-  position: absolute;
-  inset: 10px;
-  border-radius: 9999px;
-  border: 2.5px solid transparent;
-  border-bottom-color: #818cf8;
-  border-left-color: #38bdf8;
-  animation: loaderSpinArcRev 1.6s cubic-bezier(0.5, 0, 0.5, 1) infinite;
-}
-.loader-center-icon {
-  animation: loaderCenterFloat 2s ease-in-out infinite;
-}
-
-/* Empty State Card */
-.empty-state-card {
-  background: linear-gradient(145deg, rgba(13, 23, 46, 0.6) 0%, rgba(8, 15, 30, 0.45) 100%);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(56, 189, 248, 0.2);
-  border-top: 1px solid rgba(255, 255, 255, 0.15);
-  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.5);
-}
-
-/* Pack Cards Grid & Glassmorphism */
-.pack-card {
-  animation: cardCascadeIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-  background: linear-gradient(145deg, rgba(13, 23, 46, 0.72) 0%, rgba(8, 15, 30, 0.55) 100%);
-  -webkit-backdrop-filter: blur(28px) saturate(190%);
-  backdrop-filter: blur(28px) saturate(190%);
-  border: 1px solid rgba(56, 189, 248, 0.18);
-  border-top: 1px solid rgba(255, 255, 255, 0.24);
-  box-shadow: 0 12px 35px -8px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-              box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-              border-color 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-              background 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.pack-card:hover {
-  transform: translateY(-7px) scale(1.012);
-  background: linear-gradient(145deg, rgba(16, 30, 60, 0.85) 0%, rgba(10, 20, 42, 0.72) 100%);
-  border-color: rgba(56, 189, 248, 0.6);
-  border-top-color: rgba(186, 230, 253, 0.9);
-  box-shadow: 0 25px 50px -10px rgba(6, 182, 212, 0.35),
-              0 0 30px rgba(56, 189, 248, 0.18),
-              inset 0 1px 1px rgba(255, 255, 255, 0.35);
-}
-
-/* Card Diagonal Shimmer Sweep */
-.card-shimmer-sweep {
-  background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.12) 50%, transparent 80%);
-  transform: translateX(-100%);
-  transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.pack-card:hover .card-shimmer-sweep {
-  transform: translateX(100%);
-}
-
-.card-banner-vignette {
-  background: linear-gradient(to top, rgba(9, 16, 32, 0.95) 0%, rgba(9, 16, 32, 0.35) 45%, transparent 100%);
-}
-
-.banner-mesh-gradient {
-  background: linear-gradient(135deg, #091a2e 0%, #0d2847 50%, #081626 100%);
-}
-
-/* Card Badges */
-.glass-badge-category {
-  background: rgba(6, 12, 24, 0.85);
-  color: #38bdf8;
-  border: 1px solid rgba(56, 189, 248, 0.4);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
-}
-
-.glass-badge-res {
-  background: rgba(14, 165, 233, 0.25);
-  color: #e0f2fe;
-  border: 1px solid rgba(56, 189, 248, 0.55);
-  box-shadow: 0 2px 8px rgba(6, 182, 212, 0.3);
-}
-
-.glass-badge-compat-ok {
-  background: rgba(6, 78, 59, 0.85);
-  color: #6ee7b7;
-  border: 1px solid rgba(52, 211, 153, 0.55);
-  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
-}
-
-.glass-badge-compat-warn {
-  background: rgba(120, 53, 15, 0.85);
-  color: #fde68a;
-  border: 1px solid rgba(245, 158, 11, 0.55);
-}
-
-.gallery-preview-pill {
-  background: rgba(8, 15, 30, 0.85);
-  color: #bae6fd;
-  border: 1px solid rgba(56, 189, 248, 0.45);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
-}
-
-/* Overlapping Icon Frame */
-.card-icon-frame {
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.25);
-  border: 2px solid rgba(56, 189, 248, 0.45);
-  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.35s ease, box-shadow 0.35s ease;
-}
-.pack-card:hover .card-icon-frame {
-  transform: scale(1.06) translateY(-2px);
-  border-color: rgba(56, 189, 248, 0.85);
-  box-shadow: 0 10px 28px rgba(6, 182, 212, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.4);
-}
-
-.card-sub-tag {
-  background: rgba(15, 25, 48, 0.7);
-  backdrop-filter: blur(8px);
-  color: #94a3b8;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.glass-icon-btn {
-  background: rgba(14, 165, 233, 0.15) !important;
-  border: 1px solid rgba(56, 189, 248, 0.35) !important;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
-}
-.glass-icon-btn:hover {
-  background: rgba(14, 165, 233, 0.3) !important;
-  border-color: rgba(56, 189, 248, 0.7) !important;
-  box-shadow: 0 0 16px rgba(6, 182, 212, 0.4) !important;
-  transform: translateY(-1px);
-}
-
-/* Install Button States */
-.install-btn {
-  background: linear-gradient(135deg, #0284c7 0%, #06b6d4 100%) !important;
-  box-shadow: 0 4px 18px rgba(6, 182, 212, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
-  color: #ffffff !important;
-}
-.install-btn:hover {
-  background: linear-gradient(135deg, #0ea5e9 0%, #22d3ee 100%) !important;
-  box-shadow: 0 6px 26px rgba(6, 182, 212, 0.7), inset 0 1px 1px rgba(255, 255, 255, 0.45) !important;
-  transform: translateY(-1.5px);
-}
-.install-btn:active {
-  transform: translateY(0.5px) scale(0.98);
-}
-
-.installed-badge-btn {
-  background: linear-gradient(135deg, rgba(5, 150, 105, 0.25) 0%, rgba(16, 185, 129, 0.35) 100%) !important;
-  border: 1px solid rgba(52, 211, 153, 0.6) !important;
-  box-shadow: 0 0 16px rgba(16, 185, 129, 0.3) !important;
-  color: #6ee7b7 !important;
-}
-
-/* Local Installed Items */
-.local-pack-row {
-  background: linear-gradient(145deg, rgba(13, 23, 46, 0.68) 0%, rgba(8, 15, 30, 0.52) 100%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-top: 1px solid rgba(255, 255, 255, 0.2);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.local-pack-row:hover {
-  transform: translateY(-3px);
-  border-color: rgba(56, 189, 248, 0.45);
-  box-shadow: 0 14px 35px rgba(6, 182, 212, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.2);
-}
-.local-pack-row.is-active {
-  border-color: rgba(56, 189, 248, 0.7);
-  border-top-color: rgba(186, 230, 253, 0.9);
-  background: linear-gradient(145deg, rgba(14, 165, 233, 0.2) 0%, rgba(8, 25, 52, 0.65) 100%);
-  box-shadow: 0 0 30px rgba(6, 182, 212, 0.28), 0 12px 30px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.25);
-}
-
-/* Footer Status Bar */
-.footer-glass-bar {
-  background: linear-gradient(180deg, rgba(6, 12, 26, 0.75) 0%, rgba(3, 7, 16, 0.85) 100%);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border-top: 1px solid rgba(56, 189, 248, 0.2);
-  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-
-.kbd-micro-glass {
   font-size: 10px;
-  background: rgba(15, 25, 48, 0.8);
-  padding: 2px 6px;
-  border-radius: 6px;
-  border: 1px solid rgba(56, 189, 248, 0.3);
-  color: #e2e8f0;
+  font-weight: 700;
+  background: var(--oc-ghost);
+  color: var(--oc-text-secondary);
 }
 
-/* Screenshots Lightbox */
-.lightbox-glass-card {
-  animation: lightboxModalIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-  background: linear-gradient(160deg, rgba(10, 18, 36, 0.94) 0%, rgba(5, 9, 20, 0.9) 100%);
-  backdrop-filter: blur(50px) saturate(200%);
-  -webkit-backdrop-filter: blur(50px) saturate(200%);
-  border: 1.5px solid rgba(56, 189, 248, 0.4);
-  border-top: 1.5px solid rgba(186, 230, 253, 0.85);
-  box-shadow: 0 25px 80px rgba(0, 0, 0, 0.9), 0 0 50px rgba(6, 182, 212, 0.25);
+.oc-kbd {
+  font-family: var(--oc-font-mono, 'JetBrains Mono', monospace);
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--oc-page);
+  border: 1px solid var(--oc-border);
+  color: var(--oc-text);
 }
 
-.lightbox-arrow-btn {
+.oc-search-box {
+  background: var(--oc-page-elevated);
+  border: 1px solid var(--oc-border);
+  border-radius: calc(10px * var(--oc-radius-scale, 1));
+  color: var(--oc-text);
+}
+
+.oc-pills-scroll {
+  scrollbar-width: none;
+}
+.oc-pills-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.oc-tab-pill {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: calc(9px * var(--oc-radius-scale, 1));
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--oc-text-secondary);
+  background: var(--oc-page-elevated);
+  border: 1px solid var(--oc-border);
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.oc-tab-pill:hover {
+  background: var(--oc-card);
+  color: var(--oc-text);
+  border-color: var(--oc-border-hover);
+}
+
+.oc-tab-pill.is-active {
+  background: var(--oc-brand);
+  color: var(--oc-on-brand, #ffffff);
+  border-color: transparent;
+}
+
+.oc-pkg-card {
+  background: var(--oc-card);
+  border: 1px solid var(--oc-border);
+  border-radius: calc(12px * var(--oc-radius-scale, 1));
+  animation: ocOverlayCardIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.oc-pkg-card:hover {
+  transform: translateY(-2px);
+  background: var(--oc-component);
+  border-color: var(--oc-border-hover);
+}
+
+.oc-banner-scrim {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.08) 0%, rgba(10, 14, 20, 0.55) 100%);
+}
+
+.oc-badge-overlay {
+  background: rgba(15, 23, 42, 0.78);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(8px);
+}
+
+.oc-mini-pill {
+  padding: 2px 7px;
+  border-radius: calc(6px * var(--oc-radius-scale, 1));
+  font-size: 10px;
+  font-weight: 500;
+  background: var(--oc-page-elevated);
+  color: var(--oc-text-secondary);
+  border: 1px solid var(--oc-border);
+}
+
+.oc-installed-btn {
+  background: rgba(16, 185, 129, 0.16);
+  color: #059669;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  border-radius: calc(10px * var(--oc-radius-scale, 1));
+}
+
+:global(html.dark) .oc-installed-btn {
+  color: #34d399;
+}
+
+.oc-pkg-row {
+  background: var(--oc-card);
+  border: 1px solid var(--oc-border);
+  border-radius: calc(10px * var(--oc-radius-scale, 1));
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.oc-pkg-row:hover {
+  background: var(--oc-component);
+  border-color: var(--oc-border-hover);
+}
+
+.oc-pkg-row.is-active {
+  border-color: var(--oc-brand);
+}
+
+.oc-switch {
+  width: 38px;
+  height: 22px;
+  padding: 2px;
+  border-radius: 9999px;
+  border: 1px solid var(--oc-border);
+  background: var(--oc-page-elevated);
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.oc-switch.is-on {
+  background: var(--oc-brand);
+  border-color: transparent;
+}
+
+.oc-switch-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #ffffff;
+  transform: translateX(0);
+  transition: transform 0.16s ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+}
+
+.oc-switch.is-on .oc-switch-thumb {
+  transform: translateX(16px);
+}
+
+.oc-lightbox-arrow {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  width: 48px;
-  height: 48px;
+  width: 40px;
+  height: 40px;
   border-radius: 9999px;
-  background: rgba(11, 20, 40, 0.85);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(56, 189, 248, 0.5);
-  color: #fff;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   cursor: pointer;
-  box-shadow: 0 6px 25px rgba(0, 0, 0, 0.6);
-}
-.lightbox-arrow-btn:hover {
-  background: rgba(6, 182, 212, 0.45);
-  border-color: #38bdf8;
-  box-shadow: 0 0 25px rgba(6, 182, 212, 0.6);
-  transform: translateY(-50%) scale(1.1);
+  transition: background-color 0.15s ease;
 }
 
-.lightbox-counter-badge {
-  background: rgba(0, 0, 0, 0.75);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  color: #e0f2fe;
+.oc-lightbox-arrow:hover {
+  background: rgba(15, 23, 42, 0.94);
 }
 
-/* Floating Toast */
-.toast-glass-bubble {
-  animation: toastBounceIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-  background: linear-gradient(145deg, rgba(10, 20, 42, 0.94) 0%, rgba(5, 12, 28, 0.9) 100%);
-  -webkit-backdrop-filter: blur(36px) saturate(200%);
-  backdrop-filter: blur(36px) saturate(200%);
-  border: 1.5px solid rgba(56, 189, 248, 0.75);
-  border-top: 1.5px solid rgba(186, 230, 253, 0.95);
-  box-shadow: 0 20px 60px rgba(6, 182, 212, 0.45), 0 0 35px rgba(56, 189, 248, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.4);
-}
-.toast-icon-box {
-  background: rgba(14, 165, 233, 0.2);
-  border: 1px solid rgba(56, 189, 248, 0.5);
-  box-shadow: 0 0 18px rgba(6, 182, 212, 0.35);
+.oc-toast {
+  animation: ocToastIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Keyframe Animations */
-@keyframes float-orb-1 {
-  0%, 100% {
-    transform: translate(0, 0) scale(1);
-    opacity: 0.28;
-  }
-  50% {
-    transform: translate(55px, 40px) scale(1.12);
-    opacity: 0.38;
-  }
-}
-
-@keyframes float-orb-2 {
-  0%, 100% {
-    transform: translate(0, 0) scale(1);
-    opacity: 0.24;
-  }
-  50% {
-    transform: translate(-50px, -55px) scale(1.1);
-    opacity: 0.34;
-  }
-}
-
-@keyframes float-orb-3 {
-  0%, 100% {
-    transform: translate(0, 0) scale(1);
-    opacity: 0.20;
-  }
-  50% {
-    transform: translate(40px, -45px) scale(1.15);
-    opacity: 0.30;
-  }
-}
-
-@keyframes float-orb-4 {
-  0%, 100% {
-    transform: translate(0, 0) scale(1);
-    opacity: 0.14;
-  }
-  50% {
-    transform: translate(-35px, 30px) scale(1.08);
-    opacity: 0.24;
-  }
-}
-
-@keyframes auroraWave {
-  0% {
-    transform: translateX(-4%) skewX(-4deg);
-    opacity: 0.65;
-  }
-  50% {
-    transform: translateX(4%) skewX(4deg);
-    opacity: 0.95;
-  }
-  100% {
-    transform: translateX(-4%) skewX(-4deg);
-    opacity: 0.65;
-  }
-}
-
-@keyframes brandGlowPulse {
-  0%, 100% {
-    box-shadow: 0 0 16px rgba(6, 182, 212, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.3);
-    border-color: rgba(56, 189, 248, 0.4);
-  }
-  50% {
-    box-shadow: 0 0 30px rgba(56, 189, 248, 0.7), inset 0 1px 1px rgba(255, 255, 255, 0.5);
-    border-color: rgba(125, 211, 252, 0.85);
-  }
-}
-
-@keyframes cardCascadeIn {
+@keyframes ocOverlayCardIn {
   from {
     opacity: 0;
-    transform: translateY(24px) scale(0.97);
-    filter: blur(6px);
+    transform: translate3d(0, 8px, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
-    filter: blur(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
-@keyframes toastBounceIn {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, -24px) scale(0.9);
-  }
-  60% {
-    opacity: 1;
-    transform: translate(-50%, 4px) scale(1.02);
-  }
-  100% {
-    opacity: 1;
-    transform: translate(-50%, 0) scale(1);
-  }
-}
-
-@keyframes loaderSpinArc {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-@keyframes loaderSpinArcRev {
-  0% { transform: rotate(360deg); }
-  100% { transform: rotate(0deg); }
-}
-
-@keyframes loaderCenterFloat {
-  0%, 100% { transform: scale(0.92); opacity: 0.8; }
-  50% { transform: scale(1.08); opacity: 1; }
-}
-
-@keyframes lightboxModalIn {
+@keyframes ocToastIn {
   from {
     opacity: 0;
-    transform: scale(0.94);
-    filter: blur(8px);
+    transform: translate(-50%, -12px);
   }
   to {
     opacity: 1;
-    transform: scale(1);
-    filter: blur(0);
+    transform: translate(-50%, 0);
   }
-}
-
-@keyframes pulseGreen {
-  0% { transform: scale(0.9); opacity: 0.7; box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7); }
-  70% { transform: scale(1.1); opacity: 1; box-shadow: 0 0 0 6px rgba(52, 211, 153, 0); }
-  100% { transform: scale(0.9); opacity: 0.7; box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
 }
 </style>

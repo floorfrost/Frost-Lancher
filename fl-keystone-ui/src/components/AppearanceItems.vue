@@ -50,6 +50,7 @@
           :text="t('setting.colorTheme.cardColor')"
         />
         <SettingAppearanceColor
+          v-if="!hideBackground"
           v-model="backgroundColor"
           v-model:blur="blur"
           has-blur
@@ -62,6 +63,7 @@
         <SettingAppearanceColor v-model="errorColor" :text="t('setting.colorTheme.errorColor')" />
       </div>
     </div>
+    <template v-if="!hideBackground">
     <v-divider v-if="!props.dense" class="my-3" />
     <SettingItemSelect
       v-model="backgroundType"
@@ -112,6 +114,10 @@
           :label="t('setting.backgroundImageFit.name')"
           :items="backgroundImageFits"
         />
+        <v-btn variant="outlined" class="mr-2" @click="openPresetPicker">
+          <v-icon start size="small">collections</v-icon>
+          25 Biome Presets
+        </v-btn>
         <v-btn variant="outlined" class="mr-2" :disabled="!backgroundImage" @click="clearImage">
           {{ t('setting.backgroundImageClear') }}
         </v-btn>
@@ -341,6 +347,7 @@
       </template>
     </SettingItem>
     <v-divider v-if="!props.dense && backgroundType === BackgroundType.VIDEO" class="my-3" />
+    </template>
     <SettingItem :title="t('setting.backgroundMusic')" long-action>
       <template #action>
         <v-menu :disabled="backgroundMusic.length === 0">
@@ -489,6 +496,7 @@
       </template>
     </SettingItem>
 
+    <template v-if="!hideBackground">
     <!-- Image URL Dialog -->
     <v-dialog v-model="showImageUrlDialog" max-width="500">
       <v-card :title="t('setting.backgroundImageUrl')">
@@ -516,6 +524,48 @@
           </v-btn>
         </v-card-actions>
       </v-card>
+    </v-dialog>
+
+    <!-- 25 Biome Preset Background Picker Dialog -->
+    <v-dialog v-model="showPresetDialog" max-width="760">
+      <div class="rounded-2xl border border-white/12 bg-[#151c22] p-5 text-[var(--frost-text)] shadow-2xl">
+        <div class="flex items-center justify-between gap-3 mb-4">
+          <div class="flex items-center gap-2.5">
+            <v-icon color="primary" size="22">wallpaper</v-icon>
+            <div>
+              <div class="text-base font-bold">
+                Choose Biome Background (25 Presets)
+              </div>
+              <div class="text-xs opacity-65">
+                Royalty-free cubic voxel landscapes bundled with Frost Launcher
+              </div>
+            </div>
+          </div>
+          <v-btn icon variant="text" size="small" @click="showPresetDialog = false">
+            <v-icon>close</v-icon>
+          </v-btn>
+        </div>
+
+        <InstanceBackgroundPicker
+          v-model="draftPresetChoice"
+          :instance-name-preview="props.instancePath ? 'Instance Background' : 'Frost Launcher'"
+          :allow-auto="false"
+          :allow-global="false"
+        />
+
+        <div class="mt-4 flex justify-end gap-2">
+          <v-btn variant="text" @click="showPresetDialog = false">
+            {{ t('shared.cancel') }}
+          </v-btn>
+          <v-btn
+            color="primary"
+            variant="flat"
+            @click="applyPickedPreset"
+          >
+            {{ t('modified.save') }}
+          </v-btn>
+        </div>
+      </div>
     </v-dialog>
 
     <!-- Video URL Dialog -->
@@ -546,6 +596,7 @@
         </v-card-actions>
       </v-card>
     </v-dialog>
+    </template>
 
     <!-- Music URL Dialog -->
     <v-dialog v-model="showMusicUrlDialog" max-width="500">
@@ -604,10 +655,17 @@
 import defaultBgVideo from '@/assets/bg1.mp4'
 import bgPoster from '@/assets/bg_fallback.jpg'
 import CustomCssEditor from '@/components/CustomCssEditor.vue'
+import InstanceBackgroundPicker from '@/components/InstanceBackgroundPicker.vue'
 import SettingItem from '@/components/SettingItem.vue'
 import SettingItemCheckbox from '@/components/SettingItemCheckbox.vue'
 import SettingItemSelect from '@/components/SettingItemSelect.vue'
 import { useAgentChatOpen } from '@/composables/agentChat'
+import {
+  type InstanceBackgroundChoice,
+  createPresetMediaData,
+  getPresetIdFromUri,
+  invalidateInstanceBackgroundCache,
+} from '@/composables/instanceBackgroundPresets'
 import { kCustomCss } from '@/composables/customCss'
 import { kEnvironment } from '@/composables/environment'
 import { kInstanceTheme } from '@/composables/instanceTheme'
@@ -630,6 +688,8 @@ const props = defineProps<{
   instancePath?: string
 
   dense?: boolean
+
+  hideBackground?: boolean
 }>()
 const { showOpenDialog, showSaveDialog } = windowController
 const { t } = useI18n()
@@ -755,6 +815,35 @@ const fontUrlInput = ref('')
 
 // Dialog show states
 const showImageUrlDialog = ref(false)
+const showPresetDialog = ref(false)
+const draftPresetChoice = ref<InstanceBackgroundChoice>({ mode: 'preset', presetId: 'aurora-cabin', customFilePath: '' })
+
+function openPresetPicker() {
+  const existingUrl = backgroundImage.value?.url
+  const existingPresetId = getPresetIdFromUri(existingUrl)
+  if (existingPresetId) {
+    draftPresetChoice.value = { mode: 'preset', presetId: existingPresetId, customFilePath: '' }
+  } else {
+    draftPresetChoice.value = { mode: 'preset', presetId: 'aurora-cabin', customFilePath: '' }
+  }
+  showPresetDialog.value = true
+}
+
+async function applyPickedPreset() {
+  if (draftPresetChoice.value.mode === 'custom' && draftPresetChoice.value.customFilePath) {
+    await setBackgroundImage(draftPresetChoice.value.customFilePath)
+  } else if (draftPresetChoice.value.presetId) {
+    const media = createPresetMediaData(draftPresetChoice.value.presetId)
+    props.theme.backgroundType = BackgroundType.IMAGE
+    props.theme.backgroundImage = media
+    props.theme.backgroundImageDark = media
+    emit('save')
+    if (props.instancePath) {
+      invalidateInstanceBackgroundCache(props.instancePath)
+    }
+  }
+  showPresetDialog.value = false
+}
 const showVideoUrlDialog = ref(false)
 const showMusicUrlDialog = ref(false)
 const showFontUrlDialog = ref(false)

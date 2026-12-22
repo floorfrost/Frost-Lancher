@@ -52,6 +52,6 @@ function onKeydown(e: KeyboardEvent) {
 
 <style scoped>
 .setting-item-checkbox:hover {
-  background-color: rgba(255, 255, 255, 0.04);
+  background-color: var(--oc-ghost, rgba(var(--v-theme-on-surface), 0.04));
 }
 </style>

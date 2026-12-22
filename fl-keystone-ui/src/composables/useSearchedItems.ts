@@ -14,6 +14,8 @@ import { ProjectMappingServiceKey } from '@xmcl/runtime-api'
 import { Ref, computed, ref, watch } from 'vue'
 import { kSWRVConfig } from './swrvConfig'
 
+export type StoreProjectType = 'modpack' | 'mod' | 'resourcepack' | 'shader' | 'datapack'
+
 interface UseSearchedItemsOptions {
   query: Ref<string>
   gameVersion: Ref<string>
@@ -25,6 +27,7 @@ interface UseSearchedItemsOptions {
   curseforgeCategory: Ref<number | undefined>
   pageSize: number
   tCategory: (key: string) => string
+  projectType?: Ref<StoreProjectType>
 }
 
 export function useSearchedItems(options: UseSearchedItemsOptions) {
@@ -39,12 +42,27 @@ export function useSearchedItems(options: UseSearchedItemsOptions) {
     curseforgeCategory,
     pageSize,
     tCategory,
+    projectType,
   } = options
+
+  const activeProjectType = computed<StoreProjectType>(() => projectType?.value ?? 'modpack')
+  const curseforgeClassId = computed(() => {
+    switch (activeProjectType.value) {
+      case 'mod': return CurseforgeBuiltinClassId.mod
+      case 'resourcepack': return CurseforgeBuiltinClassId.resourcePack
+      case 'shader': return CurseforgeBuiltinClassId.shaderPack
+      case 'datapack': return CurseforgeBuiltinClassId.datapack
+      default: return CurseforgeBuiltinClassId.modpack
+    }
+  })
 
   const { getDateString } = useDateString()
   const { lookupBatch } = useService(ProjectMappingServiceKey)
   const { modrinthSort, curseforgeSort } = useMarketSort(sort)
-  const sources = computed(() => getStoreSources(omitSources.value, modrinthCategories.value, curseforgeCategory.value))
+  const sources = computed(() => {
+    const base = getStoreSources(omitSources.value, modrinthCategories.value, curseforgeCategory.value)
+    return activeProjectType.value === 'modpack' ? base : base.filter(s => s !== 'ftb')
+  })
   const config = injection(kSWRVConfig)
 
   // FTB
@@ -53,10 +71,14 @@ export function useSearchedItems(options: UseSearchedItemsOptions) {
   // FTB
   type StoreProject = ExploreProjectModern & { sortMetrics: StoreSortMetrics }
   const ftbItems = shallowRef<StoreProject[]>([])
-  watch([ftbData, page], async ([packs, pageNum], _, onCleanup) => {
+  watch([ftbData, page, activeProjectType], async ([packs, pageNum, type], _, onCleanup) => {
     let cancelled = false
     onCleanup(() => { cancelled = true })
     ftbItems.value = []
+    if (type !== 'modpack') {
+      ftbItems.value = []
+      return
+    }
     if (!packs) {
       ftbItems.value = []
       return
@@ -100,6 +122,7 @@ export function useSearchedItems(options: UseSearchedItemsOptions) {
     refreshing: isModrinthSearching,
     projects,
     pageCount: modrinthPageCount,
+    totalHits: modrinthTotalHits,
   } = useModrinth(
     query,
     gameVersion,
@@ -108,14 +131,19 @@ export function useSearchedItems(options: UseSearchedItemsOptions) {
     modLoaders,
     '',
     modrinthSort,
-    'modpack',
+    activeProjectType,
     page,
     pageSize,
   )
 
   // Curseforge
-  const { projects: curseforgeProjects, pages: curseforgePageCount, isValidating: isCurseforgeSearching } = useCurseforge(
-    CurseforgeBuiltinClassId.modpack,
+  const {
+    projects: curseforgeProjects,
+    pages: curseforgePageCount,
+    totalCount: curseforgeTotalCount,
+    isValidating: isCurseforgeSearching,
+  } = useCurseforge(
+    curseforgeClassId,
     query,
     page,
     computed(() => getCursforgeModLoadersFromString(modLoaders.value)),
@@ -213,13 +241,20 @@ export function useSearchedItems(options: UseSearchedItemsOptions) {
     const data = ftbData.value
     return data && 'packs' in data ? Math.ceil(data.packs.length / 5) : 0
   })))
-  const isSearching = computed(() => isModrinthSearching.value || isCurseforgeSearching.value || ftbLoading.value)
+  const totalHits = computed(() => sources.value.reduce((sum, source) => {
+    if (source === 'modrinth') return sum + modrinthTotalHits.value
+    if (source === 'curseforge') return sum + curseforgeTotalCount.value
+    const data = ftbData.value
+    return sum + (data && 'packs' in data ? data.packs.length : 0)
+  }, 0))
+  const isSearching = computed(() => isModrinthSearching.value || isCurseforgeSearching.value || (activeProjectType.value === 'modpack' && ftbLoading.value))
 
   return {
     items,
     isSearching,
     searchError,
     pageCount,
+    totalHits,
     sources,
   }
 }

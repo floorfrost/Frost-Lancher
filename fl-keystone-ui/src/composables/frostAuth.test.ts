@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { UserProfile } from '@xmcl/runtime-api'
 import {
+  FROST_ADMIN_EMAILS,
   FROST_PROFILE_MIGRATION_V1_KEY,
   formatFirebaseAuthError,
+  isFrostAdminEmail,
   runOneTimeProfileResetMigration,
   shouldRunOneTimeProfileReset,
 } from './frostAuth'
@@ -59,5 +61,15 @@ describe('frostAuth helpers', () => {
     expect(formatFirebaseAuthError({ code: 'auth/invalid-credential' })).toBe('Incorrect email or password.')
     expect(formatFirebaseAuthError({ code: 'auth/email-already-in-use' })).toBe('An account with this email already exists.')
     expect(formatFirebaseAuthError({ code: 'auth/weak-password' })).toBe('Password should be at least 6 characters.')
+  })
+
+  it('recognizes only floorfrost@gmail.com as Frost admin', () => {
+    expect(FROST_ADMIN_EMAILS).toEqual(['floorfrost@gmail.com'])
+    expect(isFrostAdminEmail('floorfrost@gmail.com')).toBe(true)
+    expect(isFrostAdminEmail('  FloorFrost@Gmail.COM ')).toBe(true)
+    expect(isFrostAdminEmail('other@gmail.com')).toBe(false)
+    expect(isFrostAdminEmail('')).toBe(false)
+    expect(isFrostAdminEmail(null)).toBe(false)
+    expect(isFrostAdminEmail(undefined)).toBe(false)
   })
 })

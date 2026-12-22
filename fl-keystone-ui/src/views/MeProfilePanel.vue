@@ -1,7 +1,6 @@
 <template>
   <div
     class="me-profile-panel workspace-side-panel relative flex flex-col h-full overflow-y-auto invisible-scroll select-none"
-    :style="{ '--profile-stance-accent': activeAnimationOption.accentHex }"
   >
     <!-- Ambient Frost/Stance Backdrop Glow -->
     <div class="profile-panel-aurora pointer-events-none" aria-hidden="true" />
@@ -20,11 +19,7 @@
         <div class="skin-stage-glow pointer-events-none" aria-hidden="true" />
 
         <!-- Top Stage Meta Badges -->
-        <div class="w-full flex items-center justify-between px-1 relative z-10">
-          <span class="stage-stance-pill inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold">
-            <v-icon size="11" :style="{ color: activeAnimationOption.accentHex }">{{ activeAnimationOption.icon }}</v-icon>
-            <span class="truncate max-w-[130px]">{{ activeAnimationOption.shortName }}</span>
-          </span>
+        <div class="w-full flex items-center justify-end px-1 relative z-10">
           <span
             class="px-1.5 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider border"
             :class="skinModel.slim.value
@@ -77,15 +72,6 @@
             <v-icon size="16" class="closet-cta-chevron opacity-70 transition-transform">chevron_right</v-icon>
           </span>
         </button>
-      </div>
-
-      <!-- Animation selection row -->
-      <div
-        v-if="!IS_ANDROID"
-        class="animation-row relative z-10 border-t px-3 py-2.5"
-        style="border-color: rgba(var(--v-theme-on-surface), 0.08);"
-      >
-        <SkinStanceSelector />
       </div>
     </div>
     <div
@@ -292,7 +278,6 @@
 
 <script lang="ts" setup>
 import MinecraftFriendRow from '@/components/MinecraftFriendRow.vue'
-import SkinStanceSelector from '@/components/SkinStanceSelector.vue'
 import UserAccountSwitcher from '@/components/UserAccountSwitcher.vue'
 import UserSkin from '@/components/UserSkin.vue'
 import UserSkinLibraryDialog from '@/components/UserSkinLibraryDialog.vue'
@@ -301,8 +286,6 @@ import { useDialog } from '@/composables/dialog'
 import { kMinecraftFriends } from '@/composables/minecraftFriends'
 import { kUserContext } from '@/composables/user'
 import { UserSkinModel, UserSkinRenderPaused, useUserSkin } from '@/composables/userSkin'
-import { useSkinAnimation } from '@/composables/userSkinAnimation'
-import { IS_ANDROID } from '@/composables/platformTarget'
 import { useUserSkinLibrary } from '@/composables/userSkinLibrary'
 import { vGlassGlow } from '@/directives/glassGlow'
 import { injection } from '@/util/inject'
@@ -326,7 +309,6 @@ const {
 
 const paused = inject(UserSkinRenderPaused, ref(false))
 
-const { activeAnimationOption } = useSkinAnimation()
 const { customSkins } = useUserSkinLibrary()
 
 const skinModel = useUserSkin(
@@ -395,7 +377,7 @@ async function onRemoveFriend(f: MinecraftFriend) {
   height: 360px;
   background: radial-gradient(
     ellipse at 50% 35%,
-    color-mix(in srgb, var(--profile-stance-accent, #38bdf8) 18%, transparent) 0%,
+    color-mix(in srgb, #38bdf8 18%, transparent) 0%,
     rgba(56, 189, 248, 0.06) 45%,
     transparent 75%
   );
@@ -411,7 +393,7 @@ async function onRemoveFriend(f: MinecraftFriend) {
 .skin-showcase-stage {
   background: radial-gradient(
     circle at 50% 58%,
-    color-mix(in srgb, var(--profile-stance-accent, #38bdf8) 16%, transparent) 0%,
+    color-mix(in srgb, #38bdf8 16%, transparent) 0%,
     rgba(15, 23, 42, 0.25) 68%,
     transparent 100%
   );
@@ -427,7 +409,7 @@ async function onRemoveFriend(f: MinecraftFriend) {
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    color-mix(in srgb, var(--profile-stance-accent, #38bdf8) 30%, transparent) 0%,
+    color-mix(in srgb, #38bdf8 30%, transparent) 0%,
     transparent 70%
   );
   filter: blur(22px);
@@ -444,18 +426,12 @@ async function onRemoveFriend(f: MinecraftFriend) {
   border-radius: 50%;
   background: radial-gradient(
     ellipse at center,
-    color-mix(in srgb, var(--profile-stance-accent, #38bdf8) 38%, transparent) 0%,
+    color-mix(in srgb, #38bdf8 38%, transparent) 0%,
     rgba(125, 211, 252, 0.1) 58%,
     transparent 80%
   );
-  border: 1px solid color-mix(in srgb, var(--profile-stance-accent, #38bdf8) 45%, rgba(255, 255, 255, 0.2));
-  box-shadow: 0 0 18px color-mix(in srgb, var(--profile-stance-accent, #38bdf8) 32%, transparent);
-}
-
-.stage-stance-pill {
-  background: rgba(var(--v-theme-surface), 0.65);
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
-  backdrop-filter: blur(8px);
+  border: 1px solid color-mix(in srgb, #38bdf8 45%, rgba(255, 255, 255, 0.2));
+  box-shadow: 0 0 18px color-mix(in srgb, #38bdf8 32%, transparent);
 }
 
 .closet-cta-btn {

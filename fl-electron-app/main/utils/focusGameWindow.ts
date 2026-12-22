@@ -4,7 +4,9 @@ export async function focusGameWindow(pid: number): Promise<void> {
   if (process.platform === 'win32') {
     try {
       const { focusWindowsWindow } = await import('./gameWindow/windows')
-      focusWindowsWindow(pid)
+      if (focusWindowsWindow(pid)) {
+        return
+      }
     } catch {
       // ignore native error
     }

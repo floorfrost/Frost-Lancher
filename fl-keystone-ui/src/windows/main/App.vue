@@ -4,21 +4,18 @@
     <template v-else>
     <AppBackground />
     <AppFrostParticles />
-    <div v-if="!isBigPicture" class="w-full h-full absolute left-0 header-overlay" :style="{
-      height: headerHeight + 70 + 'px',
-      'background-image': `linear-gradient(${appBarColor} 0%, color-mix(in srgb, ${appBarColor}, transparent) 65%, transparent 100%)`
-    }">
-    </div>
-    <AppSystemBar v-if="!isBigPicture" :back="sidebarStyle === 'notch'" />
+    <AppOneClientNavbar
+      v-if="!isBigPicture"
+      :inert="isStartupActive || onboardingActive"
+      @toggle-overlay="inGameOverlayShown = !inGameOverlayShown"
+    />
     <div
-      class="app-layout min-h-0 flex-1 relative flex overflow-hidden"
-      :class="[layoutClasses, { 'workspace-side-panel-attached': hasAttachedWorkspacePanel }]"
+      class="app-layout min-h-0 flex-1 relative flex flex-col overflow-hidden"
+      :inert="isStartupActive || onboardingActive"
     >
-      <AppSideBarClassic v-if="sidebarStyle === 'classic'" />
-      <AppSideBarNotch v-else />
-      <main class="relative flex min-h-0 max-h-full flex-1 flex-col overflow-x-hidden overflow-y-auto" :class="mainClasses">
+      <main class="relative flex min-h-0 max-h-full flex-1 flex-col overflow-x-hidden overflow-y-auto">
         <router-view v-slot="{ Component }">
-          <transition :name="IS_ANDROID ? '' : 'frost-page-zoom'">
+          <transition :name="IS_ANDROID || !animationsEnabled ? '' : 'frost-page-zoom'">
             <component :is="Component" class="z-2" />
           </transition>
         </router-view>
@@ -27,6 +24,7 @@
     </template>
     <AppContextMenu />
     <AppNotifier />
+    <AppOwnerUpdateDialog />
     <AppInGameOverlay v-model="inGameOverlayShown" />
     <AppOmniDialog :agent-enabled="true" />
     <AppAddInstanceDialog />
@@ -50,31 +48,40 @@
       :class="{ 'is-navigating': routeTransitionState === 'navigating', 'is-finishing': routeTransitionState === 'finishing' }"
       aria-hidden="true"
     />
-    <!-- Seamless In-App Boot Loading Pill -->
-    <transition name="frost-boot-exit">
-      <div
-        v-if="isInitialBoot"
-        class="frost-boot-overlay pointer-events-none fixed inset-0 z-[9999] flex items-center justify-center select-none"
-      >
-        <div class="frost-glass-boot-pill frost-boot-pill-enter flex items-center gap-3.5 px-6 py-3.5 rounded-2xl">
-          <div class="relative flex items-center justify-center">
-            <span class="frost-boot-pulse-ring frost-ambient-anim" aria-hidden="true" />
-            <v-progress-circular indeterminate size="22" width="2.5" color="#0284c7" />
-          </div>
-          <div class="flex flex-col">
-            <span class="text-sm font-bold text-slate-900 dark:text-white tracking-wide">Loading Frost Launcher...</span>
-            <span class="text-xs text-sky-700/80 dark:text-cyan-200/70 font-medium">Preparing resources and profiles</span>
-          </div>
-        </div>
-      </div>
-    </transition>
+    <OneClientSplashCurtain
+      v-if="!IS_ANDROID"
+      :active="splashCurtainActive"
+      @done="clearSplashCurtain"
+    />
+    <OneClientOnboarding
+      v-if="!IS_ANDROID && !isStartupActive && onboardingActive"
+      :is-bootstrap="false"
+      @complete="onOnboardingComplete"
+    />
+    <OneClientStartupSplash
+      v-if="!IS_ANDROID && isStartupActive"
+      :ready="startupReady"
+      :first-launch="onboardingActive"
+      @done="onStartupDone"
+    />
   </v-app>
   <v-app v-else class="w-full min-w-full h-full max-h-screen overflow-hidden" :class="{ 'dark': isDark }">
-    <AppBackground />
-    <AppSystemBar no-user no-task />
-    <div class="app-layout relative flex min-h-0 flex-1 overflow-hidden">
-      <Setup @ready="onReady" />
-    </div>
+    <OneClientSplashCurtain
+      :active="splashCurtainActive"
+      @done="clearSplashCurtain"
+    />
+    <OneClientOnboarding
+      v-if="!isStartupActive"
+      :is-bootstrap="true"
+      @complete="onReady"
+    />
+    <OneClientStartupSplash
+      v-else
+      :ready="true"
+      :first-launch="true"
+      @done="onStartupDone"
+    />
+    <AppNotifier />
     <UserProfileDialog :value="userProfileDialogShown" @input="userProfileDialogShown = $event" />
     <component :is="lazyDialogComponent" v-if="lazyDialogComponent" />
     <AppGamepadPrompt />
@@ -84,6 +91,7 @@
 <script lang=ts setup>
 import '@/assets/common.css'
 import '@/assets/frost-motion.css'
+import '@/assets/oneclient.css'
 import { IS_ANDROID } from '@/composables/platformTarget'
 import { useSyncMotionRootAttributes } from '@/composables/motion'
 import AppFrostParticles from '@/components/AppFrostParticles.vue'
@@ -106,13 +114,12 @@ import { kLocalizedContent, useLocalizedContentControl } from '@/composables/loc
 import { useNotifier } from '@/composables/notifier'
 import { kCompact } from '@/composables/scrollTop'
 import { kSettingsState } from '@/composables/setting'
-import { kTheme } from '@/composables/theme'
+import { BackgroundType, kTheme } from '@/composables/theme'
 import { kUserContext } from '@/composables/user'
 import { useService } from '@/composables/service'
 import { runOneTimeProfileResetMigration, useFrostAuth } from '@/composables/frostAuth'
 import { useFrostCosmetics } from '@/composables/frostCosmetics'
-import { UserServiceKey } from '@xmcl/runtime-api'
-import { kTutorial } from '@/composables/tutorial'
+import { BaseServiceKey, UserServiceKey } from '@xmcl/runtime-api'
 import { kInFocusMode } from '@/composables/uiLayout'
 import { kSidebarSettings, useInjectSidebarSettings, useSidebarSettings } from '@/composables/sidebarSettings'
 import { basename } from '@/util/basename'
@@ -125,11 +132,14 @@ import AppGameExitDialog from '@/views/AppGameExitDialog.vue'
 import AppMultiplayerLoginDialog from '@/views/AppMultiplayerLoginDialog.vue'
 import AppUnauthenticatedWarningDialog from '@/views/AppUnauthenticatedWarningDialog.vue'
 import UserProfileDialog from '@/components/UserProfileDialog.vue'
+import OneClientOnboarding from '@/components/OneClientOnboarding.vue'
+import OneClientSplashCurtain from '@/components/OneClientSplashCurtain.vue'
+import OneClientStartupSplash from '@/components/OneClientStartupSplash.vue'
 import AppNotifier from '@/views/AppNotifier.vue'
-import AppSideBarClassic from '@/views/AppSideBarClassic.vue'
-import AppSideBarNotch from '@/views/AppSideBarNotch.vue'
-import AppSystemBar from '@/views/AppSystemBar.vue'
-import Setup from '@/views/Setup.vue'
+import AppOneClientNavbar from '@/views/AppOneClientNavbar.vue'
+import { kOneClientLayout, createOneClientLayoutState } from '@/composables/oneClientLayout'
+import { useOneClientOnboarding } from '@/composables/oneClientOnboarding'
+import { useOneClientTheme, useSyncOneClientTheme } from '@/composables/oneClientTheme'
 import { useLocalStorage, useMediaQuery, usePreferredColorScheme, usePreferredDark } from '@vueuse/core'
 import { kInstanceLauncher, useInstanceLauncher } from '@/composables/instanceLauncher'
 import { kMinecraftFriends, useMinecraftFriendsImpl } from '@/composables/minecraftFriends'
@@ -138,6 +148,7 @@ import { UserSkinRenderPaused } from '@/composables/userSkin'
 import AppSideBarGroupSettingDialog from '@/views/AppSideBarGroupSettingDialog.vue'
 import AppGamepadPrompt from '@/views/AppGamepadPrompt.vue'
 import AppInGameOverlay from '@/views/AppInGameOverlay.vue'
+import AppOwnerUpdateDialog from '@/views/AppOwnerUpdateDialog.vue'
 import { kBigPicture, useBigPicture } from '@/composables/bigPicture'
 import { useInstanceGroupDefaultColor } from '@/composables/instanceGroup'
 import { kMultiplayerEntry, useMultiplayerEntry } from '@/composables/multiplayerEntry'
@@ -163,6 +174,20 @@ const lazyDialogComponents = {
 }
 
 const showSetup = ref(location.search.indexOf('bootstrap') !== -1)
+const {
+  onboardingActive,
+  isStartupActive,
+  isBootstrapMode,
+  splashCurtainActive,
+  isBlockingAuthGate,
+  finishStartupSplash,
+  triggerSplashCurtain,
+  clearSplashCurtain,
+} = useOneClientOnboarding()
+isBootstrapMode.value = showSetup.value
+if (IS_ANDROID) {
+  finishStartupSplash()
+}
 const { state } = injection(kSettingsState)
 const dialogModel = injection(kDialogModel)
 const lazyDialogComponent = computed(() => lazyDialogComponents[dialogModel.current.value.dialog as keyof typeof lazyDialogComponents])
@@ -190,9 +215,6 @@ installAgentDevLauncher(agent, developerMode)
 const userMenu = useUserMenuControl()
 const userProfileDialogShown = userMenu.shown
 const route = useRoute()
-const hasAttachedWorkspacePanel = computed(
-  () => route.meta.workspaceSidePanel === true && sidebarPosition.value === 'left',
-)
 provide(UserSkinRenderPaused, computed(() => !userProfileDialogShown.value && route.path !== '/me'))
 
 // Bind Ctrl/Cmd+Shift+C to open the command palette.
@@ -230,20 +252,25 @@ provide(kMultiplayerEntry, useMultiplayerEntry())
 
 const sidebarSettings = useSidebarSettings()
 provide(kSidebarSettings, sidebarSettings)
-const sidebarPosition = computed(() => sidebarSettings.position.value)
-const sidebarStyle = computed(() => sidebarSettings.style.value)
+const isOneClientShell = computed(() => !IS_ANDROID)
 
-const layoutClasses = computed(() => ({
-  'flex-row': sidebarPosition.value === 'left' || sidebarPosition.value === 'right',
-  'flex-col': sidebarPosition.value === 'top' || sidebarPosition.value === 'bottom',
-  'flex-row-reverse': sidebarPosition.value === 'right',
-  'flex-col-reverse': sidebarPosition.value === 'bottom',
-}))
+provide(kOneClientLayout, createOneClientLayoutState())
+useSyncOneClientTheme()
+const { animationsEnabled } = useOneClientTheme()
 
-const mainClasses = computed(() => ({
-  'inset-y-0': sidebarPosition.value === 'left' || sidebarPosition.value === 'right',
-  'inset-x-0': sidebarPosition.value === 'top' || sidebarPosition.value === 'bottom',
-}))
+watchEffect(() => {
+  if (typeof document === 'undefined') return
+  if (isOneClientShell.value) {
+    document.documentElement.dataset.shell = 'oneclient'
+  } else {
+    delete document.documentElement.dataset.shell
+  }
+})
+onUnmounted(() => {
+  if (typeof document !== 'undefined') {
+    delete document.documentElement.dataset.shell
+  }
+})
 
 const compact = ref(false)
 provide(kCompact, compact)
@@ -251,33 +278,50 @@ provide(kCompact, compact)
 const headerHeight = ref(0)
 provide('headerHeight', headerHeight)
 
-const { appBarColor, dark } = injection(kTheme)
+const { dark, isDark, currentTheme, saveCurrentTheme } = injection(kTheme)
+const { getEnvironment } = useService(BaseServiceKey)
 
 watch(dark, (newVal) => {
   state.value?.themeSet(newVal === 'system' ? newVal : newVal ? 'dark' : 'light')
 }, { immediate: true })
 
-const tutor = injection(kTutorial)
-// Set theme and start tutorial
-const onReady = async (data: any) => {
+async function persistInitialTheme() {
+  try {
+    const e = await getEnvironment()
+    if (e.gpu && isDark.value) {
+      currentTheme.value.backgroundType = BackgroundType.VIDEO
+    }
+  } catch (err) {
+    console.error('Failed to detect environment during setup', err)
+  }
+  try {
+    await saveCurrentTheme()
+  } catch (err) {
+    console.error('Failed to persist initial theme during setup', err)
+  }
+}
+
+const onReady = async (data: { theme: 'dark' | 'light' | 'system' }) => {
   await nextTick()
   showSetup.value = false
+  isBootstrapMode.value = false
   await nextTick()
   if (state.value) {
     state.value.themeSet(data.theme)
   } else {
-    const unwatch = watch(state, (state) => {
-      if (state) {
-        state.themeSet(data.theme)
+    const unwatch = watch(state, (s) => {
+      if (s) {
+        s.themeSet(data.theme)
       }
       unwatch()
     })
   }
-  tutor.start()
+  void persistInitialTheme()
 }
 
-// color theme sync
-const { isDark } = injection(kTheme)
+const onOnboardingComplete = () => {
+  void saveCurrentTheme()
+}
 
 // Notifier
 const { notify } = useNotifier()
@@ -285,7 +329,7 @@ useDefaultErrorHandler(notify)
 useAuthProfileImportNotification(notify)
 
 const router = useRouter()
-useSyncMotionRootAttributes()
+useSyncMotionRootAttributes(launchCoordinator)
 
 const routeTransitionState = ref<'idle' | 'navigating' | 'finishing'>('idle')
 let routeFinishTimer: ReturnType<typeof setTimeout> | undefined
@@ -336,7 +380,15 @@ watch(() => settingsState.value?.updateInfo, (info) => {
 
 // Initial Boot Loading State
 const { instances: appInstances, ready: instancesReady } = injection(kInstances)
-const isInitialBoot = ref(true)
+const fallbackBootReady = ref(false)
+const startupReady = computed(() => showSetup.value || instancesReady.value || appInstances.value.length > 0 || fallbackBootReady.value)
+
+function onStartupDone() {
+  finishStartupSplash()
+  if (!onboardingActive.value && !showSetup.value) {
+    triggerSplashCurtain()
+  }
+}
 
 // One-time profile reset for the Frost Launcher login update (preserves game instances)
 const { users: registeredUsers, isValidating: usersValidating, gameProfile } = injection(kUserContext)
@@ -375,13 +427,19 @@ watch(
 const inGameOverlayShown = ref(false)
 
 onMounted(() => {
+  const onOverlayOpen = () => {
+    inGameOverlayShown.value = true
+  }
+  const onOverlayClose = () => {
+    inGameOverlayShown.value = false
+  }
   if (typeof windowController !== 'undefined' && windowController.on) {
-    windowController.on('in-game-overlay-open', () => {
-      inGameOverlayShown.value = true
-    })
+    windowController.on('in-game-overlay-open', onOverlayOpen)
+    windowController.on('in-game-overlay-close', onOverlayClose)
   }
 
   const handleCtrlF = (e: KeyboardEvent) => {
+    if (isBlockingAuthGate.value) return
     if (e.ctrlKey && e.key.toLowerCase() === 'f') {
       const activeEl = document.activeElement
       const isInput = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA')
@@ -394,18 +452,20 @@ onMounted(() => {
   window.addEventListener('keydown', handleCtrlF)
   onUnmounted(() => {
     window.removeEventListener('keydown', handleCtrlF)
+    if (typeof windowController !== 'undefined' && windowController.removeListener) {
+      windowController.removeListener('in-game-overlay-open', onOverlayOpen)
+      windowController.removeListener('in-game-overlay-close', onOverlayClose)
+    }
   })
 
   const fallbackBootTimer = setTimeout(() => {
-    isInitialBoot.value = false
+    fallbackBootReady.value = true
   }, 600)
 
   watch([instancesReady, appInstances], ([ready, list]) => {
     if (ready || (list && list.length > 0)) {
       clearTimeout(fallbackBootTimer)
-      void nextTick(() => {
-        isInitialBoot.value = false
-      })
+      fallbackBootReady.value = true
     }
   }, { immediate: true })
 })
@@ -438,47 +498,6 @@ img {
 .workspace-side-panel-attached :deep(.sidebar-notch--left .sidebar-notch__container) {
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;
-}
-
-.frost-boot-overlay {
-  background: rgba(241, 245, 249, 0.55);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-}
-
-.dark .frost-boot-overlay {
-  background: rgba(3, 7, 18, 0.45);
-}
-
-.frost-glass-boot-pill {
-  background: var(--frost-glass-bg);
-  backdrop-filter: blur(28px) saturate(190%);
-  -webkit-backdrop-filter: blur(28px) saturate(190%);
-  border: 1px solid var(--frost-glass-border);
-  box-shadow: var(--frost-glass-shadow);
-}
-
-.frost-boot-pill-enter {
-  animation: dialogGlassBloom 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.frost-boot-pulse-ring {
-  position: absolute;
-  inset: -5px;
-  border-radius: 9999px;
-  border: 1.5px solid rgba(56, 189, 248, 0.55);
-  animation: frostBootPulse 1.6s ease-in-out infinite;
-}
-
-@keyframes frostBootPulse {
-  0%, 100% {
-    transform: scale(0.95);
-    opacity: 0.45;
-  }
-  50% {
-    transform: scale(1.18);
-    opacity: 0;
-  }
 }
 
 </style>

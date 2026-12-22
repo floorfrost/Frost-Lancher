@@ -7,6 +7,9 @@ import { getCurseforgeChangelogModel } from '@/composables/curseforgeChangelog'
 import { useDateString } from '@/composables/date'
 import { kInstances } from '@/composables/instances'
 import { useModpackInstaller } from '@/composables/modpackInstaller'
+import { useNotifier } from '@/composables/notifier'
+import { curseforgeClassIdToProjectType, useOneClientStoreInstall } from '@/composables/useOneClientStoreInstall'
+import type { StoreProjectType } from '@/composables/useSearchedItems'
 import { useSWRVModel } from '@/composables/swrv'
 import { kSWRVConfig } from '@/composables/swrvConfig'
 import { useTasks } from '@/composables/task'
@@ -165,6 +168,10 @@ const members = computed(() => {
 const _installing = ref(false)
 const onInstall = (v: StoreProjectVersion) => {
   if (!proj.value) return
+  if (proj.value.classId && proj.value.classId !== 4471) {
+    installCurseforgeResource(v)
+    return
+  }
   _installing.value = true
   installModpack({
     modId: proj.value.id,
@@ -172,6 +179,27 @@ const onInstall = (v: StoreProjectVersion) => {
     // Animated originals can exceed the instance icon download limit.
     icon: proj.value.logo?.thumbnailUrl || project.value?.iconUrl,
     market: 1,
+  }).finally(() => {
+    _installing.value = false
+  })
+}
+
+const { notify } = useNotifier()
+const { installResourceVersion } = useOneClientStoreInstall()
+const curseforgeProjectType = computed<StoreProjectType>(() => curseforgeClassIdToProjectType(proj.value?.classId))
+function installCurseforgeResource(v: StoreProjectVersion) {
+  if (!proj.value) return
+  const targetType = curseforgeClassIdToProjectType(proj.value.classId)
+  if (targetType === 'modpack') return
+  _installing.value = true
+  installResourceVersion({
+    provider: 'curseforge',
+    projectType: targetType,
+    fileId: Number(v.id),
+    icon: proj.value.logo?.thumbnailUrl || project.value?.iconUrl || undefined,
+    title: project.value?.localizedTitle || project.value?.title,
+  }).catch((e) => {
+    notify({ level: 'error', title: e?.message || String(e) })
   }).finally(() => {
     _installing.value = false
   })
@@ -242,6 +270,7 @@ async function getVersionDetail(version: StoreProjectVersion) {
     :installed="!!existed"
     :loading-members="false"
     :team-error="undefined"
+    :content-type="curseforgeProjectType"
     :get-version-detail="getVersionDetail"
     @install="onInstall"
     @open="onOpen"

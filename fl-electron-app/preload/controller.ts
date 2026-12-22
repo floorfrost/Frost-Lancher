@@ -44,6 +44,9 @@ function createController(): WindowController {
   ipcRenderer.on('in-game-overlay-open', (_, payload) => {
     emitter.emit('in-game-overlay-open', payload)
   })
+  ipcRenderer.on('in-game-overlay-close', () => {
+    emitter.emit('in-game-overlay-close')
+  })
   const emitter = new EventEmitter()
 
   const writeClipboard =

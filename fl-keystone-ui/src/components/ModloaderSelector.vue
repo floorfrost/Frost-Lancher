@@ -1,33 +1,31 @@
 <template>
   <div>
     <!-- Mod Loader Selection -->
-    <div class="text-sm font-bold opacity-70 my-4">{{ t('modrinth.categories.modloader') }}</div>
-    <div class="flex flex-wrap gap-3 mb-6 items-center justify-center">
-      <v-card
-        v-for="loader in loaders" :key="loader.id"
+    <div class="text-xs font-semibold uppercase tracking-wider text-[var(--oc-text-secondary)] my-3">{{ t('modrinth.categories.modloader') }}</div>
+    <div class="flex flex-wrap gap-2.5 mb-5 items-center justify-center">
+      <button
+        v-for="loader in loaders"
+        :key="loader.id"
         v-shared-tooltip="() => loader.id === 'horizon' && !hasMinecraftLicense ? t('horizon.onlineAccountLockTooltip') : undefined"
+        type="button"
         :data-testid="`modloader-tab-${loader.id}`"
-        :variant="currentTab === loader.id ? 'outlined' : 'tonal'"
-        :color="currentTab === loader.id ? 'primary' : undefined"
-        class="relative flex-1 min-w-[80px] max-w-[120px] flex flex-col items-center justify-center py-4 cursor-pointer hover:bg-white/5 transition-colors border-2"
-        :style="{ borderColor: currentTab === loader.id ? 'rgba(var(--v-theme-primary), 1)' : 'transparent' }"
-        tabindex="0"
+        class="oc-modloader-tile relative flex-1 min-w-[82px] max-w-[120px] flex flex-col items-center justify-center py-3.5 px-2 cursor-pointer transition-all"
+        :class="{ 'is-active': currentTab === loader.id }"
         data-gamepad-focusable
         @click="selectLoader(loader.id)"
-        @keydown.enter.prevent="selectLoader(loader.id)"
       >
         <v-icon
           v-if="loader.id === 'horizon' && !hasMinecraftLicense"
           data-testid="modloader-horizon-lock"
-          size="15"
+          size="14"
           color="warning"
           class="absolute top-1.5 end-1.5"
         >
           lock
         </v-icon>
-        <img :src="loader.icon" width="36" height="36" class="mb-2 transition-transform hover:scale-110" />
+        <img :src="loader.icon" width="34" height="34" class="mb-2 transition-transform" />
         <span class="text-xs font-semibold">{{ loader.name }}</span>
-      </v-card>
+      </button>
     </div>
 
     <!-- Versions -->
@@ -258,3 +256,27 @@ function selectLoader(loader: string) {
   }
 }
 </script>
+
+<style scoped>
+.oc-modloader-tile {
+  border-radius: calc(10px * var(--oc-radius-scale, 1));
+  background: var(--oc-component, rgba(var(--v-theme-on-surface), 0.04));
+  border: 1px solid var(--oc-border, rgba(var(--v-theme-on-surface), 0.1));
+  color: var(--oc-text, inherit);
+}
+
+.oc-modloader-tile:hover {
+  background: var(--oc-card, rgba(var(--v-theme-on-surface), 0.08));
+  border-color: var(--oc-border-hover, rgba(var(--v-theme-on-surface), 0.2));
+}
+
+.oc-modloader-tile:hover img {
+  transform: scale(1.08);
+}
+
+.oc-modloader-tile.is-active {
+  background: var(--oc-brand-soft, rgba(43, 75, 255, 0.18));
+  border: 1.5px solid var(--oc-brand, rgb(var(--v-theme-primary)));
+  color: var(--oc-text, inherit);
+}
+</style>

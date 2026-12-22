@@ -3,13 +3,19 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const mockState = vi.hoisted(() => ({
   gameProcesses: undefined as any,
+  coordinator: undefined as any,
 }))
 
 vi.mock('vue', async (importOriginal) => {
   const actual = await importOriginal<typeof import('vue')>()
   return {
     ...actual,
-    inject: (_key: unknown, fallback?: unknown) => mockState.gameProcesses ?? fallback,
+    inject: (key: unknown, fallback?: unknown) => {
+      if (String(key).includes('InstanceLaunchCoordinator')) {
+        return mockState.coordinator ?? fallback
+      }
+      return mockState.gameProcesses ?? fallback
+    },
   }
 })
 
@@ -31,6 +37,7 @@ describe('getCappedDevicePixelRatio', () => {
 describe('useRenderPause', () => {
   afterEach(() => {
     mockState.gameProcesses = undefined
+    mockState.coordinator = undefined
     vi.unstubAllGlobals()
   })
 
@@ -73,5 +80,32 @@ describe('useRenderPause', () => {
     // Dispose cleans up visibilitychange listener
     scope.stop()
     expect(listeners).toHaveLength(0)
+  })
+
+  it('pauses when any instance (e.g. Horizon or non-selected Java instance) is active in launch coordinator', () => {
+    vi.stubGlobal('document', {
+      hidden: false,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })
+
+    const runningInstances = shallowRef<Record<string, number>>({})
+    mockState.coordinator = { runningInstances }
+
+    const scope = effectScope()
+    const state = scope.run(() => useRenderPause())!
+
+    expect(state.hasRunningGame.value).toBe(false)
+    expect(state.shouldPauseRender.value).toBe(false)
+
+    runningInstances.value = { 'C:/instances/Horizon': 1 }
+    expect(state.hasRunningGame.value).toBe(true)
+    expect(state.shouldPauseRender.value).toBe(true)
+
+    runningInstances.value = {}
+    expect(state.hasRunningGame.value).toBe(false)
+    expect(state.shouldPauseRender.value).toBe(false)
+
+    scope.stop()
   })
 })

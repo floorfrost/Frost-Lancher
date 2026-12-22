@@ -1,0 +1,316 @@
+/* Clean-room OneClient-inspired surface & typography tokens for Frost Launcher */
+
+html[data-shell='oneclient'] {
+  --oc-page: #d0d7f3;
+  --oc-page-elevated: #d9e0f7;
+  --oc-card: #e3eafb;
+  --oc-component: #ebf2ff;
+  --oc-border: rgba(15, 23, 42, 0.14);
+  --oc-border-hover: rgba(15, 23, 42, 0.28);
+  --oc-text: #0f172a;
+  --oc-text-secondary: #4e5661;
+  --oc-on-art: #0f172a;
+  --oc-on-art-secondary: #334155;
+  --oc-brand: #2b4bff;
+  --oc-brand-hover: #213cd8;
+  --oc-brand-soft: rgba(43, 75, 255, 0.16);
+  --oc-on-brand: #ffffff;
+  --oc-ghost: rgba(15, 23, 42, 0.06);
+  --oc-ghost-hover: rgba(15, 23, 42, 0.12);
+  --oc-backdrop: rgba(208, 215, 243, 0.94);
+  --oc-font-sans: 'Inter', 'Poppins', 'custom', 'Roboto', sans-serif;
+  --oc-font-mono: 'JetBrains Mono', monospace;
+  --oc-radius-scale: 1;
+
+  --surface-bg: rgba(227, 234, 251, 0.94);
+  --surface-border: 1px solid rgba(15, 23, 42, 0.14);
+  --surface-shadow: 0 20px 44px -10px rgba(15, 23, 42, 0.18);
+  --surface-radius: 12px;
+  --card-radius: 12px;
+  --card-subsection-radius: 12px;
+  --card-subsection-bg: rgba(235, 242, 255, 0.88);
+  --card-subsection-border: 1px solid rgba(15, 23, 42, 0.12);
+  --card-row-bg: rgba(235, 242, 255, 0.82);
+  --card-row-border: 1px solid rgba(15, 23, 42, 0.12);
+  --card-row-border-hover: 1px solid rgba(43, 75, 255, 0.65);
+  --panel-radius: 14px;
+  --panel-bg: rgba(227, 234, 251, 0.88);
+  --panel-border: 1px solid rgba(15, 23, 42, 0.12);
+  --card-clickable-radius: 12px;
+  --card-clickable-bg: rgba(235, 242, 255, 0.88);
+  --card-clickable-border: 1px solid rgba(15, 23, 42, 0.12);
+  --card-clickable-border-hover: 1px solid rgba(43, 75, 255, 0.65);
+}
+
+html.dark[data-shell='oneclient'] {
+  --oc-page: #11171c;
+  --oc-page-elevated: #151c22;
+  --oc-card: #1a2229;
+  --oc-component: #1e2730;
+  --oc-border: rgba(255, 255, 255, 0.10);
+  --oc-border-hover: rgba(255, 255, 255, 0.18);
+  --oc-text: #d5dbff;
+  --oc-text-secondary: #8a91a6;
+  --oc-on-art: #ffffff;
+  --oc-on-art-secondary: rgba(255, 255, 255, 0.76);
+  --oc-brand: #2b4bff;
+  --oc-brand-hover: #3b58ff;
+  --oc-brand-soft: rgba(43, 75, 255, 0.22);
+  --oc-on-brand: #ffffff;
+  --oc-ghost: rgba(255, 255, 255, 0.06);
+  --oc-ghost-hover: rgba(255, 255, 255, 0.12);
+  --oc-backdrop: #11171c;
+  --oc-font-sans: 'Inter', 'Poppins', 'custom', 'Roboto', sans-serif;
+  --oc-font-mono: 'JetBrains Mono', monospace;
+  --oc-radius-scale: 1;
+
+  --surface-bg: rgba(21, 28, 34, 0.96);
+  --surface-border: 1px solid rgba(255, 255, 255, 0.10);
+  --surface-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.68);
+  --surface-radius: 12px;
+  --card-radius: 12px;
+  --card-subsection-radius: 12px;
+  --card-subsection-bg: #151c22;
+  --card-subsection-border: 1px solid rgba(255, 255, 255, 0.10);
+  --card-row-bg: #1a2229;
+  --card-row-border: 1px solid rgba(255, 255, 255, 0.10);
+  --card-row-border-hover: 1px solid rgba(43, 75, 255, 0.75);
+  --panel-radius: 12px;
+  --panel-bg: #151c22;
+  --panel-border: 1px solid rgba(255, 255, 255, 0.10);
+  --card-clickable-radius: 12px;
+  --card-clickable-bg: #1a2229;
+  --card-clickable-border: 1px solid rgba(255, 255, 255, 0.10);
+  --card-clickable-border-hover: 1px solid rgba(255, 255, 255, 0.24);
+  --card-clickable-shadow-hover: 0 12px 28px -8px rgba(0, 0, 0, 0.55);
+  --frost-glass-bg: rgba(21, 28, 34, 0.92);
+  --frost-glass-border: rgba(255, 255, 255, 0.10);
+}
+
+html[data-shell='oneclient'],
+html[data-shell='oneclient'] body,
+html[data-shell='oneclient'] .v-application {
+  font-family: var(--oc-font-sans, 'Inter', 'Poppins', 'custom', 'Roboto', sans-serif) !important;
+}
+
+html[data-shell='oneclient'] code,
+html[data-shell='oneclient'] pre,
+html[data-shell='oneclient'] kbd,
+html[data-shell='oneclient'] .font-mono {
+  font-family: var(--oc-font-mono, 'JetBrains Mono', monospace) !important;
+}
+
+html[data-shell='oneclient'][data-oc-animations='off'] *,
+html[data-shell='oneclient'][data-oc-animations='off'] *::before,
+html[data-shell='oneclient'][data-oc-animations='off'] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
+html[data-shell='oneclient'][data-oc-radius-scale='0'] :where(
+  .oc-settings-shell button,
+  .oc-settings-shell input,
+  .oc-settings-shell select,
+  .oc-settings-shell .v-card,
+  .oc-settings-shell .oc-srow,
+  .oc-settings-shell .oc-nav-tab,
+  .oc-settings-shell .oc-seg,
+  .oc-settings-shell .oc-seg-item,
+  .oc-settings-shell .oc-style-card,
+  .oc-base-setting button,
+  .oc-base-setting input,
+  .oc-base-setting select,
+  .oc-base-setting .v-card,
+  .oc-base-setting .oc-instance-summary,
+  .oc-base-setting .oc-nav-tab,
+  .oc-base-setting .oc-narrow-tab,
+  .oc-base-setting .oc-instance-pill,
+  .oc-base-setting .oc-unsaved-bar,
+  .oc-base-setting .oc-modloader-tile,
+  .oc-log-dialog,
+  .oc-log-dialog button,
+  .oc-log-dialog input,
+  .oc-log-dialog .oc-log-tabs,
+  .oc-log-dialog .oc-log-tab,
+  .oc-log-dialog .oc-log-item,
+  .oc-log-dialog .oc-log-pre,
+  .oc-hero .oc-hero-pill,
+  .oc-hero .oc-hero-ghost-btn,
+  .oc-hero .oc-recent-card,
+  .oc-hero .oc-more-tile,
+  .oc-versions .oc-version-card,
+  .oc-versions .oc-version-row,
+  .oc-versions .oc-search-box,
+  .oc-versions .oc-select-box,
+  .oc-versions .oc-segmented,
+  .oc-versions .oc-segmented button,
+  .oc-versions .oc-tab-pill,
+  .oc-servers-page button,
+  .oc-servers-page .aurora-header,
+  .oc-servers-page .frost-metric-tile,
+  .oc-servers-page .oc-search-box,
+  .oc-servers-page .oc-select-box,
+  .oc-servers-page .oc-segmented,
+  .oc-servers-page .oc-tab-pill,
+  .oc-servers-page .server-card-interactive,
+  .oc-servers-page .server-row-interactive,
+  .oc-servers-page .add-custom-card-animated,
+  .oc-overlay-page button,
+  .oc-overlay-page .oc-search-box,
+  .oc-overlay-page .oc-select-box,
+  .oc-overlay-page .oc-segmented,
+  .oc-overlay-page .oc-tab-pill,
+  .oc-overlay-page .oc-pkg-card,
+  .oc-overlay-page .oc-pkg-row,
+  .oc-mods-page button,
+  .oc-mods-page .oc-pm-toolbar,
+  .oc-mods-page .oc-pkg-card,
+  .oc-mods-page .oc-pkg-row,
+  .oc-multiplayer-page button,
+  .oc-multiplayer-page .join-panel,
+  .oc-multiplayer-page .host-server-card,
+  .oc-multiplayer-page .member-join-card,
+  .oc-multiplayer-page .connection-row,
+  .oc-multiplayer-page .guide-step,
+  .oc-onboarding button,
+  .oc-onboarding .oc-choice-row,
+  .oc-onboarding .oc-summary-card,
+  .oc-onboarding .oc-onb-seg,
+  .oc-onboarding .oc-onb-seg__btn,
+  .oc-onboarding .oc-style-option,
+  .oc-onboarding .oc-toggle-row,
+  .oc-onboarding .oc-chip-btn,
+  .oc-btn-primary,
+  .oc-btn-secondary,
+  .oc-btn-ghost
+) {
+  border-radius: 0px !important;
+}
+
+html.dark[data-shell='oneclient'] .surface-card,
+html.dark[data-shell='oneclient'] .surface-card-subsection,
+html.dark[data-shell='oneclient'] .surface-panel,
+html.dark[data-shell='oneclient'] .surface-card-clickable,
+html.dark[data-shell='oneclient'] .surface-card-row {
+  background-color: var(--oc-page-elevated) !important;
+  border-color: var(--oc-border) !important;
+  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.45) !important;
+}
+
+html.dark[data-shell='oneclient'] .surface-card-clickable:hover,
+html.dark[data-shell='oneclient'] .surface-card-row:hover {
+  background-color: var(--oc-card) !important;
+  border-color: var(--oc-border-hover) !important;
+}
+
+html[data-shell='oneclient'] .v-menu > .v-overlay__content > .v-card,
+html[data-shell='oneclient'] .v-menu > .v-overlay__content > .v-sheet,
+html[data-shell='oneclient'] .v-menu > .v-overlay__content > .v-list {
+  background-color: var(--oc-page-elevated) !important;
+  border: 1px solid var(--oc-border) !important;
+  border-radius: 12px !important;
+}
+
+/* UnoCSS here omits preflight, so reset native UA button/input chrome inside OneClient containers */
+:where(
+  html[data-shell='oneclient'] .oc-navbar,
+  html[data-shell='oneclient'] .oc-control-panel,
+  html[data-shell='oneclient'] .oc-hero,
+  html[data-shell='oneclient'] .oc-versions,
+  html[data-shell='oneclient'] .oc-cluster-header,
+  html[data-shell='oneclient'] .oc-settings-search,
+  html[data-shell='oneclient'] .oc-bg-dialog,
+  html[data-shell='oneclient'] .oc-bg-picker,
+  html[data-shell='oneclient'] .oc-servers-page,
+  html[data-shell='oneclient'] .oc-server-dialog,
+  html[data-shell='oneclient'] .oc-overlay-page,
+  html[data-shell='oneclient'] .oc-mods-page,
+  html[data-shell='oneclient'] .oc-multiplayer-page,
+  html[data-shell='oneclient'] .oc-onboarding,
+  html[data-shell='oneclient'] .oc-startup,
+  html[data-shell='oneclient'] .oc-settings-shell,
+  html[data-shell='oneclient'] .oc-log-dialog
+) :where(button:not(.v-btn), input:not(.v-field__input), select) {
+  font: inherit;
+  color: inherit;
+  margin: 0;
+  padding: 0;
+  border: 0 solid transparent;
+  background-color: transparent;
+  outline: none;
+  box-shadow: none;
+}
+
+.oc-btn-primary {
+  background: var(--oc-brand);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  font-weight: 500;
+  transition: background-color 0.16s ease, transform 0.12s ease, box-shadow 0.16s ease;
+}
+
+.oc-btn-primary:hover:not(:disabled) {
+  background: var(--oc-brand-hover);
+  box-shadow: 0 8px 22px -6px rgba(43, 75, 255, 0.55);
+}
+
+.oc-btn-primary:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.oc-btn-ghost {
+  background: transparent;
+  color: var(--oc-text);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.oc-btn-ghost:hover:not(:disabled) {
+  background: var(--oc-ghost-hover);
+  border-color: var(--oc-border);
+}
+
+.oc-btn-secondary {
+  background: var(--oc-component);
+  color: var(--oc-text);
+  border: 1px solid var(--oc-border);
+  border-radius: 10px;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.oc-btn-secondary:hover:not(:disabled) {
+  background: var(--oc-card);
+  border-color: var(--oc-border-hover);
+}
+
+/* Smooth slide-and-fade transition between Hero and Versions drawer */
+.oc-stack-enter-active,
+.oc-stack-leave-active {
+  transition: opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1), transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.oc-stack-enter-from {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+}
+
+.oc-stack-leave-to {
+  opacity: 0;
+  transform: translate3d(0, -14px, 0);
+}
+
+/* Align Store, Settings, and Instance sidebars cleanly with OneClient surfaces */
+html[data-shell='oneclient'] .store-sidebar,
+html[data-shell='oneclient'] .store-search-bar,
+html[data-shell='oneclient'] .base-setting-sidebar {
+  background: var(--oc-page-elevated) !important;
+  border-color: var(--oc-border) !important;
+}
+
+html[data-shell='oneclient'] .setting-sidebar .v-card {
+  background: var(--oc-page-elevated) !important;
+  border: 1px solid var(--oc-border) !important;
+}

@@ -183,15 +183,16 @@ const highlighted = computed(() => !ready.value && changeIconModel.value)
 
 <style scoped>
 .base-setting-general__icon {
-  background-color: rgba(var(--v-theme-on-surface), 0.06);
-  transition: outline-color 0.15s ease;
+  background-color: var(--oc-component, rgba(var(--v-theme-on-surface), 0.06));
+  border: 1px solid var(--oc-border, rgba(var(--v-theme-on-surface), 0.1));
+  transition: outline-color 0.15s ease, border-color 0.15s ease;
   outline: 2px solid transparent;
 }
 .base-setting-general__icon:hover {
-  outline-color: rgb(var(--v-theme-primary));
+  outline-color: var(--oc-brand, rgb(var(--v-theme-primary)));
 }
 .base-setting-general__icon--empty {
-  border: 1px dashed rgba(var(--v-theme-on-surface), 0.24);
+  border: 1px dashed var(--oc-border-hover, rgba(var(--v-theme-on-surface), 0.24));
 }
 .base-setting-general__section-heading {
   display: flex;
@@ -200,6 +201,6 @@ const highlighted = computed(() => !ready.value && changeIconModel.value)
   padding: 4px 16px 0;
   font-size: 0.875rem;
   font-weight: 600;
-  color: rgba(var(--v-theme-on-surface), 0.72);
+  color: var(--oc-text-secondary, rgba(var(--v-theme-on-surface), 0.72));
 }
 </style>

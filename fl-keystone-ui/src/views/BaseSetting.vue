@@ -2,69 +2,95 @@
   <div
     ref="root"
     data-testid="base-setting-page"
-    class="base-setting relative h-full overflow-hidden"
+    class="oc-settings-shell oc-base-setting relative h-full overflow-hidden"
+    :class="{ 'is-narrow': isNarrowView }"
     @wheel.stop
   >
-    <div class="base-setting-layout">
-      <nav
-        data-testid="base-setting-navigation"
-        class="base-setting-sidebar"
-        :aria-label="t('baseSetting.title', 2)"
-      >
-        <div class="base-setting-sidebar__heading">
-          <span class="base-setting-sidebar__eyebrow">{{ t('baseSetting.title') }}</span>
-          <strong>{{ name }}</strong>
+    <!-- OneClient Left Navigation Sidebar (Wide Mode) -->
+    <aside
+      v-if="!isNarrowView"
+      data-testid="base-setting-navigation"
+      class="oc-settings-sidebar"
+      :aria-label="t('baseSetting.title', 2)"
+    >
+      <nav class="oc-settings-nav-scroll visible-scroll">
+        <div class="oc-nav-group">
+          <div class="oc-nav-group__label">
+            {{ t('baseSetting.title') }}
+          </div>
+          <div class="oc-instance-summary" :title="name">
+            <div class="oc-instance-summary__name">{{ name }}</div>
+            <div class="oc-instance-summary__sub">{{ runtimeSummary }}</div>
+          </div>
         </div>
-        <v-list
-          nav
-          density="comfortable"
-          color="transparent"
-          class="base-setting-sidebar__list bg-transparent"
-          :selected="[activeSection]"
-          @update:selected="v => navigate((v[0] as string) ?? '')"
-        >
-          <v-list-item
+
+        <div class="oc-nav-group">
+          <div class="oc-nav-group__label">
+            SECTIONS
+          </div>
+          <button
             v-for="section in sections"
             :key="section.value"
-            :value="section.value"
-            class="base-setting-nav-item"
-            color="primary"
-            :title="section.title"
-            :data-testid="section.value === 'server' ? 'base-setting-server-tab' : undefined"
+            type="button"
+            :data-testid="section.value === 'server' ? 'base-setting-server-tab' : `base-setting-tab-${section.value || 'general'}`"
+            class="oc-nav-tab"
+            :class="{ 'is-active': activeSection === section.value }"
+            :aria-current="activeSection === section.value ? 'page' : undefined"
             @click="navigate(section.value)"
           >
-            <template #prepend>
-              <span class="base-setting-nav-indicator" aria-hidden="true" />
-              <v-icon size="20">{{ section.icon }}</v-icon>
-            </template>
-          </v-list-item>
-        </v-list>
-        <div class="base-setting-sidebar__meta">
-          <v-icon size="16">deployed_code</v-icon>
-          <span>Minecraft {{ runtime.minecraft }}</span>
+            <v-icon size="18" class="oc-nav-tab__icon flex-shrink-0">{{ section.icon }}</v-icon>
+            <span class="flex-1 text-left truncate">{{ section.title }}</span>
+          </button>
         </div>
       </nav>
 
-      <main class="base-setting-main">
-        <v-tabs
-          class="base-setting-tabs"
-          :model-value="activeSection"
-          color="primary"
-          show-arrows
-          @update:model-value="value => navigate(value as string)"
-        >
-          <v-tab
-            v-for="section in sections"
-            :key="section.value"
-            :value="section.value"
-          >
-            <v-icon start size="18">{{ section.icon }}</v-icon>
-            {{ section.title }}
-          </v-tab>
-        </v-tabs>
+      <div class="oc-sidebar-info">
+        <div class="flex items-center gap-2 text-[var(--oc-text)] font-medium truncate">
+          <v-icon size="15" class="text-[var(--oc-brand)] flex-shrink-0">layers</v-icon>
+          <span class="truncate">{{ name }}</span>
+        </div>
+        <div class="truncate pl-[23px]">{{ runtimeSummary }}</div>
+      </div>
+    </aside>
 
-        <div class="base-setting-scroll">
-          <div ref="content" class="base-setting-content">
+    <!-- Main Right Pane -->
+    <main class="oc-settings-main">
+      <!-- Compact Sticky Horizontal Tabs in Narrow Windows (< 880px) -->
+      <nav
+        v-if="isNarrowView"
+        data-testid="base-setting-navigation"
+        class="oc-narrow-tabs"
+        :aria-label="t('baseSetting.title', 2)"
+      >
+        <button
+          v-for="section in sections"
+          :key="section.value"
+          type="button"
+          :data-testid="section.value === 'server' ? 'base-setting-server-tab' : `base-setting-tab-${section.value || 'general'}`"
+          class="oc-narrow-tab"
+          :class="{ 'is-active': activeSection === section.value }"
+          @click="navigate(section.value)"
+        >
+          <v-icon size="16">{{ section.icon }}</v-icon>
+          <span>{{ section.title }}</span>
+        </button>
+      </nav>
+
+      <!-- Top Header: Active Section Title + Instance Pill -->
+      <header class="oc-settings-header">
+        <h1 class="oc-settings-title">
+          {{ activeSectionMeta?.title || t('baseSetting.title') }}
+        </h1>
+        <div class="oc-instance-pill">
+          <v-icon size="15" class="text-[var(--oc-brand)]">layers</v-icon>
+          <span class="truncate max-w-[200px]">{{ name }}</span>
+          <span class="opacity-50">·</span>
+          <span>{{ runtime.minecraft }}</span>
+        </div>
+      </header>
+
+      <div class="oc-settings-scroll visible-scroll">
+        <div ref="content" class="oc-settings-content base-setting-content">
           <template v-if="!targetQuery || targetQuery === 'general'">
             <template v-if="isBedrock">
               <BaseSettingGeneral />
@@ -101,38 +127,41 @@
           <template v-else-if="targetQuery === 'server' && !isBedrock && !isHorizon">
             <BaseSettingServerManage />
           </template>
-          </div>
         </div>
-      </main>
-    </div>
-
-    <v-snackbar
-      :model-value="isModified"
-      :color="snackbarColor"
-      :class="{ 'shake-animation': hasAnimation }"
-      :timeout="-1"
-      @update:model-value="() => {}"
-    >
-      <div class="text-button mr-4">
-        {{ t('modified.unsaved') }}
       </div>
+    </main>
 
-      <template #actions>
-        <v-btn
-          variant="text"
-          @click.stop="onReset"
-        >
-          {{ t('modified.reset') }}
-        </v-btn>
-        <v-btn
-          color="primary"
-          variant="flat"
-          @click.stop="onSave"
-        >
-          {{ t('modified.save') }}
-        </v-btn>
-      </template>
-    </v-snackbar>
+    <!-- OneClient Unsaved Changes Floating Bar -->
+    <Transition name="oc-stack">
+      <div
+        v-if="isModified"
+        role="status"
+        aria-live="polite"
+        class="oc-unsaved-bar"
+        :class="{ 'is-error': snackbarColor === 'error', 'shake-animation': hasAnimation }"
+      >
+        <div class="flex items-center gap-2.5 text-sm font-medium text-[var(--oc-text)]">
+          <v-icon size="18" :color="snackbarColor === 'error' ? 'error' : 'primary'">edit_note</v-icon>
+          <span>{{ t('modified.unsaved') }}</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            class="oc-btn-ghost h-8 px-3 text-xs font-medium cursor-pointer"
+            @click.stop="onReset"
+          >
+            {{ t('modified.reset') }}
+          </button>
+          <button
+            type="button"
+            class="oc-btn-primary h-8 px-3.5 text-xs font-medium cursor-pointer"
+            @click.stop="onSave"
+          >
+            {{ t('modified.save') }}
+          </button>
+        </div>
+      </div>
+    </Transition>
     <BaseSettingModUpgradeDialog
       @upgrade="onUpgradeMods"
       @skip="onSkipUpgrade"
@@ -161,7 +190,7 @@ import BaseSettingJava from './BaseSettingJava.vue'
 import BaseSettingLaunch from './BaseSettingLaunch.vue'
 import BaseSettingSync from './BaseSettingSync.vue'
 import BaseSettingVersions from './BaseSettingVersions.vue'
-import { templateRef } from '@vueuse/core'
+import { useMediaQuery } from '@vueuse/core'
 import { kCompact } from '@/composables/scrollTop'
 import { useQuery } from '@/composables/query'
 import BaseSettingModpack from './BaseSettingModpack.vue'
@@ -235,9 +264,21 @@ async function onSkipUpgrade() {
   await edit.save()
 }
 
+const isNarrowView = useMediaQuery('(max-width: 879px)')
 const targetQuery = useQuery('target')
 const latestBoundModrinthProject = useLatestBoundModrinthProject()
 const boundModrinthProjectId = computed(() => modpackMetadataContext.modpackMetadata.modrinth.projectId || latestBoundModrinthProject.value?.id || '')
+const runtimeSummary = computed(() => {
+  const r = runtime.value
+  const tags: string[] = [`Minecraft ${r.minecraft}`]
+  if (r.horizon) tags.push(`Horizon ${r.horizon}`)
+  else if (r.fabricLoader) tags.push(`Fabric ${r.fabricLoader}`)
+  else if (r.neoForged) tags.push(`NeoForge ${r.neoForged}`)
+  else if (r.forge) tags.push(`Forge ${r.forge}`)
+  else if (r.quiltLoader) tags.push(`Quilt ${r.quiltLoader}`)
+  else if (isBedrock.value) tags.push('Bedrock')
+  return tags.join(' · ')
+})
 const sections = computed(() => [
   { value: '', title: t('BaseSettingGeneral.title'), icon: 'settings_heart' },
   ...(!isBedrock.value ? [
@@ -250,6 +291,7 @@ const sections = computed(() => [
   { value: 'appearance', title: t('setting.appearance'), icon: 'invert_colors' },
 ])
 const activeSection = computed(() => targetQuery.value === 'general' ? '' : targetQuery.value || '')
+const activeSectionMeta = computed(() => sections.value.find(s => s.value === activeSection.value) ?? sections.value[0])
 const router = useRouter()
 function navigate(target: string) {
   if (router.currentRoute.value.query.target === target) {
@@ -438,127 +480,218 @@ useTutorial(computed(() => {
 
 </script>
 
-<style>
-.local-version .v-select__selection--comma {
-  max-width: 100px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.base-setting {
-  background: transparent !important;
-}
-
-.base-setting-layout {
-  display: grid;
-  grid-template-columns: 224px minmax(0, 1fr);
-  gap: 24px;
+<style scoped>
+.oc-base-setting {
+  display: flex;
+  flex: 1 1 0%;
+  min-height: 0;
   height: 100%;
-  padding: 0px 0 0 28px;
-}
-
-.base-setting-sidebar {
-  align-self: start;
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  padding: 10px;
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.1);
-  border-radius: 8px;
-  background: rgba(var(--v-theme-surface), 0.78);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
-  backdrop-filter: blur(18px) saturate(1.15);
-}
-
-.base-setting-sidebar__heading {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 3px;
-  padding: 10px 12px 12px;
-}
-
-.base-setting-sidebar__heading strong {
+  width: 100%;
   overflow: hidden;
-  font-size: 16px;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  padding: 4px 36px 28px 28px;
+  gap: 36px;
+  background: transparent;
+  color: var(--oc-text);
+  user-select: none;
 }
 
-.base-setting-sidebar__eyebrow {
-  color: rgba(var(--v-theme-on-surface), 0.58);
+.oc-base-setting.is-narrow {
+  padding: 4px 16px 20px 16px;
+  gap: 0;
+}
+
+.oc-settings-sidebar {
+  display: flex;
+  flex-direction: column;
+  width: 225px;
+  min-width: 225px;
+  height: 100%;
+  overflow: hidden;
+  padding-top: 12px;
+}
+
+.oc-settings-nav-scroll {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-right: 4px;
+}
+
+.oc-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.oc-nav-group__label {
+  padding: 0 0 2px 6px;
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--oc-text-secondary);
   text-transform: uppercase;
 }
 
-.base-setting-sidebar__list {
-  padding: 4px 0 !important;
-  border-top: 1px solid rgba(var(--v-theme-on-surface), 0.08);
-  border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.08);
+.oc-instance-summary {
+  padding: 10px 12px;
+  border-radius: calc(10px * var(--oc-radius-scale, 1));
+  background: var(--oc-page-elevated);
+  border: 1px solid var(--oc-border);
 }
 
-.base-setting-nav-item {
-  min-height: 42px !important;
-  margin: 3px 0;
-  border-radius: 6px !important;
+.oc-instance-summary__name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--oc-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.base-setting-nav-indicator {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  z-index: 2;
-  width: 3px;
-  height: 22px;
-  border-radius: 0 3px 3px 0;
-  background: rgb(var(--v-theme-primary));
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(-50%) scaleY(0.4);
-  transform-origin: center;
-  transition: opacity 0.15s ease, transform 0.15s ease;
+.oc-instance-summary__sub {
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--oc-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.base-setting-nav-item.v-list-item--active .base-setting-nav-indicator {
-  opacity: 1;
-  transform: translateY(-50%) scaleY(1);
-}
-
-.base-setting-sidebar__meta {
+.oc-nav-tab {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 12px 12px 8px;
-  color: rgba(var(--v-theme-on-surface), 0.56);
-  font-size: 12px;
+  gap: 10px;
+  width: 100%;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: calc(7px * var(--oc-radius-scale, 1));
+  font-size: 14px;
+  color: var(--oc-text);
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
 }
 
-.base-setting-main {
+.oc-nav-tab:hover:not(.is-active) {
+  background: var(--oc-ghost);
+}
+
+.oc-nav-tab.is-active {
+  background: var(--oc-page-elevated);
+  font-weight: 500;
+}
+
+.oc-nav-tab__icon {
+  color: var(--oc-text-secondary);
+}
+
+.oc-nav-tab.is-active .oc-nav-tab__icon {
+  color: var(--oc-brand);
+}
+
+.oc-sidebar-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  padding: 14px 4px 2px 6px;
+  margin-top: 8px;
+  border-top: 1px solid var(--oc-border);
+  font-size: 12px;
+  color: var(--oc-text-secondary);
+}
+
+.oc-settings-main {
+  flex: 1 1 0%;
   min-width: 0;
   height: 100%;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
+  gap: 18px;
 }
 
-.base-setting-scroll {
-  height: 100%;
+.oc-narrow-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  flex-shrink: 0;
+}
+
+.oc-narrow-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: calc(8px * var(--oc-radius-scale, 1));
+  font-size: 12.5px;
+  white-space: nowrap;
+  color: var(--oc-text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+.oc-narrow-tab.is-active {
+  background: var(--oc-page-elevated);
+  border-color: var(--oc-border);
+  color: var(--oc-text);
+  font-weight: 500;
+}
+
+.oc-settings-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+  flex-shrink: 0;
+}
+
+.oc-settings-title {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--oc-text);
+}
+
+.oc-instance-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: calc(10px * var(--oc-radius-scale, 1));
+  background: var(--oc-page-elevated);
+  border: 1px solid var(--oc-border);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--oc-text-secondary);
+}
+
+.oc-settings-scroll {
+  flex: 1 1 0%;
+  min-height: 0;
   overflow-y: auto;
-  padding: 0 20px 32px 0;
-}
-
-.base-setting-tabs {
-  display: none;
+  overflow-x: hidden;
+  padding-right: 6px;
+  padding-bottom: 28px;
 }
 
 .base-setting-content {
   width: min(100%, 1440px);
-  margin: 0 auto;
   min-width: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr));
   grid-auto-flow: dense;
   grid-auto-rows: 1px;
   align-items: start;
@@ -569,62 +702,80 @@ useTutorial(computed(() => {
   grid-column: 1 / -1;
 }
 
-@media (max-width: 900px) {
-  .base-setting-layout {
-    display: block;
-    padding: 0;
-  }
-
-  .base-setting-sidebar {
-    display: none;
-  }
-
-  .base-setting-main {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .base-setting-tabs {
-    display: flex;
-    flex: 0 0 auto;
-    border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.1);
-    background: rgba(var(--v-theme-surface), 0.82);
-    backdrop-filter: blur(16px);
-  }
-
-  .base-setting-scroll {
-    height: auto;
-    flex: 1 1 auto;
-    padding: 20px 18px 28px;
-  }
+/* Unified OneClient surface styling matching Setting.vue */
+.oc-settings-content :deep(.surface-card-subsection) {
+  background: var(--oc-page-elevated) !important;
+  border: 1px solid var(--oc-border) !important;
+  border-radius: calc(12px * var(--oc-radius-scale, 1)) !important;
+  box-shadow: none !important;
+  color: var(--oc-text) !important;
 }
 
-
-.base-setting .v-text-field--box input,
-.v-text-field--full-width input,
-.v-text-field--outlined input {
-  margin-top: 0
+.oc-settings-content :deep(.v-card-title),
+.oc-settings-content :deep(.setting-item__title) {
+  color: var(--oc-text) !important;
 }
 
-.v-snack__wrapper {
-  transition-property: all !important;
-  transition-delay: 0ms;
-  transition-duration: 0.3s;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+.oc-settings-content :deep(.v-card-subtitle),
+.oc-settings-content :deep(.setting-item__subtitle) {
+  color: var(--oc-text-secondary) !important;
+  opacity: 1 !important;
+}
+
+.oc-settings-content :deep(.v-divider) {
+  border-color: var(--oc-border) !important;
+  opacity: 1 !important;
+}
+
+.oc-settings-content :deep(.setting-item) {
+  min-height: 58px;
+  padding: 10px 8px;
+}
+
+.oc-settings-content :deep(.v-field) {
+  background: var(--oc-component) !important;
+  border-radius: calc(8px * var(--oc-radius-scale, 1)) !important;
+}
+
+.oc-settings-content :deep(.v-list) {
+  background: transparent !important;
+  color: var(--oc-text) !important;
+}
+
+.oc-unsaved-bar {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-width: min(420px, calc(100vw - 32px));
+  padding: 10px 14px 10px 16px;
+  border-radius: calc(12px * var(--oc-radius-scale, 1));
+  background: var(--oc-page-elevated);
+  border: 1px solid var(--oc-border-hover);
+  box-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.45);
+}
+
+.oc-unsaved-bar.is-error {
+  border-color: rgb(var(--v-theme-error));
 }
 
 @keyframes shake {
-  0% { transform: translate(0, 0); }
-  10% { transform: translate(-10px, 0); }
-  20% { transform: translate(10px, 0); }
-  30% { transform: translate(-10px, 0); }
-  40% { transform: translate(10px, 0); }
-  50% { transform: translate(-10px, 0); }
-  60% { transform: translate(10px, 0); }
-  70% { transform: translate(-10px, 0); }
-  80% { transform: translate(10px, 0); }
-  90% { transform: translate(-10px, 0); }
-  100% { transform: translate(0, 0); }
+  0% { transform: translate(calc(-50% + 0px), 0); }
+  10% { transform: translate(calc(-50% - 10px), 0); }
+  20% { transform: translate(calc(-50% + 10px), 0); }
+  30% { transform: translate(calc(-50% - 10px), 0); }
+  40% { transform: translate(calc(-50% + 10px), 0); }
+  50% { transform: translate(calc(-50% - 10px), 0); }
+  60% { transform: translate(calc(-50% + 10px), 0); }
+  70% { transform: translate(calc(-50% - 10px), 0); }
+  80% { transform: translate(calc(-50% + 10px), 0); }
+  90% { transform: translate(calc(-50% - 10px), 0); }
+  100% { transform: translate(calc(-50% + 0px), 0); }
 }
 
 .shake-animation {
@@ -632,5 +783,20 @@ useTutorial(computed(() => {
   animation-duration: .5s;
   animation-timing-function: ease-in-out;
   animation-iteration-count: infinite;
+}
+</style>
+
+<style>
+.local-version .v-select__selection--comma {
+  max-width: 100px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.oc-base-setting .v-text-field--box input,
+.oc-base-setting .v-text-field--full-width input,
+.oc-base-setting .v-text-field--outlined input {
+  margin-top: 0;
 }
 </style>

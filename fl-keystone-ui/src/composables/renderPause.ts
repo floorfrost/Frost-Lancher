@@ -1,5 +1,10 @@
 import { kInstanceLaunch } from '@/composables/instanceLaunch'
-import { computed, inject, onScopeDispose, ref } from 'vue'
+import { kInstanceLaunchCoordinator } from '@/composables/instanceLaunchCoordinator'
+import { computed, inject, onScopeDispose, ref, type Ref } from 'vue'
+
+export interface RenderPauseCoordinatorLike {
+  runningInstances: Ref<Record<string, number>>
+}
 
 /**
  * Cap WebGL pixel ratio to avoid multi-megapixel overdraw on high-DPI monitors
@@ -12,10 +17,11 @@ export function getCappedDevicePixelRatio(maxRatio = 1.5): number {
 
 /**
  * Tracks whether expensive background visuals (3D stages, particles, shaders,
- * video) should pause because the window is hidden or a game is running.
+ * video) should pause because the window is hidden or any game (Java or Horizon) is running.
  */
-export function useRenderPause() {
+export function useRenderPause(coordinatorOverride?: RenderPauseCoordinatorLike) {
   const launchContext = inject(kInstanceLaunch, undefined)
+  const launchCoordinator = coordinatorOverride ?? inject(kInstanceLaunchCoordinator, undefined)
   const isDocumentHidden = ref(typeof document !== 'undefined' ? document.hidden : false)
 
   if (typeof document !== 'undefined') {
@@ -28,7 +34,10 @@ export function useRenderPause() {
     })
   }
 
-  const hasRunningGame = computed(() => (launchContext?.gameProcesses.value.length ?? 0) > 0)
+  const hasRunningGame = computed(() =>
+    (launchContext?.gameProcesses?.value.length ?? 0) > 0 ||
+    Object.values(launchCoordinator?.runningInstances?.value ?? {}).some((count) => count > 0),
+  )
   const shouldPauseRender = computed(() => isDocumentHidden.value || hasRunningGame.value)
 
   return {

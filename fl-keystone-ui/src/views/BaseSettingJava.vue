@@ -27,7 +27,7 @@
             <v-chip
               v-if="displayJava.arch"
               size="x-small"
-              color="orange"
+              color="primary"
               label
               variant="outlined"
             >
@@ -380,8 +380,9 @@ function onEnvVarDeleted(key: string) {
 
 <style scoped>
 .java-hero {
-  border-radius: 8px;
-  background-color: rgba(var(--v-theme-on-surface), 0.03);
+  border-radius: calc(10px * var(--oc-radius-scale, 1));
+  background-color: var(--oc-component, rgba(var(--v-theme-on-surface), 0.03));
+  border: 1px solid var(--oc-border, rgba(var(--v-theme-on-surface), 0.08));
   padding-top: 12px;
   padding-bottom: 12px;
 }

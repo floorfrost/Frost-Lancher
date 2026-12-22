@@ -108,6 +108,20 @@ export function parseGithubReleaseBody(body: string, fallbackTitle?: string): Up
 
 export const BUNDLED_UPDATE_NOTES: UpdateNoteRelease[] = [
   {
+    version: '0.78.11',
+    tag: 'v0.78.11',
+    title: 'OneClient UI Redesign, Custom Wallpapers & Executable Icon Fix',
+    date: '2026-12-22',
+    summary: 'Redesigned Home, Instance Settings, and Logs & Crash Reports to match the OneClient look with vivid bundled wallpapers, Inter typography, larger branding, fixed Windows EXE/setup icons, and removed unused stage animations.',
+    releaseUrl: `${GITHUB_RELEASE_TAG_BASE}/v0.78.11`,
+    source: 'bundled',
+    highlights: [
+      { category: 'UI', text: 'Updated Home branding, Inter typography, compact vivid instance cards, and directional backdrop lighting without dimming vignettes.' },
+      { category: 'UI', text: 'Bundled crisp WebP wallpaper presets across Minecraft versions and themed Instance Settings and Logs & Crash Reports dialogs to match OneClient.' },
+      { category: 'Fix', text: 'Regenerated multi-size BMP DIB icons for Windows executables and installers, and removed unused My Stuff and Home stage animation assets.' },
+    ],
+  },
+  {
     version: '0.78.10',
     tag: 'v0.78.10',
     title: 'Horizon Mod Registry UI Redesign & Filtering Fixes',
@@ -311,7 +325,7 @@ export const BUNDLED_UPDATE_NOTES: UpdateNoteRelease[] = [
   },
 ]
 
-export const CURRENT_LAUNCHER_VERSION = BUNDLED_UPDATE_NOTES[0]?.version || '0.78.10'
+export const CURRENT_LAUNCHER_VERSION = BUNDLED_UPDATE_NOTES[0]?.version || '0.78.11'
 
 export function resolveInstalledVersion(runtimeVersion?: string): string {
   const clean = normalizeVersion(runtimeVersion || '')

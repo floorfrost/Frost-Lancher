@@ -38,6 +38,7 @@ export async function moveWindowsWindow(pid: number, bounds: MonitorBounds) {
 let setForegroundWindow: any
 let showWindow: any
 let bringWindowToTop: any
+let isIconic: any
 
 function getFocusFunctions() {
   if (!setForegroundWindow) {
@@ -48,13 +49,18 @@ function getFocusFunctions() {
     } catch {
       // ignore if mock or unsupported
     }
+    try {
+      isIconic = user32.func('__stdcall', 'IsIconic', 'bool', [handle])
+    } catch {
+      // optional on minimal mocks
+    }
   }
-  return { setForegroundWindow, showWindow, bringWindowToTop }
+  return { setForegroundWindow, showWindow, bringWindowToTop, isIconic }
 }
 
 export function focusWindowsWindow(pid: number): boolean {
   try {
-    const { setForegroundWindow, showWindow, bringWindowToTop } = getFocusFunctions()
+    const { setForegroundWindow, showWindow, bringWindowToTop, isIconic } = getFocusFunctions()
     let result: bigint | undefined
     enumWindows((candidate: bigint) => {
       const candidatePid = [0]
@@ -67,7 +73,8 @@ export function focusWindowsWindow(pid: number): boolean {
     }, 0)
 
     if (result) {
-      if (showWindow) showWindow(result, 9) // SW_RESTORE
+      // Only SW_RESTORE when minimized; calling SW_RESTORE on a maximized window un-maximizes it.
+      if (showWindow && (!isIconic || isIconic(result))) showWindow(result, 9) // SW_RESTORE
       if (bringWindowToTop) bringWindowToTop(result)
       if (setForegroundWindow) setForegroundWindow(result)
       return true

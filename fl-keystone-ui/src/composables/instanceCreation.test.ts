@@ -17,6 +17,8 @@ const { services, notify, endAction } = vi.hoisted(() => ({
     linkShared: vi.fn(),
     linkGameOptions: vi.fn(),
     link: vi.fn(),
+    setInstanceTheme: vi.fn(),
+    addMedia: vi.fn(),
   },
   notify: vi.fn(),
   endAction: vi.fn(),
@@ -143,6 +145,8 @@ describe('useInstanceCreation', () => {
     services.createInstance.mockResolvedValue('C:\\instances\\pack')
     services.installInstanceFiles.mockResolvedValue(undefined)
     services.resumeInstanceInstall.mockResolvedValue([])
+    services.setInstanceTheme.mockResolvedValue(undefined)
+    services.addMedia.mockResolvedValue({ url: 'http://launcher/theme-media/custom.png', type: 'image' })
     scope = effectScope()
   })
 
@@ -260,5 +264,27 @@ describe('useInstanceCreation', () => {
     await expect(form.create()).resolves.toBe('C:\\instances\\pack')
     expect(services.installInstanceFiles).not.toHaveBeenCalled()
     expect(services.createInstance).toHaveBeenCalledWith(expect.objectContaining({ name: '1.20.1' }))
+  })
+
+  test('updates backgroundChoice as a ref, applies selected preset theme on create, and resets to auto', async () => {
+    const form = createForm()
+    expect(form.backgroundChoice.value).toEqual({ mode: 'auto', presetId: '', customFilePath: '' })
+
+    form.backgroundChoice.value = { mode: 'preset', presetId: 'aurora-cabin', customFilePath: '' }
+    await expect(form.create()).resolves.toBe('C:\\instances\\pack')
+
+    expect(services.setInstanceTheme).toHaveBeenCalledWith(
+      'C:\\instances\\pack',
+      expect.objectContaining({
+        assets: expect.objectContaining({
+          backgroundImage: expect.objectContaining({ url: 'frost-preset://aurora-cabin', type: 'image' }),
+          backgroundImageDark: expect.objectContaining({ url: 'frost-preset://aurora-cabin', type: 'image' }),
+        }),
+        settings: expect.objectContaining({
+          backgroundType: 'image',
+        }),
+      }),
+    )
+    expect(form.backgroundChoice.value).toEqual({ mode: 'auto', presetId: '', customFilePath: '' })
   })
 })

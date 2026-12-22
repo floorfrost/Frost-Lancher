@@ -1,6 +1,6 @@
 <template>
   <div data-testid="android-profile-page" class="px-4 pt-3 pb-24 flex flex-col gap-3.5">
-    <!-- Section 1: Minecraft Account Card + Locked Jett Stance + Local Closet -->
+    <!-- Section 1: Minecraft Account Card + Local Closet -->
     <section
       data-testid="android-profile-account-card"
       class="rounded-xl bg-[#171C20] border border-[#3E4850] p-4 flex flex-col gap-3"
@@ -45,27 +45,6 @@
           </span>
           <span>{{ hasUsers ? 'Accounts' : 'Sign In' }}</span>
         </button>
-      </div>
-
-      <!-- Stage Animation: Permanently Locked to Jett (User Rule) -->
-      <div class="border-t border-[#3E4850] pt-3 flex flex-col gap-2">
-        <div class="flex items-center justify-between text-[11px]">
-          <span class="font-bold uppercase tracking-wider text-[#87929B]">Stage Animation</span>
-          <span class="text-[#81CFFF] font-semibold inline-flex items-center gap-1">
-            <span class="material-symbols-outlined text-[13px]">lock</span>
-            <span>Locked · Jett</span>
-          </span>
-        </div>
-
-        <div class="flex items-center">
-          <span
-            data-testid="android-stage-animation-jett"
-            class="px-3.5 py-2 rounded-lg border border-[#29B6F6] bg-[#244D65]/65 text-[#81CFFF] text-[12px] font-bold inline-flex items-center gap-1.5"
-          >
-            <span class="material-symbols-outlined text-[16px]">air</span>
-            <span>{{ activeAnimationOption.shortName }}</span>
-          </span>
-        </div>
       </div>
 
       <!-- Local Closet Action Row -->
@@ -330,7 +309,6 @@ import { mapMojangNewsToCarouselItems, useMojangNews } from '@/composables/mojan
 import { kUserContext } from '@/composables/user'
 import { useUserMenuControl } from '@/composables/userMenu'
 import { UserSkinModel, useUserSkin } from '@/composables/userSkin'
-import { useSkinAnimation } from '@/composables/userSkinAnimation'
 import { useUserSkinLibrary } from '@/composables/userSkinLibrary'
 import { injection } from '@/util/inject'
 import {
@@ -349,7 +327,6 @@ const { show: showCreateInstanceDialog } = useDialog(AddInstanceDialogKey)
 const { show: showUserMenu } = useUserMenuControl()
 const { show: showAddFriendDialog } = useDialog('minecraft-friends' as any)
 const { removeUser } = useService(UserServiceKey)
-const { activeAnimationOption } = useSkinAnimation()
 const { customSkins } = useUserSkinLibrary()
 const { news } = useMojangNews()
 
