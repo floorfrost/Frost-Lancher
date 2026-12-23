@@ -4,10 +4,9 @@
     class="overflow-auto max-h-[70vh] px-[24px] pt-[24px] pb-[16px]"
   >
     <v-form
-      lazy-validation
-      :value="valid"
+      :model-value="valid"
       class="z-1 relative"
-      @input="onUpdate"
+      @update:model-value="onUpdate($event !== false)"
     >
       <div class="grid grid-cols-4 gap-4 mb-4">
         <v-text-field

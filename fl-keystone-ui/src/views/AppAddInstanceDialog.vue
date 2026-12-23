@@ -301,6 +301,8 @@ const type = ref(
     | 'prism'
     | undefined,
 )
+const valid = ref(false)
+const step = ref(1)
 
 // Instance create data
 const { t } = useI18n()
@@ -383,74 +385,91 @@ const onSelectManifest = async (man: InstanceManifest) => {
 }
 
 const { show: showImportUrl } = useDialog(ImportUrlDialogKey)
-const { isShown, show, hide } = useDialog(
-  AddInstanceDialogKey,
-  (param) => {
-    if (loading.value) {
-      return
-    }
+const { isShown, show, hide, parameter } = useDialog(AddInstanceDialogKey)
+let hideResetTimer: ReturnType<typeof setTimeout> | undefined
 
-    step.value = 1
-    type.value = 'template'
-    valid.value = true
-    existingInstance.value = undefined
-    modpackFilePath.value = ''
-
-    windowController.focus()
-
-    if (!param) return
-
-    if (typeof param === 'object') {
-      const after = () => {
-        type.value = 'template'
-        nextTick(() => {
-          step.value = 1
-        })
+watch(
+  isShown,
+  (shown, prevShown) => {
+    if (shown) {
+      if (hideResetTimer) {
+        clearTimeout(hideResetTimer)
+        hideResetTimer = undefined
       }
-      if (param.format === 'modpack') {
-        onSelectModpack(param.path).then(after)
-      } else if (param.format === 'ftb') {
-        onSelectFTB(param.manifest).then(after)
-      } else if (param.format === 'manifest') {
-        onSelectManifest(param.manifest).then(after)
-      } else if (param.format === 'url' || 'url' in param) {
+      if (loading.value) {
+        return
+      }
+
+      step.value = 1
+      type.value = 'template'
+      valid.value = true
+      existingInstance.value = undefined
+      modpackFilePath.value = ''
+
+      windowController.focus()
+
+      const param = parameter.value
+      if (!param) return
+
+      if (typeof param === 'object') {
+        const after = () => {
+          type.value = 'template'
+          nextTick(() => {
+            step.value = 1
+          })
+        }
+        if (param.format === 'modpack') {
+          onSelectModpack(param.path).then(after)
+        } else if (param.format === 'ftb') {
+          onSelectFTB(param.manifest).then(after)
+        } else if (param.format === 'manifest') {
+          onSelectManifest(param.manifest).then(after)
+        } else if (param.format === 'url' || 'url' in param) {
+          hide()
+          showImportUrl(param)
+          return
+        }
+      } else if (typeof param === 'string' && (param.startsWith('http://') || param.startsWith('https://') || param.startsWith('curseforge://') || param.startsWith('modrinth://') || param.startsWith('technic://'))) {
         hide()
         showImportUrl(param)
         return
       }
-    } else if (typeof param === 'string' && (param.startsWith('http://') || param.startsWith('https://') || param.startsWith('curseforge://') || param.startsWith('modrinth://') || param.startsWith('technic://'))) {
-      hide()
-      showImportUrl(param)
-      return
+    } else if (prevShown) {
+      if (loading.value) {
+        return
+      }
+      hideResetTimer = setTimeout(() => {
+        hideResetTimer = undefined
+        step.value = 1
+        valid.value = true
+        type.value = 'template'
+        existingInstance.value = undefined
+        modpackFilePath.value = ''
+        // selectedCollectionId.value = undefined
+        reset()
+      }, 500)
     }
   },
-  () => {
-    if (loading.value) {
-      return
-    }
-    setTimeout(() => {
-      step.value = 1
-      valid.value = true
-      type.value = 'template'
-      existingInstance.value = undefined
-      modpackFilePath.value = ''
-      // selectedCollectionId.value = undefined
-      reset()
-    }, 500)
-  },
+  { immediate: true },
 )
-watch(isShown, (v) => {
-  if (v) {
-    windowController.focus()
-  }
-})
+
 function quit() {
   if (loading.value) return
   hide()
 }
-window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') {
+function onWindowKeydown(e: KeyboardEvent) {
+  if (isShown.value && e.key === 'Escape') {
     quit()
+  }
+}
+onMounted(() => {
+  window.addEventListener('keydown', onWindowKeydown)
+})
+onUnmounted(() => {
+  window.removeEventListener('keydown', onWindowKeydown)
+  if (hideResetTimer) {
+    clearTimeout(hideResetTimer)
+    hideResetTimer = undefined
   }
 })
 
@@ -629,8 +648,6 @@ const onUpdateExisting = async () => {
 }
 
 // Stepper model
-const valid = ref(false)
-const step = ref(1)
 const errorText = computed(() => {
   const err = error.value
   if (isException(ModpackException, err)) {

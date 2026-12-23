@@ -3,10 +3,9 @@
     class="overflow-auto max-h-[70vh] px-[24px] pt-[24px] pb-[16px]"
   >
     <v-form
-      lazy-validation
       style="height: 100%;"
-      :value="valid"
-      @input="emit('update:valid', $event)"
+      :model-value="valid"
+      @update:model-value="emit('update:valid', $event !== false)"
     >
       <div
         class="flex flex-col gap-4"
