@@ -1,7 +1,7 @@
 !include "MUI2.nsh"
 
 !ifndef VERSION
-  !define VERSION "0.78.12"
+  !define VERSION "0.78.13"
 !endif
 
 Name "Frost Launcher"
