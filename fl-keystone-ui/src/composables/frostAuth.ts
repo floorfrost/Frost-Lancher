@@ -21,11 +21,7 @@ import {
   type Database,
   type Unsubscribe,
 } from 'firebase/database'
-import {
-  getFirestore,
-  initializeFirestore,
-  type Firestore,
-} from 'firebase/firestore'
+import type { Firestore } from 'firebase/firestore'
 import { computed, ref, readonly, triggerRef } from 'vue'
 import type { UserProfile } from '@xmcl/runtime-api'
 
@@ -67,9 +63,10 @@ export function getFrostRealtimeDb(): Database {
   return firebaseRtdb
 }
 
-export function getFrostFirestoreDb(): Firestore {
+export async function getFrostFirestoreDb(): Promise<Firestore> {
   if (!firebaseDb) {
     const app = getFrostFirebaseApp()
+    const { getFirestore, initializeFirestore } = await import('firebase/firestore')
     try {
       firebaseDb = initializeFirestore(app, {
         experimentalAutoDetectLongPolling: true,

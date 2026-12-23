@@ -922,18 +922,82 @@ a {
 }
 
 /* ══════════════════════════════════════════════════════════════
-   Aesthetic Precision Frost & Aurora Gaming Cursor
+   OneClient Precision Desktop Cursor (Fallback + CSS Var Driven)
    ══════════════════════════════════════════════════════════════ */
-html, body, #app, .v-application {
-  cursor: url("data:image/svg+xml,%3Csvg width='22' height='22' viewBox='0 0 22 22' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L8.5 20L11.8 12.5L19.5 9.2L1 1Z' fill='%230284c7' stroke='%230f172a' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M2.4 2.4L8.2 16.8L10.8 11.2L16.4 8.6L2.4 2.4Z' fill='%2338bdf8'/%3E%3Cpath d='M3 3L8 14L10 10.5L13.5 8.5L3 3Z' fill='%23ffffff'/%3E%3C/svg%3E") 0 0, auto !important;
+html:not([data-fl-target='android']),
+html:not([data-fl-target='android']) body,
+html:not([data-fl-target='android']) #app,
+html:not([data-fl-target='android']) .v-application {
+  cursor: var(--oc-cursor-default, url("data:image/svg+xml,%3Csvg width='24' height='24' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cg opacity='0.36'%3E%3Cpath transform='translate(0.85 1.25)' d='M3 2.2V17.9L7.0 14.3L9.9 20.1C10.1 20.5 10.6 20.65 11.0 20.45L12.1 19.9C12.5 19.7 12.65 19.2 12.45 18.8L9.65 13.15L15.1 12.75L3 2.2Z' fill='%23060A14' stroke='%23060A14' stroke-width='1.5' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/g%3E%3Cpath d='M3 2.2V17.9L7.0 14.3L9.9 20.1C10.1 20.5 10.6 20.65 11.0 20.45L12.1 19.9C12.5 19.7 12.65 19.2 12.45 18.8L9.65 13.15L15.1 12.75L3 2.2Z' fill='%23F8FAFF' stroke='%230B1018' stroke-width='1.45' stroke-linejoin='round' stroke-linecap='round'/%3E%3Cline x1='9.6' y1='15.7' x2='10.85' y2='18.25' stroke='%232B4BFF' stroke-width='1.45' stroke-linecap='round'/%3E%3C/svg%3E") 3 2, auto) !important;
 }
 
-a, button, [role="button"], .v-btn, .sidebar-notch-item, .sidebar-item, .surface-card-clickable, .surface-card-row, .clickable, .cursor-pointer {
-  cursor: url("data:image/svg+xml,%3Csvg width='22' height='22' viewBox='0 0 22 22' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L8.5 20L11.8 12.5L19.5 9.2L1 1Z' fill='%237c3aed' stroke='%230f172a' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M2.4 2.4L8.2 16.8L10.8 11.2L16.4 8.6L2.4 2.4Z' fill='%23c084fc'/%3E%3Cpath d='M3 3L8 14L10 10.5L13.5 8.5L3 3Z' fill='%23ffffff'/%3E%3C/svg%3E") 0 0, pointer !important;
+html:not([data-fl-target='android']) :where(
+  a,
+  button,
+  select,
+  summary,
+  [role="button"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="option"],
+  [role="switch"],
+  [role="radio"],
+  [role="checkbox"],
+  .v-btn,
+  .v-tab,
+  .v-list-item--link,
+  .v-chip--link,
+  .v-expansion-panel-title,
+  .v-select:not(.v-autocomplete):not(.v-input--disabled) .v-field,
+  .v-select:not(.v-autocomplete):not(.v-input--disabled) .v-field *,
+  .v-switch:not(.v-selection-control--disabled),
+  .v-switch:not(.v-selection-control--disabled) .v-switch__track,
+  .v-switch:not(.v-selection-control--disabled) .v-switch__thumb,
+  .v-selection-control:not(.v-selection-control--disabled) .v-selection-control__input,
+  .v-checkbox:not(.v-selection-control--disabled),
+  .sidebar-notch-item,
+  .sidebar-item,
+  .surface-card-clickable,
+  .surface-card-row,
+  .clickable,
+  .cursor-pointer,
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="range"],
+  input[type="color"]
+):not(:disabled):not([aria-disabled="true"]):not(.v-btn--disabled):not(.v-selection-control--disabled):not(.cursor-not-allowed) {
+  cursor: var(--oc-cursor-pointer, url("data:image/svg+xml,%3Csvg width='24' height='24' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cg opacity='0.36'%3E%3Cpath transform='translate(0.8 1.25)' d='M7.5 11.4V3.9C7.5 2.9 8.15 2.2 9 2.2C9.85 2.2 10.5 2.9 10.5 3.9V9.6C10.9 8.95 11.55 8.55 12.2 8.65C12.85 8.75 13.3 9.25 13.4 9.9C13.8 9.35 14.4 9.1 15.05 9.25C15.65 9.4 16.1 9.9 16.15 10.55C16.55 10.15 17.15 10.05 17.7 10.3C18.25 10.55 18.55 11.1 18.55 11.8V15.4C18.55 17.45 17.45 19.2 15.7 19.8H8.6C7.15 18.45 5.65 16.25 4.45 14.25C3.95 13.45 4.15 12.4 4.9 11.95C5.6 11.55 6.45 11.75 6.95 12.45L7.5 13.15V11.4Z' fill='%23060A14' stroke='%23060A14' stroke-width='1.45' stroke-linejoin='round' stroke-linecap='round'/%3E%3Crect x='8.8' y='20.1' width='7.6' height='2.4' rx='1.1' fill='%23060A14' stroke='%23060A14' stroke-width='1.2'/%3E%3C/g%3E%3Cpath d='M7.5 11.4V3.9C7.5 2.9 8.15 2.2 9 2.2C9.85 2.2 10.5 2.9 10.5 3.9V9.6C10.9 8.95 11.55 8.55 12.2 8.65C12.85 8.75 13.3 9.25 13.4 9.9C13.8 9.35 14.4 9.1 15.05 9.25C15.65 9.4 16.1 9.9 16.15 10.55C16.55 10.15 17.15 10.05 17.7 10.3C18.25 10.55 18.55 11.1 18.55 11.8V15.4C18.55 17.45 17.45 19.2 15.7 19.8H8.6C7.15 18.45 5.65 16.25 4.45 14.25C3.95 13.45 4.15 12.4 4.9 11.95C5.6 11.55 6.45 11.75 6.95 12.45L7.5 13.15V11.4Z' fill='%23F8FAFF' stroke='%230B1018' stroke-width='1.4' stroke-linejoin='round' stroke-linecap='round'/%3E%3Cpath d='M10.5 9.8V11.5M13.4 10.1V11.7M16.15 10.8V12.1' stroke='rgba(11,16,24,0.22)' stroke-width='0.9' stroke-linecap='round'/%3E%3Crect x='8.3' y='19.1' width='7.6' height='2.4' rx='1.1' fill='%232B4BFF' stroke='%230B1018' stroke-width='1.15'/%3E%3C/svg%3E") 9 2, pointer) !important;
 }
 
-input, textarea, [contenteditable="true"] {
+html:not([data-fl-target='android']) :where(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="color"]),
+  textarea,
+  [contenteditable="true"]
+) {
   cursor: text !important;
+}
+
+html:not([data-fl-target='android']) :where(
+  :disabled,
+  [aria-disabled="true"],
+  .v-btn--disabled,
+  .v-selection-control--disabled,
+  .v-selection-control--disabled *,
+  .cursor-not-allowed
+) {
+  cursor: not-allowed !important;
+}
+
+html:not([data-fl-target='android']) .cursor-help {
+  cursor: help !important;
+}
+
+html:not([data-fl-target='android']) .cursor-grab {
+  cursor: grab !important;
+}
+
+html:not([data-fl-target='android']) .cursor-grabbing {
+  cursor: grabbing !important;
 }
 
 /* ══════════════════════════════════════════════════════════════

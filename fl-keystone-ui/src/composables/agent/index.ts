@@ -1,20 +1,15 @@
-import { AgentServiceKey, LaunchServiceKey, type AgentMessage, type AgentRunEvent } from '@xmcl/runtime-api'
+import { AGENT_MODEL_CONTEXT_WINDOW, AgentServiceKey, LaunchServiceKey, type AgentMessage, type AgentRunEvent } from '@xmcl/runtime-api'
 import type { InjectionKey, Ref } from 'vue'
-import { onUnmounted, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
-import { kInstances } from '../instances'
-import { useService } from '../service'
-import { kUserContext } from '../user'
-import { injection } from '@/util/inject'
-import { useLocalAgent, type AgentContextUsage } from './local'
-import { useAgentToolFactory } from './tools'
+import { computed, onUnmounted, ref, shallowRef, watch } from 'vue'
+import type { AgentContextUsage, LocalAgentSession } from './local'
 import { useAgentChatStatus } from '../agentChat'
-import { migrateLegacyLauncherConversations } from './migration'
-import { drainAgentPassiveEvents, enqueueAgentPassiveEvent } from './passiveEvents'
+import { enqueueAgentPassiveEvent } from './passiveEvents'
+import { captureAgentRuntimeDeps } from './runtimeDeps'
+import { useAgentSettings } from './settings'
 
-export * from './local'
-export * from './ui'
-export * from './cssAgent'
+export type * from './local'
+export type * from './ui'
+export type * from './cssAgent'
 
 export interface AgentSession {
   readonly available: Readonly<Ref<boolean>>
@@ -37,35 +32,86 @@ if (import.meta.hot) {
 }
 
 export function useAgent(): AgentSession {
-  const { locale } = useI18n()
-  const router = useRouter()
-  const { allInstances, selectedInstance } = injection(kInstances)
-  const { userProfile } = injection(kUserContext)
-  const service = useService(AgentServiceKey)
-  const launchService = useService(LaunchServiceKey)
-  const tools = useAgentToolFactory()
-  const local = useLocalAgent({
-    agentId: 'launcher',
-    getScope: () => selectedInstance.value,
-    getLocale: () => locale.value,
-    getUserId: () => userProfile.value?.id || undefined,
-    getPassiveContext: context => ({
-      userId: context.userId,
-      page: router.currentRoute.value.fullPath,
-    }),
-    drainPassiveEvents: context => drainAgentPassiveEvents(context.scope),
-    createTools: tools.createLauncherTools,
-    getSessionContext: context => {
-      const instance = allInstances.value.find(value => value.path === context.scope)
-      return {
-        instancePath: context.scope,
-        instanceName: instance?.name ?? '(unknown)',
-        runtime: instance?.runtime ?? {},
-        userId: context.userId,
-        page: router.currentRoute.value.fullPath,
-      }
-    },
-  })
+  const deps = captureAgentRuntimeDeps()
+  const { locale } = deps.i18n
+  const { router } = deps
+  const { allInstances, selectedInstance } = deps.instances
+  const { userProfile } = deps.user
+  const service = deps.serviceFactory.getService(AgentServiceKey)
+  const launchService = deps.serviceFactory.getService(LaunchServiceKey)
+  const settings = useAgentSettings()
+
+  const running = ref(false)
+  const runError = ref('')
+  const messages = shallowRef<AgentMessage[]>([])
+  const events = shallowRef<AgentRunEvent[]>([])
+  const contextUsage = ref<AgentContextUsage>({ usedTokens: 0, contextWindow: AGENT_MODEL_CONTEXT_WINDOW })
+  const available = computed(() => settings.configured.value)
+
+  let localSession: LocalAgentSession | undefined
+  let localPromise: Promise<LocalAgentSession> | undefined
+
+  function ensureLocal(): Promise<LocalAgentSession> {
+    if (!localPromise) {
+      localPromise = (async () => {
+        const [
+          { useLocalAgent },
+          { useAgentToolFactory },
+          { migrateLegacyLauncherConversations },
+          { drainAgentPassiveEvents },
+        ] = await Promise.all([
+          import('./local'),
+          import('./tools'),
+          import('./migration'),
+          import('./passiveEvents'),
+        ])
+        const tools = useAgentToolFactory(deps)
+        const migrationReady = migrateLegacyLauncherConversations(service)
+        const local = useLocalAgent({
+          agentId: 'launcher',
+          service,
+          settings,
+          externalState: {
+            running,
+            runError,
+            messages,
+            events,
+            contextUsage,
+          },
+          skipLifecycleHooks: true,
+          getScope: () => selectedInstance.value,
+          getLocale: () => locale.value,
+          getUserId: () => userProfile.value?.id || undefined,
+          getPassiveContext: context => ({
+            userId: context.userId,
+            page: router.currentRoute.value.fullPath,
+          }),
+          drainPassiveEvents: context => drainAgentPassiveEvents(context.scope),
+          createTools: tools.createLauncherTools,
+          getSessionContext: context => {
+            const instance = allInstances.value.find(value => value.path === context.scope)
+            return {
+              instancePath: context.scope,
+              instanceName: instance?.name ?? '(unknown)',
+              runtime: instance?.runtime ?? {},
+              userId: context.userId,
+              page: router.currentRoute.value.fullPath,
+            }
+          },
+        })
+        localSession = local
+        await migrationReady
+        if (selectedInstance.value) {
+          await local.load(selectedInstance.value)
+        }
+        return local
+      })().catch((cause) => {
+        localPromise = undefined
+        throw cause
+      })
+    }
+    return localPromise
+  }
 
   const onGameStart = (event: Parameters<Parameters<typeof launchService.on<'minecraft-start'>>[1]>[0]) => {
     enqueueAgentPassiveEvent(event.gameDirectory, {
@@ -102,18 +148,43 @@ export function useAgent(): AgentSession {
   onUnmounted(() => {
     disposeLaunchListeners()
     if (disposeAgentLaunchListeners === disposeLaunchListeners) disposeAgentLaunchListeners = undefined
+    localSession?.abort()
   })
 
-  const migrationReady = migrateLegacyLauncherConversations(service)
   watch(selectedInstance, (scope) => {
-    if (scope) void migrationReady.then(() => local.load(scope))
-  }, { immediate: true })
+    if (scope && localPromise) {
+      void ensureLocal().then((local) => local.load(scope))
+    }
+  })
 
   return {
-    ...local,
+    available,
+    running,
+    runError,
+    messages,
+    events,
+    contextUsage,
     loadConversationForCurrentInstance: async () => {
-      await migrationReady
-      await local.load(selectedInstance.value)
+      const firstInit = !localPromise
+      const local = await ensureLocal()
+      if (!firstInit && selectedInstance.value) {
+        await local.load(selectedInstance.value)
+      }
+    },
+    replaceMessages: async (nextMessages: AgentMessage[]) => {
+      const local = await ensureLocal()
+      await local.replaceMessages(nextMessages)
+    },
+    send: async (userInput: string) => {
+      const local = await ensureLocal()
+      await local.send(userInput)
+    },
+    reset: async () => {
+      const local = await ensureLocal()
+      await local.reset()
+    },
+    abort: () => {
+      localSession?.abort()
     },
   }
 }

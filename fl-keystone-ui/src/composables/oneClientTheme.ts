@@ -1,6 +1,7 @@
 import { useLocalStorage } from '@vueuse/core'
 import { computed, inject, ref, watchEffect } from 'vue'
 import { useTheme as useVuetifyTheme } from 'vuetify'
+import { buildOneClientCursors } from './oneClientCursor'
 import { IS_ANDROID } from './platformTarget'
 import { kTheme } from './theme'
 
@@ -676,6 +677,14 @@ export function useSyncOneClientTheme() {
     root.style.setProperty('--card-clickable-bg', cardCss)
     root.style.setProperty('--card-clickable-border', `1px solid ${borderCss}`)
     root.style.setProperty('--color-primary', brand)
+
+    const { defaultCursor, pointerCursor } = buildOneClientCursors({
+      isLight,
+      accentColor: brand,
+      pixel: variant.pixelIcons || scale === 0,
+    })
+    root.style.setProperty('--oc-cursor-default', defaultCursor)
+    root.style.setProperty('--oc-cursor-pointer', pointerCursor)
 
     root.dataset.ocAnimations = animationsEnabled.value ? 'on' : 'off'
     root.dataset.ocParallax = parallaxBackground.value ? 'on' : 'off'

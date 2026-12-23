@@ -534,4 +534,30 @@ describe('createLazyWorker', () => {
     
     vi.useRealTimers()
   })
+
+  it('should honor a custom short idleTimeoutMs when provided', async () => {
+    vi.useFakeTimers()
+
+    const [proxy] = createLazyWorker<TestWorkerAPI>(
+      factory,
+      { methods: ['add'] },
+      logger,
+      Exception,
+      undefined,
+      8000,
+    )
+
+    const promise = proxy.add(4, 5)
+    mockWorker.emit('message', { id: 0, result: 9 })
+    await expect(promise).resolves.toBe(9)
+
+    mockWorker.emit('message', 'idle')
+    vi.advanceTimersByTime(7999)
+    expect(mockWorker.terminated).toBe(false)
+
+    vi.advanceTimersByTime(1)
+    expect(mockWorker.terminated).toBe(true)
+
+    vi.useRealTimers()
+  })
 })

@@ -622,6 +622,8 @@
                 <img
                   :src="getCardBackgroundUrl(inst)"
                   :alt="inst.name"
+                  loading="lazy"
+                  decoding="async"
                   class="absolute inset-0 h-full w-full object-cover opacity-40 transition-all duration-300 group-hover:opacity-60 group-hover:scale-105"
                 >
                 <div class="oc-inst-scrim absolute inset-0 pointer-events-none" />

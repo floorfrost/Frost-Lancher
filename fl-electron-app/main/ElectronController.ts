@@ -367,7 +367,6 @@ export class ElectronController implements LauncherAppController {
         session: restoredSession,
         contextIsolation: true,
         sandbox: true,
-        webviewTag: true,
         backgroundThrottling: true,
         spellcheck: false,
       },

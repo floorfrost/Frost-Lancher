@@ -3,7 +3,7 @@
     <AndroidShell v-if="IS_ANDROID" />
     <template v-else>
     <AppBackground />
-    <AppFrostParticles />
+    <AppFrostParticles v-if="!isStartupActive" />
     <AppOneClientNavbar
       v-if="!isBigPicture"
       :inert="isStartupActive || onboardingActive"
@@ -25,18 +25,13 @@
     <AppContextMenu />
     <AppNotifier />
     <AppOwnerUpdateDialog />
-    <AppInGameOverlay v-model="inGameOverlayShown" />
-    <AppOmniDialog :agent-enabled="true" />
-    <AppAddInstanceDialog />
+    <AppInGameOverlay v-if="inGameOverlayShown" v-model="inGameOverlayShown" />
     <AppGameExitDialog />
     <AppUnauthenticatedWarningDialog />
-    <AppMultiplayerLoginDialog />
-    <AppImageDialog />
-    <InstanceScreenshots />
+    <AppImageDialog v-if="imageDialogShown" />
     <AppSharedTooltip />
-    <UserProfileDialog :value="userProfileDialogShown" @input="userProfileDialogShown = $event" />
-    <component :is="lazyDialogComponent" v-if="lazyDialogComponent" />
-    <AppSideBarGroupSettingDialog :default-color="defaultColor" />
+    <UserProfileDialog v-if="userProfileDialogShown" :value="userProfileDialogShown" @input="userProfileDialogShown = $event" />
+    <component :is="lazyDialogComponent" v-if="lazyDialogComponent" v-bind="lazyDialogProps" />
     <AppGamepadPrompt />
     <transition name="bp-mode">
       <AppBigPictureView v-if="isBigPicture" />
@@ -82,8 +77,8 @@
       @done="onStartupDone"
     />
     <AppNotifier />
-    <UserProfileDialog :value="userProfileDialogShown" @input="userProfileDialogShown = $event" />
-    <component :is="lazyDialogComponent" v-if="lazyDialogComponent" />
+    <UserProfileDialog v-if="userProfileDialogShown" :value="userProfileDialogShown" @input="userProfileDialogShown = $event" />
+    <component :is="lazyDialogComponent" v-if="lazyDialogComponent" v-bind="lazyDialogProps" />
     <AppGamepadPrompt />
   </v-app>
 </template>
@@ -97,15 +92,15 @@ import { useSyncMotionRootAttributes } from '@/composables/motion'
 import AppFrostParticles from '@/components/AppFrostParticles.vue'
 const AndroidShell = defineAsyncComponent(() => import('@/components/android/AndroidShell.vue'))
 import AppFrostAuthGate from '@/components/AppFrostAuthGate.vue'
-import AppImageDialog from '@/components/AppImageDialog.vue'
-import InstanceScreenshots from '@/views/InstanceScreenshots.vue'
 import AppSharedTooltip from '@/components/AppSharedTooltip.vue'
+const AppImageDialog = defineAsyncComponent(() => import('@/components/AppImageDialog.vue'))
 import { useAuthProfileImportNotification } from '@/composables/authProfileImport'
 import { useAgentChatHotkey } from '@/composables/agentChat'
 import { kAgent, installAgentDevLauncher, useAgent } from '@/composables/agent'
 import { useCommandPaletteHotkey } from '@/composables/commandPalette'
 import { kDialogModel, useDialog } from '@/composables/dialog'
 import { useDefaultErrorHandler } from '@/composables/errorHandler'
+import { kImageDialog } from '@/composables/imageDialog'
 import { kInstance } from '@/composables/instance'
 import { kInstances } from '@/composables/instances'
 import { kInstanceLaunchCoordinator, useInstanceLaunchCoordinator } from '@/composables/instanceLaunchCoordinator'
@@ -124,17 +119,14 @@ import { kInFocusMode } from '@/composables/uiLayout'
 import { kSidebarSettings, useInjectSidebarSettings, useSidebarSettings } from '@/composables/sidebarSettings'
 import { basename } from '@/util/basename'
 import { injection } from '@/util/inject'
-import AppAddInstanceDialog from '@/views/AppAddInstanceDialog.vue'
 import AppBackground from '@/views/AppBackground.vue'
-import AppOmniDialog from '@/views/AppOmniDialog.vue'
 import AppContextMenu from '@/views/AppContextMenu.vue'
 import AppGameExitDialog from '@/views/AppGameExitDialog.vue'
-import AppMultiplayerLoginDialog from '@/views/AppMultiplayerLoginDialog.vue'
 import AppUnauthenticatedWarningDialog from '@/views/AppUnauthenticatedWarningDialog.vue'
-import UserProfileDialog from '@/components/UserProfileDialog.vue'
-import OneClientOnboarding from '@/components/OneClientOnboarding.vue'
 import OneClientSplashCurtain from '@/components/OneClientSplashCurtain.vue'
 import OneClientStartupSplash from '@/components/OneClientStartupSplash.vue'
+const UserProfileDialog = defineAsyncComponent(() => import('@/components/UserProfileDialog.vue'))
+const OneClientOnboarding = defineAsyncComponent(() => import('@/components/OneClientOnboarding.vue'))
 import AppNotifier from '@/views/AppNotifier.vue'
 import AppOneClientNavbar from '@/views/AppOneClientNavbar.vue'
 import { kOneClientLayout, createOneClientLayoutState } from '@/composables/oneClientLayout'
@@ -145,10 +137,9 @@ import { kInstanceLauncher, useInstanceLauncher } from '@/composables/instanceLa
 import { kMinecraftFriends, useMinecraftFriendsImpl } from '@/composables/minecraftFriends'
 import { useUserMenuControl } from '@/composables/userMenu'
 import { UserSkinRenderPaused } from '@/composables/userSkin'
-import AppSideBarGroupSettingDialog from '@/views/AppSideBarGroupSettingDialog.vue'
 import AppGamepadPrompt from '@/views/AppGamepadPrompt.vue'
-import AppInGameOverlay from '@/views/AppInGameOverlay.vue'
 import AppOwnerUpdateDialog from '@/views/AppOwnerUpdateDialog.vue'
+const AppInGameOverlay = defineAsyncComponent(() => import('@/views/AppInGameOverlay.vue'))
 import { kBigPicture, useBigPicture } from '@/composables/bigPicture'
 import { useInstanceGroupDefaultColor } from '@/composables/instanceGroup'
 import { kMultiplayerEntry, useMultiplayerEntry } from '@/composables/multiplayerEntry'
@@ -171,6 +162,12 @@ const lazyDialogComponents = {
   'modrinth-project-create': defineAsyncComponent(() => import('@/views/AppModrinthProjectCreateDialog.vue')),
   'modrinth-project-bind': defineAsyncComponent(() => import('@/views/AppModrinthProjectBindDialog.vue')),
   'modrinth-version-publish': defineAsyncComponent(() => import('@/views/AppModrinthVersionPublishDialog.vue')),
+  'add-instance-dialog': defineAsyncComponent(() => import('@/views/AppAddInstanceDialog.vue')),
+  'screenshots': defineAsyncComponent(() => import('@/views/InstanceScreenshots.vue')),
+  'launch-status': defineAsyncComponent(() => import('@/views/HomeLaunchStatusDialog.vue')),
+  'multiplayer-login': defineAsyncComponent(() => import('@/views/AppMultiplayerLoginDialog.vue')),
+  'omni': defineAsyncComponent(() => import('@/views/AppOmniDialog.vue')),
+  'folder-setting': defineAsyncComponent(() => import('@/views/AppSideBarGroupSettingDialog.vue')),
 }
 
 const showSetup = ref(location.search.indexOf('bootstrap') !== -1)
@@ -190,7 +187,14 @@ if (IS_ANDROID) {
 }
 const { state } = injection(kSettingsState)
 const dialogModel = injection(kDialogModel)
+const { isShown: imageDialogShown } = injection(kImageDialog)
 const lazyDialogComponent = computed(() => lazyDialogComponents[dialogModel.current.value.dialog as keyof typeof lazyDialogComponents])
+const lazyDialogProps = computed(() => {
+  const dialog = dialogModel.current.value.dialog
+  if (dialog === 'omni') return { agentEnabled: true }
+  if (dialog === 'folder-setting') return { defaultColor }
+  return {}
+})
 const developerMode = computed(() => state.value?.developerMode ?? false)
 
 

@@ -1,17 +1,5 @@
 import { getApps } from 'firebase/app'
-import {
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  getDocs,
-  getFirestore,
-  limit,
-  orderBy,
-  query,
-  setDoc,
-  type Firestore,
-} from 'firebase/firestore'
+import type { Firestore } from 'firebase/firestore'
 import { computed, readonly, ref, watch } from 'vue'
 import { getFrostFirestoreDb, useFrostAuth } from './frostAuth'
 
@@ -135,7 +123,11 @@ function writeCachedCustomCapes(items: SavedCapeItem[]) {
   window.localStorage.setItem(FROST_CUSTOM_CAPES_STORAGE_KEY, JSON.stringify(items))
 }
 
-function getFrostFirestore(): Firestore | undefined {
+function loadFirestore() {
+  return import('firebase/firestore')
+}
+
+async function getFrostFirestore(): Promise<Firestore | undefined> {
   if (getApps().length === 0) return undefined
   return getFrostFirestoreDb()
 }
@@ -152,7 +144,7 @@ export function useFrostCosmetics() {
   const { frostUser } = useFrostAuth()
 
   async function refreshSharedCatalog() {
-    const db = getFrostFirestore()
+    const db = await getFrostFirestore()
     if (!db) {
       syncStatus.value = 'offline'
       return
@@ -160,6 +152,7 @@ export function useFrostCosmetics() {
     syncStatus.value = 'syncing'
     syncError.value = ''
     try {
+      const { collection, getDocs, limit, orderBy, query } = await loadFirestore()
       const skinsSnap = await getDocs(query(collection(db, 'communitySkins'), orderBy('createdAt', 'desc'), limit(50)))
       sharedSkins.value = skinsSnap.docs.map((d) => d.data() as SavedSkinItem)
       syncStatus.value = 'synced'
@@ -170,9 +163,10 @@ export function useFrostCosmetics() {
   }
 
   async function loadUserWardrobe(uid: string) {
-    const db = getFrostFirestore()
+    const db = await getFrostFirestore()
     if (!db) return
     try {
+      const { collection, doc, getDoc, getDocs, limit, orderBy, query } = await loadFirestore()
       const [wardrobeSnap, capesSnap] = await Promise.all([
         getDoc(doc(db, 'users', uid, 'wardrobe', 'data')),
         getDocs(query(collection(db, 'users', uid, 'customCapes'), orderBy('createdAt', 'desc'), limit(50))),
@@ -199,7 +193,7 @@ export function useFrostCosmetics() {
     writeCachedWardrobe(next)
     const uid = frostUser.value?.uid
     if (!uid) return
-    const db = getFrostFirestore()
+    const db = await getFrostFirestore()
     if (!db) {
       syncStatus.value = 'offline'
       return
@@ -207,6 +201,7 @@ export function useFrostCosmetics() {
     syncStatus.value = 'syncing'
     syncError.value = ''
     try {
+      const { doc, setDoc } = await loadFirestore()
       await setDoc(
         doc(db, 'users', uid, 'wardrobe', 'data'),
         {
@@ -292,11 +287,12 @@ export function useFrostCosmetics() {
     if (uid) {
       userRemoteCapes.value = [item, ...userRemoteCapes.value]
     }
-    const db = getFrostFirestore()
+    const db = await getFrostFirestore()
     if (db && uid) {
       syncStatus.value = 'syncing'
       syncError.value = ''
       try {
+        const { doc, setDoc } = await loadFirestore()
         await setDoc(doc(db, 'users', uid, 'customCapes', id), item)
         syncStatus.value = 'synced'
       } catch (e) {
@@ -314,11 +310,12 @@ export function useFrostCosmetics() {
 
   async function removeCustomCape(capeId: string) {
     const uid = frostUser.value?.uid
-    const db = getFrostFirestore()
+    const db = await getFrostFirestore()
     if (db && uid) {
       syncStatus.value = 'syncing'
       syncError.value = ''
       try {
+        const { deleteDoc, doc } = await loadFirestore()
         await deleteDoc(doc(db, 'users', uid, 'customCapes', capeId))
         syncStatus.value = 'synced'
       } catch (e) {
@@ -351,11 +348,12 @@ export function useFrostCosmetics() {
       createdAt: Date.now(),
     }
     sharedSkins.value = [entry, ...sharedSkins.value.filter((s) => s.id !== id)]
-    const db = getFrostFirestore()
+    const db = await getFrostFirestore()
     if (db && frostUser.value?.uid) {
       syncStatus.value = 'syncing'
       syncError.value = ''
       try {
+        const { doc, setDoc } = await loadFirestore()
         await setDoc(doc(db, 'communitySkins', id), entry)
         syncStatus.value = 'synced'
       } catch (e) {
@@ -374,9 +372,10 @@ export function useFrostCosmetics() {
   async function publishPlayerCosmetics(username: string, skinUrl?: string, slim = false, capeUrlOverride?: string) {
     const cleanName = username.trim()
     if (!cleanName) return
-    const db = getFrostFirestore()
+    const db = await getFrostFirestore()
     if (!db || !frostUser.value?.uid) return
     try {
+      const { doc, setDoc } = await loadFirestore()
       const [portableSkin, portableCape] = await Promise.all([
         toPortableSkinUrl(skinUrl),
         toPortableSkinUrl(capeUrlOverride ?? activeCapeUrl.value),

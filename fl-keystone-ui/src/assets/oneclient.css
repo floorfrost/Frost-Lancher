@@ -135,6 +135,17 @@ html[data-shell='oneclient'][data-oc-radius-scale='0'] :where(
   .oc-log-dialog .oc-log-tab,
   .oc-log-dialog .oc-log-item,
   .oc-log-dialog .oc-log-pre,
+  .oc-launch-dialog,
+  .oc-launch-dialog button,
+  .oc-launch-dialog .oc-launch-dialog__emblem,
+  .oc-launch-dialog .oc-launch-hero__icon,
+  .oc-launch-dialog .oc-launch-warning,
+  .oc-launch-dialog .oc-btn-danger-soft,
+  .oc-launch-dialog .oc-btn-danger,
+  .oc-launch-dialog .oc-loader__core,
+  .oc-launch-dialog .oc-loader__bar-wrap,
+  .oc-launch-dialog .oc-loader__bar-indicator,
+  .oc-launch-dialog .oc-status-dot,
   .oc-hero .oc-hero-pill,
   .oc-hero .oc-hero-ghost-btn,
   .oc-hero .oc-recent-card,
@@ -230,7 +241,8 @@ html[data-shell='oneclient'] .v-menu > .v-overlay__content > .v-list {
   html[data-shell='oneclient'] .oc-onboarding,
   html[data-shell='oneclient'] .oc-startup,
   html[data-shell='oneclient'] .oc-settings-shell,
-  html[data-shell='oneclient'] .oc-log-dialog
+  html[data-shell='oneclient'] .oc-log-dialog,
+  html[data-shell='oneclient'] .oc-launch-dialog
 ) :where(button:not(.v-btn), input:not(.v-field__input), select) {
   font: inherit;
   color: inherit;
@@ -313,4 +325,17 @@ html[data-shell='oneclient'] .base-setting-sidebar {
 html[data-shell='oneclient'] .setting-sidebar .v-card {
   background: var(--oc-page-elevated) !important;
   border: 1px solid var(--oc-border) !important;
+}
+
+html[data-shell='oneclient'] .oc-launch-overlay {
+  border-radius: calc(14px * var(--oc-radius-scale, 1)) !important;
+}
+
+html[data-shell='oneclient'] .oc-launch-overlay > .oc-launch-dialog {
+  background: var(--oc-page, #11171c) !important;
+  border: 1px solid var(--oc-border, rgba(255, 255, 255, 0.1)) !important;
+  border-radius: calc(14px * var(--oc-radius-scale, 1)) !important;
+  box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.65) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }

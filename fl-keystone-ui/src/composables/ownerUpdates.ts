@@ -7,13 +7,7 @@ import {
   set as dbSet,
   type Unsubscribe,
 } from 'firebase/database'
-import {
-  deleteDoc,
-  doc,
-  onSnapshot,
-  setDoc,
-  type Unsubscribe as FirestoreUnsubscribe,
-} from 'firebase/firestore'
+import type { Unsubscribe as FirestoreUnsubscribe } from 'firebase/firestore'
 import { computed, readonly, ref, watch } from 'vue'
 import type { DialogKey } from './dialog'
 import {
@@ -220,8 +214,13 @@ const publishError = ref('')
 let watcherInitialized = false
 let unsubRtdb: Unsubscribe | undefined
 let unsubFirestore: FirestoreUnsubscribe | undefined
+let subscriptionEpoch = 0
 let expiryTimer: ReturnType<typeof setTimeout> | undefined
 const cleaningIds = new Set<string>()
+
+function loadFirestore() {
+  return import('firebase/firestore')
+}
 
 function clearExpiryTimer() {
   if (expiryTimer !== undefined) {
@@ -231,6 +230,7 @@ function clearExpiryTimer() {
 }
 
 function stopSubscriptions() {
+  subscriptionEpoch += 1
   clearExpiryTimer()
   unsubRtdb?.()
   unsubRtdb = undefined
@@ -260,7 +260,7 @@ async function deleteExpiredOwnerUpdate(expired: FrostOwnerUpdate): Promise<void
     }
 
     try {
-      const db = getFrostFirestoreDb()
+      const [db, { deleteDoc, doc }] = await Promise.all([getFrostFirestoreDb(), loadFirestore()])
       void deleteDoc(doc(db, OWNER_UPDATES_FIRESTORE_COLLECTION, OWNER_UPDATES_FIRESTORE_LATEST_DOC)).catch(() => {})
       void deleteDoc(doc(db, OWNER_UPDATES_FIRESTORE_COLLECTION, expired.id)).catch(() => {})
     } catch {
@@ -286,7 +286,7 @@ async function pruneExpiredOwnerUpdateHistory(): Promise<void> {
       if (!item || isOwnerUpdateExpired(item, now)) {
         deletes.push(dbRemove(dbRef(rtdb, `${OWNER_UPDATES_RTDB_HISTORY_PATH}/${key}`)).catch(() => {}))
         try {
-          const db = getFrostFirestoreDb()
+          const [db, { deleteDoc, doc }] = await Promise.all([getFrostFirestoreDb(), loadFirestore()])
           void deleteDoc(doc(db, OWNER_UPDATES_FIRESTORE_COLLECTION, key)).catch(() => {})
         } catch {
           // Non-fatal if Firestore unavailable
@@ -403,21 +403,24 @@ export function useOwnerUpdates() {
           // Non-fatal if RTDB unavailable
         }
 
-        try {
-          const db = getFrostFirestoreDb()
-          unsubFirestore = onSnapshot(
-            doc(db, OWNER_UPDATES_FIRESTORE_COLLECTION, OWNER_UPDATES_FIRESTORE_LATEST_DOC),
-            (snap) => {
-              if (!snap.exists()) return
-              applyIncomingUpdate(normalizeOwnerUpdate(snap.data()))
-            },
-            () => {
-              // Non-fatal if Firestore collection is restricted or offline
-            },
-          )
-        } catch {
-          // Non-fatal if Firestore unavailable
-        }
+        const epoch = subscriptionEpoch
+        void Promise.all([getFrostFirestoreDb(), loadFirestore()])
+          .then(([db, { doc, onSnapshot }]) => {
+            if (epoch !== subscriptionEpoch) return
+            unsubFirestore = onSnapshot(
+              doc(db, OWNER_UPDATES_FIRESTORE_COLLECTION, OWNER_UPDATES_FIRESTORE_LATEST_DOC),
+              (snap) => {
+                if (!snap.exists()) return
+                applyIncomingUpdate(normalizeOwnerUpdate(snap.data()))
+              },
+              () => {
+                // Non-fatal if Firestore collection is restricted or offline
+              },
+            )
+          })
+          .catch(() => {
+            // Non-fatal if Firestore unavailable
+          })
       },
       { immediate: true },
     )
@@ -506,7 +509,7 @@ export function useOwnerUpdates() {
       })()
 
       const firestoreWrite = (async () => {
-        const db = getFrostFirestoreDb()
+        const [db, { doc, setDoc }] = await Promise.all([getFrostFirestoreDb(), loadFirestore()])
         await setDoc(doc(db, OWNER_UPDATES_FIRESTORE_COLLECTION, OWNER_UPDATES_FIRESTORE_LATEST_DOC), payload)
         await setDoc(doc(db, OWNER_UPDATES_FIRESTORE_COLLECTION, id), payload).catch(() => {})
       })()

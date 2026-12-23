@@ -18,8 +18,9 @@ import {
   type AgentMessage,
   type AgentRunEvent,
   type AgentRunTrace,
+  type AgentService,
 } from '@xmcl/runtime-api'
-import { computed, onUnmounted, ref, shallowRef, type Ref } from 'vue'
+import { computed, onUnmounted, ref, shallowRef, type Ref, type ShallowRef } from 'vue'
 import { useService } from '../service'
 import { agentDebug } from './debug'
 import { AGENT_COMPACTION_SYSTEM_PROMPT, compactedMessages, estimateAgentContextTokens, prepareAgentCompaction, toCompactionInput } from './compaction'
@@ -78,16 +79,26 @@ export interface LocalAgentOptions {
   drainPassiveEvents?(context: AgentRunContext): AgentPassiveEvent[]
   createTools(context: AgentRunContext): Promise<AgentTool[]>
   getSessionContext(context: AgentRunContext): AgentPromptSessionContext
+  service?: AgentService
+  settings?: ReturnType<typeof useAgentSettings>
+  externalState?: {
+    running: Ref<boolean>
+    runError: Ref<string>
+    messages: ShallowRef<AgentMessage[]>
+    events: ShallowRef<AgentRunEvent[]>
+    contextUsage: Ref<AgentContextUsage>
+  }
+  skipLifecycleHooks?: boolean
 }
 
 export function useLocalAgent(options: LocalAgentOptions): LocalAgentSession {
-  const service = useService(AgentServiceKey)
-  const settings = useAgentSettings()
-  const running = ref(false)
-  const runError = ref('')
-  const messages = shallowRef<AgentMessage[]>([])
-  const events = shallowRef<AgentRunEvent[]>([])
-  const contextUsage = ref<AgentContextUsage>({ usedTokens: 0, contextWindow: AGENT_MODEL_CONTEXT_WINDOW })
+  const service = options.service ?? useService(AgentServiceKey)
+  const settings = options.settings ?? useAgentSettings()
+  const running = options.externalState?.running ?? ref(false)
+  const runError = options.externalState?.runError ?? ref('')
+  const messages = options.externalState?.messages ?? shallowRef<AgentMessage[]>([])
+  const events = options.externalState?.events ?? shallowRef<AgentRunEvent[]>([])
+  const contextUsage = options.externalState?.contextUsage ?? ref<AgentContextUsage>({ usedTokens: 0, contextWindow: AGENT_MODEL_CONTEXT_WINDOW })
   let currentScope = options.getScope()
   let activeAgent: Agent | undefined
   let currentRunId = ''
@@ -538,9 +549,11 @@ export function useLocalAgent(options: LocalAgentOptions): LocalAgentSession {
 
   const abort = () => activeAgent?.abort()
 
-  onUnmounted(() => {
-    activeAgent?.abort()
-  })
+  if (!options.skipLifecycleHooks) {
+    onUnmounted(() => {
+      activeAgent?.abort()
+    })
+  }
 
   return {
     available: computed(() => settings.configured.value),

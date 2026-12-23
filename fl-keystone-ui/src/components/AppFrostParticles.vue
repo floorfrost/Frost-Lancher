@@ -129,7 +129,7 @@ function createParticle(w: number, h: number, initial = false): Particle {
 
 function resize() {
   if (!canvasRef.value) return
-  const dpr = getCappedDevicePixelRatio(particleBudget.value.maxDpr)
+  const dpr = Math.min(getCappedDevicePixelRatio(particleBudget.value.maxDpr), 1)
   width = window.innerWidth
   height = window.innerHeight
   canvasRef.value.width = width * dpr
@@ -157,7 +157,7 @@ function scheduleNextFrame() {
 
 function render(animateFrame = true, timestamp = 0) {
   if (!canvasRef.value) return
-  const frameIntervalMs = 1000 / Math.max(10, particleBudget.value.fps)
+  const frameIntervalMs = 1000 / Math.max(10, Math.min(particleBudget.value.fps, 30))
   if (animateFrame && timestamp > 0 && lastRenderTime > 0 && timestamp - lastRenderTime < frameIntervalMs) {
     if (!prefersReducedMotion() && !shouldPauseRender.value) {
       scheduleNextFrame()

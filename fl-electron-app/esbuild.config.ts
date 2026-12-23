@@ -48,7 +48,7 @@ const config = {
     pluginTreeshake(),
     pluginRenderer(),
     pluginStatic(),
-    createSourcemapPlugin(),
+    ...(process.env.NODE_ENV === 'development' ? [createSourcemapPlugin()] : []),
     pluginPreload(path.resolve(__dirname, './preload')),
     pluginVueDevtools(path.resolve(__dirname, '../extensions')),
     pluginWorker(),

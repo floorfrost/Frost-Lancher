@@ -14,6 +14,7 @@ export const createLazyWorker = <T>(
   },
   Exception: new (info: { type: string }, message: string) => Error,
   options?: WorkerOptions,
+  idleTimeoutMs = 1000 * 60,
 ): [T, () => void] => {
   let threadWorker: Worker | undefined
   let counter = 0
@@ -38,7 +39,7 @@ export const createLazyWorker = <T>(
             threadWorker = undefined
             destroyTimer = undefined
           }
-        }, 1000 * 60)
+        }, idleTimeoutMs)
         return
       }
       const { error, result, id } = message

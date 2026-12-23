@@ -75,7 +75,14 @@ export const pluginResourceWorker: LauncherAppPlugin = async (app) => {
     },
     workerLogger,
     Exception,
-    { name: 'CPUWorker' },
+    {
+      name: 'CPUWorker',
+      resourceLimits: {
+        maxYoungGenerationSizeMb: 8,
+        maxOldGenerationSizeMb: 256,
+      },
+    },
+    8000,
   )
   app.registryDisposer(dispose)
   app.registry.register(kResourceWorker, resourceWorker)

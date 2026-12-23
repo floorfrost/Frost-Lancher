@@ -27,6 +27,7 @@ import {
   parseShaderOptions,
   parseCli,
   RemoteServerServiceKey,
+  type ServiceKey,
   stringifyShaderOptions,
   ThemeServiceKey,
   VersionMetadataServiceKey,
@@ -39,6 +40,7 @@ import { createAgentUiHandler } from './ui'
 import { kInstances } from '../instances'
 import { kUserContext } from '../user'
 import { useAgentCapabilityContext } from './capabilityContext'
+import type { AgentRuntimeDeps } from './runtimeDeps'
 import { actionObjectSchema, textResult } from './toolSupport'
 import { buildAgentInstanceEdit, createAgentStagedInstallPresenter, isAgentCommandAllowed } from './toolPolicy'
 import { applyVfsWriteChange, assertVfsRevision, createVfsLaunchEntries, createVfsRevision, createVfsRootEntries, filterAgentLogFiles, normalizeVfsListPath, normalizeVfsPath, normalizeVfsWriteContent, resolveExistingVfsWrite, summarizeVfsTextChange, validateVfsText } from './vfs'
@@ -170,27 +172,38 @@ function confirmInstall(context: AgentRunContext, title: string, message: string
   }, undefined, context.permissionScope)
 }
 
-export function useAgentToolFactory() {
-  const baseService = useService(BaseServiceKey)
-  const modsService = useService(InstanceModsServiceKey)
-  const resourcePackService = useService(InstanceResourcePacksServiceKey)
-  const shaderPackService = useService(InstanceShaderPacksServiceKey)
-  const savesService = useService(InstanceSavesServiceKey)
-  const optionsService = useService(InstanceOptionsServiceKey)
-  const logService = useService(InstanceLogServiceKey)
-  const launchService = useService(LaunchServiceKey)
-  const instanceService = useService(InstanceServiceKey)
-  const metadata = useService(VersionMetadataServiceKey)
-  const remoteServerService = useService(RemoteServerServiceKey)
-  const instanceInstall = useService(InstanceInstallServiceKey)
-  const agentService = useService(AgentServiceKey)
-  const instances = injection(kInstances)
-  const user = injection(kUserContext)
-  const modrinthAuthenticatedAPI = injection(kModrinthAuthenticatedAPI)
-  const swrvConfig = injection(kSWRVConfig)
-  const router = useRouter()
-  const commandHost = useRendererCommandHost()
-  const capabilities = useAgentCapabilityContext()
+export function useAgentToolFactory(deps?: AgentRuntimeDeps) {
+  const getSvc = <T>(key: ServiceKey<T>) => (deps ? deps.serviceFactory.getService(key) : useService(key))
+  const baseService = getSvc(BaseServiceKey)
+  const modsService = getSvc(InstanceModsServiceKey)
+  const resourcePackService = getSvc(InstanceResourcePacksServiceKey)
+  const shaderPackService = getSvc(InstanceShaderPacksServiceKey)
+  const savesService = getSvc(InstanceSavesServiceKey)
+  const optionsService = getSvc(InstanceOptionsServiceKey)
+  const logService = getSvc(InstanceLogServiceKey)
+  const launchService = getSvc(LaunchServiceKey)
+  const instanceService = getSvc(InstanceServiceKey)
+  const metadata = getSvc(VersionMetadataServiceKey)
+  const remoteServerService = getSvc(RemoteServerServiceKey)
+  const instanceInstall = getSvc(InstanceInstallServiceKey)
+  const agentService = getSvc(AgentServiceKey)
+  const instances = deps ? deps.instances : injection(kInstances)
+  const user = deps ? deps.user : injection(kUserContext)
+  const modrinthAuthenticatedAPI = deps ? deps.modrinthAuthenticatedAPI : injection(kModrinthAuthenticatedAPI)
+  const swrvConfig = deps ? deps.swrvConfig : injection(kSWRVConfig)
+  const router = deps ? deps.router : useRouter()
+  const commandHost = useRendererCommandHost(undefined, deps ? {
+    notify: deps.notify,
+    instancesCtx: deps.instances,
+    instanceCtx: deps.instance,
+    userCtx: deps.user,
+    factory: deps.serviceFactory,
+    showAddInstanceDialog: deps.showAddInstanceDialog,
+    showDeleteInstanceDialog: deps.showDeleteInstanceDialog,
+    userMenu: deps.userMenu,
+    i18n: deps.i18n,
+  } : undefined)
+  const capabilities = useAgentCapabilityContext(deps)
   const versionService = capabilities.services.versionService
 
   const uiHandler = createAgentUiHandler({

@@ -68,6 +68,14 @@ export const pluginSetup: LauncherAppPlugin = async (app) => {
     { methods: ['getDiskInfo'] },
     logger,
     Exception,
+    {
+      name: 'SetupWorker',
+      resourceLimits: {
+        maxYoungGenerationSizeMb: 8,
+        maxOldGenerationSizeMb: 128,
+      },
+    },
+    8000,
   )
   app.registryDisposer(dispose)
   logger.log('Setup worker created')

@@ -12,7 +12,7 @@ import { getSerializedError } from '~/infra/errors/error_serialize'
 gracefulify(fs)
 
 const parser = new ResourceParser()
-const HASH_CONCURRENCY = 64
+const HASH_CONCURRENCY = 16
 
 const handlers: ResourceWorker = {
   checksum: async (path, algorithm, _priority) => {

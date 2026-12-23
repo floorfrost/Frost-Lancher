@@ -66,7 +66,7 @@
     <template v-if="!hideBackground">
     <v-divider v-if="!props.dense" class="my-3" />
     <SettingItemSelect
-      v-model="backgroundType"
+      v-model="selectedBackgroundType"
       :title="t('setting.backgroundType')"
       :description="t('setting.backgroundTypeDescription')"
       :items="backgroundTypes"
@@ -139,214 +139,6 @@
       </template>
     </SettingItem>
     <v-divider v-if="!props.dense && backgroundType === 'image'" class="my-3" />
-    <div v-if="backgroundType === 'video'">
-      <SettingItem
-        :title="t('setting.backgroundVideo')"
-        :description="t('setting.backgroundVideoDescription')"
-        long-action
-      >
-        <template #action>
-          <v-select
-            v-model="backgroundImageFit"
-            class="mr-3 w-36"
-            variant="outlined"
-            density="compact"
-            hide-details
-            item-title="text"
-            item-value="value"
-            :label="t('setting.backgroundImageFit.name')"
-            :items="backgroundImageFits"
-          />
-          <v-btn variant="outlined" class="mr-2" :disabled="!backgroundImage" @click="clearVideo">
-            {{ t('setting.backgroundImageClear') }}
-          </v-btn>
-          <v-btn variant="outlined" class="mr-2" @click="switchToImageBackground">
-            <v-icon start size="small">image</v-icon>
-            {{ t('setting.backgroundVideoSwitchToImage') }}
-          </v-btn>
-          <v-menu open-on-hover close-delay="100">
-            <template #activator="{ props: activatorProps }">
-              <v-btn variant="outlined" color="primary" v-bind="activatorProps" @click="selectVideo">
-                {{ t('setting.select') }}
-              </v-btn>
-            </template>
-            <v-list density="compact">
-              <v-list-item @click="showVideoUrlDialog = true">
-                <template #prepend>
-                  <v-icon>link</v-icon>
-                </template>
-                <v-list-item-title>{{ t('setting.enterUrl') }}</v-list-item-title>
-              </v-list-item>
-            </v-list>
-          </v-menu>
-        </template>
-      </SettingItem>
-
-      <!-- Side-by-side Background Video Preview Carousel -->
-      <div class="bg-video-carousel-shell px-4 pb-3" data-testid="bg-video-carousel">
-        <v-btn
-          data-testid="bg-video-carousel-prev"
-          icon
-          variant="tonal"
-          size="small"
-          class="bg-video-carousel__arrow"
-          :disabled="!canScrollLeft"
-          :aria-label="t('setting.backgroundVideoScrollPrev')"
-          @click="scrollVideoCarousel(-1)"
-        >
-          <v-icon>chevron_left</v-icon>
-        </v-btn>
-
-        <div
-          ref="videoCarouselRef"
-          data-testid="bg-video-carousel-track"
-          class="bg-video-carousel__track"
-          @scroll="updateCarouselScrollState"
-        >
-          <!-- Box 1: Default / Normal Background Video -->
-          <div
-            data-testid="bg-video-card-default"
-            role="button"
-            tabindex="0"
-            class="bg-video-box"
-            :class="{ 'bg-video-box--active': !activeCustomVideoUrl }"
-            @click="selectDefaultVideo"
-            @keydown.enter.prevent="selectDefaultVideo"
-            @keydown.space.prevent="selectDefaultVideo"
-          >
-            <div class="bg-video-box__media">
-              <video
-                :src="defaultBgVideo"
-                :poster="bgPoster"
-                autoplay
-                loop
-                muted
-                playsinline
-                preload="metadata"
-                class="bg-video-box__video"
-              />
-              <span v-if="!activeCustomVideoUrl" class="bg-video-box__badge">
-                {{ t('setting.backgroundVideoActive') }}
-              </span>
-            </div>
-            <div class="bg-video-box__footer">
-              <div class="bg-video-box__title truncate">
-                {{ t('setting.backgroundVideoDefault') }}
-              </div>
-              <span class="bg-video-box__meta">bg1.mp4</span>
-            </div>
-          </div>
-
-          <!-- Boxes 2..N: Custom Background Video Previews -->
-          <div
-            v-for="entry in customVideoEntries"
-            :key="entry.media.url"
-            data-testid="bg-video-card-custom"
-            role="button"
-            tabindex="0"
-            class="bg-video-box"
-            :class="{ 'bg-video-box--active': activeCustomVideoUrl === entry.media.url }"
-            @click="selectCustomVideoEntry(entry)"
-            @keydown.enter.prevent="selectCustomVideoEntry(entry)"
-            @keydown.space.prevent="selectCustomVideoEntry(entry)"
-          >
-            <div class="bg-video-box__media">
-              <video
-                :src="entry.media.url"
-                :poster="bgPoster"
-                autoplay
-                loop
-                muted
-                playsinline
-                preload="metadata"
-                class="bg-video-box__video"
-              />
-              <span v-if="activeCustomVideoUrl === entry.media.url" class="bg-video-box__badge">
-                {{ t('setting.backgroundVideoActive') }}
-              </span>
-              <v-btn
-                data-testid="bg-video-card-remove"
-                icon
-                size="x-small"
-                variant="flat"
-                class="bg-video-box__remove"
-                :aria-label="t('shared.delete')"
-                @click.stop="removeCustomVideoEntry(entry.media.url)"
-              >
-                <v-icon size="14">close</v-icon>
-              </v-btn>
-            </div>
-            <div class="bg-video-box__footer">
-              <div class="bg-video-box__title truncate" :title="entry.name">
-                {{ entry.name }}
-              </div>
-              <span class="bg-video-box__meta truncate">{{ entry.media.mimeType }}</span>
-            </div>
-          </div>
-
-          <!-- Add / Select Custom Video or Image Box -->
-          <div
-            data-testid="bg-video-card-add"
-            class="bg-video-box bg-video-box--add"
-            role="button"
-            tabindex="0"
-            @click="selectVideo"
-            @keydown.enter.prevent="selectVideo"
-            @keydown.space.prevent="selectVideo"
-          >
-            <div class="bg-video-box__add-stage">
-              <v-icon size="28" color="primary">video_call</v-icon>
-              <span class="bg-video-box__add-title">{{ t('setting.backgroundVideoAddCustom') }}</span>
-              <span class="bg-video-box__add-hint">{{ t('setting.backgroundVideoCustomHint') }}</span>
-            </div>
-            <div class="bg-video-box__add-actions" @click.stop>
-              <v-btn size="x-small" variant="tonal" color="primary" @click="selectVideo">
-                {{ t('setting.select') }}
-              </v-btn>
-              <v-btn size="x-small" variant="text" @click="showVideoUrlDialog = true">
-                URL
-              </v-btn>
-              <v-btn size="x-small" variant="text" @click="switchToImageBackground">
-                {{ t('setting.backgroundTypes.image') }}
-              </v-btn>
-            </div>
-          </div>
-        </div>
-
-        <v-btn
-          data-testid="bg-video-carousel-next"
-          icon
-          variant="tonal"
-          size="small"
-          class="bg-video-carousel__arrow"
-          :disabled="!canScrollRight"
-          :aria-label="t('setting.backgroundVideoScrollNext')"
-          @click="scrollVideoCarousel(1)"
-        >
-          <v-icon>chevron_right</v-icon>
-        </v-btn>
-      </div>
-    </div>
-    <v-divider v-if="!props.dense && backgroundType === 'video'" class="my-3" />
-    <SettingItem
-      v-if="backgroundType === BackgroundType.VIDEO"
-      :title="t('setting.backgroundVideoVolume')"
-      :description="t('setting.backgroundVideoVolumeDescription')"
-      long-action
-    >
-      <template #action>
-        <v-slider
-          v-model="volume"
-          step="0.01"
-          :min="0"
-          :max="1"
-          density="compact"
-          hide-details
-          class="min-w-60"
-        />
-      </template>
-    </SettingItem>
-    <v-divider v-if="!props.dense && backgroundType === BackgroundType.VIDEO" class="my-3" />
     </template>
     <SettingItem :title="t('setting.backgroundMusic')" long-action>
       <template #action>
@@ -568,34 +360,6 @@
       </div>
     </v-dialog>
 
-    <!-- Video URL Dialog -->
-    <v-dialog v-model="showVideoUrlDialog" max-width="500">
-      <v-card :title="t('setting.backgroundVideoUrl')">
-        <v-card-text>
-          <v-text-field
-            v-model="videoUrlInput"
-            autofocus
-            variant="filled"
-            :label="t('setting.backgroundVideoUrlPlaceholder')"
-            @keydown.enter="applyVideoUrl"
-          />
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn @click="showVideoUrlDialog = false" variant="outlined">
-            {{ t('shared.cancel') }}
-          </v-btn>
-          <v-btn
-            color="primary"
-            :disabled="!videoUrlInput"
-            @click="applyVideoUrl"
-            variant="outlined"
-          >
-            {{ t('shared.ok') }}
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
     </template>
 
     <!-- Music URL Dialog -->
@@ -652,8 +416,6 @@
     </v-dialog>
 </template>
 <script lang="ts" setup>
-import defaultBgVideo from '@/assets/bg1.mp4'
-import bgPoster from '@/assets/bg_fallback.jpg'
 import CustomCssEditor from '@/components/CustomCssEditor.vue'
 import InstanceBackgroundPicker from '@/components/InstanceBackgroundPicker.vue'
 import SettingItem from '@/components/SettingItem.vue'
@@ -669,13 +431,11 @@ import {
 import { kCustomCss } from '@/composables/customCss'
 import { kEnvironment } from '@/composables/environment'
 import { kInstanceTheme } from '@/composables/instanceTheme'
-import { useRenderPause } from '@/composables/renderPause'
 import { useService } from '@/composables/service'
 import { kSettingsState } from '@/composables/setting'
 import { BackgroundType, UIThemeDataV1, getBackgroundMusicDisplayName, useThemeWritter } from '@/composables/theme'
 import { injection } from '@/util/inject'
-import { MediaData, ThemeServiceKey } from '@xmcl/runtime-api'
-import { useLocalStorage } from '@vueuse/core'
+import { ThemeServiceKey } from '@xmcl/runtime-api'
 import SettingAppearanceColor from '@/components/SettingAppearanceColor.vue'
 import { vSharedTooltip } from '@/directives/sharedTooltip'
 
@@ -718,10 +478,6 @@ const {
   setBackgroundImage,
   setBackgroundImageUrl,
   setBackgroundToDesktop,
-  selectBackgroundMedia,
-  addBackgroundVideo,
-  addBackgroundVideoUrl,
-  removeSavedMedia,
   clearBackgroundImage,
   exportTheme,
   importTheme,
@@ -747,7 +503,6 @@ const {
   backgroundType,
   particleMode,
   backgroundImageFit,
-  volume,
   fontSize,
   borderRadiusEnabled,
   dark,
@@ -757,10 +512,20 @@ const {
   { instancePath: props.instancePath },
 )
 
-// When switching to an image/video background, enable the color overlay and
-// cap the background color's alpha at 75% so the media stays visible underneath.
+const selectedBackgroundType = computed({
+  get: () => {
+    if (backgroundType.value !== BackgroundType.VIDEO) return backgroundType.value
+    return backgroundImage.value?.type === 'image' ? BackgroundType.IMAGE : BackgroundType.NONE
+  },
+  set: (value: BackgroundType) => {
+    backgroundType.value = value
+  },
+})
+
+// When switching to an image background, enable the color overlay and
+// cap the background color's alpha at 75% so the image stays visible underneath.
 watch(backgroundType, (type) => {
-  if (type !== BackgroundType.IMAGE && type !== BackgroundType.VIDEO) return
+  if (type !== BackgroundType.IMAGE) return
   if (!backgroundColorOverlay.value) {
     backgroundColorOverlay.value = true
   }
@@ -809,7 +574,6 @@ function openAssistant() {
 
 // URL input refs
 const imageUrlInput = ref('')
-const videoUrlInput = ref('')
 const musicUrlInput = ref('')
 const fontUrlInput = ref('')
 
@@ -844,7 +608,6 @@ async function applyPickedPreset() {
   }
   showPresetDialog.value = false
 }
-const showVideoUrlDialog = ref(false)
 const showMusicUrlDialog = ref(false)
 const showFontUrlDialog = ref(false)
 
@@ -858,15 +621,6 @@ async function applyImageUrl() {
     await setBackgroundImageUrl(imageUrlInput.value, 'image')
     imageUrlInput.value = ''
     showImageUrlDialog.value = false
-  }
-}
-
-async function applyVideoUrl() {
-  if (videoUrlInput.value && isValidHttpUrl(videoUrlInput.value)) {
-    const media = await addBackgroundVideoUrl(videoUrlInput.value)
-    rememberCustomVideo(media)
-    videoUrlInput.value = ''
-    showVideoUrlDialog.value = false
   }
 }
 
@@ -932,7 +686,6 @@ const backgroundTypes = computed(() => [
   { value: BackgroundType.PARTICLE, text: t('setting.backgroundTypes.particle') },
   { value: BackgroundType.HALO, text: t('setting.backgroundTypes.halo') },
   { value: BackgroundType.AURORA, text: t('setting.backgroundTypes.aurora') },
-  { value: BackgroundType.VIDEO, text: t('setting.backgroundTypes.video') },
 ])
 function selectImage() {
   showOpenDialog({
@@ -961,157 +714,6 @@ async function applyDesktopBackground() {
     settingDesktopBackground.value = false
   }
 }
-interface CustomVideoEntry {
-  name: string
-  media: MediaData
-}
-
-function getVideoDisplayName(url: string): string {
-  const clean = url.split('?')[0]
-  const raw = clean.substring(clean.lastIndexOf('/') + 1)
-  try {
-    return decodeURIComponent(raw) || url
-  } catch {
-    return raw || url
-  }
-}
-
-const storedCustomVideos = useLocalStorage<CustomVideoEntry[]>('frostCustomBackgroundVideos', [])
-
-function rememberCustomVideo(media: MediaData) {
-  if (media.type !== 'video' || !media.url) return
-  if (storedCustomVideos.value.some((v) => v.media.url === media.url)) return
-  storedCustomVideos.value = [
-    ...storedCustomVideos.value,
-    { name: getVideoDisplayName(media.url), media },
-  ]
-}
-
-const customVideoEntries = computed<CustomVideoEntry[]>(() => {
-  const list = [...storedCustomVideos.value]
-  const current = backgroundImage.value
-  if (current?.type === 'video' && current.url && !list.some((e) => e.media.url === current.url)) {
-    list.unshift({ name: getVideoDisplayName(current.url), media: current })
-  }
-  return list
-})
-
-const activeCustomVideoUrl = computed(() =>
-  backgroundImage.value?.type === 'video' ? backgroundImage.value.url : '',
-)
-
-const videoCarouselRef = ref<HTMLElement | null>(null)
-const canScrollLeft = ref(false)
-const canScrollRight = ref(false)
-const { shouldPauseRender } = useRenderPause()
-
-function updateCarouselScrollState() {
-  const el = videoCarouselRef.value
-  if (!el) {
-    canScrollLeft.value = false
-    canScrollRight.value = false
-    return
-  }
-  canScrollLeft.value = el.scrollLeft > 4
-  canScrollRight.value = el.scrollLeft + el.clientWidth < el.scrollWidth - 4
-}
-
-function scrollVideoCarousel(direction: -1 | 1) {
-  const el = videoCarouselRef.value
-  if (!el) return
-  const step = Math.max(216, Math.floor(el.clientWidth * 0.7))
-  el.scrollBy({ left: direction * step, behavior: 'smooth' })
-}
-
-function syncPreviewVideosPlayback() {
-  const el = videoCarouselRef.value
-  if (!el) return
-  const paused = shouldPauseRender.value
-  for (const video of el.querySelectorAll('video')) {
-    if (paused) {
-      video.pause()
-    } else {
-      video.play().catch(() => {})
-    }
-  }
-}
-
-watch(shouldPauseRender, syncPreviewVideosPlayback)
-watch(customVideoEntries, () => {
-  nextTick(() => {
-    updateCarouselScrollState()
-    syncPreviewVideosPlayback()
-  })
-})
-watch(backgroundType, () => {
-  nextTick(() => {
-    updateCarouselScrollState()
-    syncPreviewVideosPlayback()
-  })
-})
-
-let carouselResizeObserver: ResizeObserver | undefined
-onMounted(() => {
-  nextTick(updateCarouselScrollState)
-  if (typeof ResizeObserver !== 'undefined') {
-    carouselResizeObserver = new ResizeObserver(updateCarouselScrollState)
-    if (videoCarouselRef.value) {
-      carouselResizeObserver.observe(videoCarouselRef.value)
-    }
-  }
-})
-watch(videoCarouselRef, (el, prev) => {
-  if (prev && carouselResizeObserver) carouselResizeObserver.unobserve(prev)
-  if (el && carouselResizeObserver) {
-    carouselResizeObserver.observe(el)
-    nextTick(updateCarouselScrollState)
-  }
-})
-onUnmounted(() => {
-  carouselResizeObserver?.disconnect()
-})
-
-function selectDefaultVideo() {
-  selectBackgroundMedia(undefined)
-}
-
-function selectCustomVideoEntry(entry: CustomVideoEntry) {
-  selectBackgroundMedia(entry.media)
-}
-
-async function removeCustomVideoEntry(url: string) {
-  storedCustomVideos.value = storedCustomVideos.value.filter((v) => v.media.url !== url)
-  await removeSavedMedia(url)
-}
-
-function switchToImageBackground() {
-  backgroundType.value = BackgroundType.IMAGE
-}
-
-function selectVideo() {
-  showOpenDialog({
-    title: t('theme.selectVideo'),
-    properties: ['openFile'],
-    filters: [
-      {
-        name: 'video',
-        extensions: ['mp4', 'webm'],
-      },
-    ],
-  }).then(async (v) => {
-    if (v.filePaths[0]) {
-      const media = await addBackgroundVideo(v.filePaths[0])
-      if (media) {
-        rememberCustomVideo(media)
-        await nextTick()
-        const el = videoCarouselRef.value
-        if (el) {
-          el.scrollTo({ left: el.scrollWidth, behavior: 'smooth' })
-        }
-      }
-    }
-  })
-}
 
 function selectMusic() {
   showOpenDialog({
@@ -1135,9 +737,6 @@ function viewMusic(m: string) {
   showMediaItemInFolder(m)
 }
 
-function clearVideo() {
-  selectDefaultVideo()
-}
 function clearImage() {
   clearBackgroundImage()
 }
@@ -1250,155 +849,5 @@ function onRevertFont() {
   gap: 16px;
   flex-shrink: 0;
   margin-left: 16px;
-}
-
-.bg-video-carousel-shell {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 4px;
-}
-
-.bg-video-carousel__arrow {
-  flex-shrink: 0;
-}
-
-.bg-video-carousel__track {
-  display: flex;
-  align-items: stretch;
-  gap: 12px;
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow-x: auto;
-  scroll-behavior: smooth;
-  padding: 4px 2px;
-  scrollbar-width: none;
-}
-
-.bg-video-carousel__track::-webkit-scrollbar {
-  display: none;
-}
-
-.bg-video-box {
-  flex: 0 0 204px;
-  width: 204px;
-  border-radius: 12px;
-  border: 1.5px solid var(--color-border);
-  background: rgba(var(--v-theme-on-surface), 0.04);
-  overflow: hidden;
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.bg-video-box:hover {
-  border-color: rgba(var(--v-theme-primary), 0.65);
-  transform: translateY(-2px);
-}
-
-.bg-video-box--active {
-  border-color: rgb(var(--v-theme-primary)) !important;
-  box-shadow: 0 0 0 1px rgba(var(--v-theme-primary), 0.4), 0 8px 20px -6px rgba(var(--v-theme-primary), 0.35);
-}
-
-.bg-video-box__media {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  background: rgba(15, 23, 42, 0.2);
-  overflow: hidden;
-}
-
-.bg-video-box__video {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.bg-video-box__badge {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  padding: 2px 7px;
-  border-radius: 9999px;
-  font-size: 10px;
-  font-weight: 700;
-  background: rgb(var(--v-theme-primary));
-  color: #ffffff;
-  letter-spacing: 0.02em;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-}
-
-.bg-video-box__remove {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  background: rgba(15, 23, 42, 0.72) !important;
-  color: #ffffff !important;
-  opacity: 0;
-  transition: opacity 0.15s ease;
-}
-
-.bg-video-box:hover .bg-video-box__remove,
-.bg-video-box:focus-within .bg-video-box__remove {
-  opacity: 1;
-}
-
-.bg-video-box__footer {
-  padding: 8px 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.bg-video-box__title {
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-.bg-video-box__meta {
-  font-size: 11px;
-  opacity: 0.65;
-  line-height: 1.2;
-}
-
-.bg-video-box--add {
-  border-style: dashed;
-  justify-content: space-between;
-  padding: 10px;
-}
-
-.bg-video-box__add-stage {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: 4px;
-  flex: 1 1 auto;
-  padding: 6px 4px;
-}
-
-.bg-video-box__add-title {
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.bg-video-box__add-hint {
-  font-size: 10.5px;
-  opacity: 0.68;
-  line-height: 1.25;
-}
-
-.bg-video-box__add-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px;
-  padding-top: 6px;
-  border-top: 1px solid var(--color-border);
 }
 </style>

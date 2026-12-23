@@ -100,9 +100,10 @@
         @click="selectPreset(preset.id)"
       >
         <img
-          :src="preset.url"
+          :src="getThumbnailBackgroundUrl(preset.url)"
           :alt="preset.name"
           loading="lazy"
+          decoding="async"
           class="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
         >
         <div class="oc-preset-tile__overlay absolute inset-0 flex flex-col justify-between p-1.5">
@@ -130,6 +131,7 @@ import {
   InstanceBackgroundChoice,
   getDefaultPresetForInstance,
   getInstanceBackgroundPresetById,
+  getThumbnailBackgroundUrl,
 } from '@/composables/instanceBackgroundPresets'
 import { basename } from '@/util/basename'
 

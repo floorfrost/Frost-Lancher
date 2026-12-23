@@ -180,13 +180,132 @@ const explicitBgUrlByPath = ref<Record<string, string>>({})
 const inFlightLoads = new Set<string>()
 const cacheVersion = ref(0)
 
+const MAX_THUMBNAIL_CACHE_ENTRIES = 48
+const THUMBNAIL_WIDTH = 480
+const TRANSPARENT_THUMBNAIL_PLACEHOLDER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
+const thumbnailCache = new Map<string, string>()
+const thumbnailInFlight = new Set<string>()
+const thumbnailVersion = ref(0)
+
+function revokeBlobUrl(url: string | undefined) {
+  if (url && url.startsWith('blob:') && typeof URL?.revokeObjectURL === 'function') {
+    URL.revokeObjectURL(url)
+  }
+}
+
+function setCachedThumbnail(rawUrl: string, thumbUrl: string) {
+  if (thumbnailCache.has(rawUrl)) {
+    const prev = thumbnailCache.get(rawUrl)
+    if (prev && prev !== thumbUrl) revokeBlobUrl(prev)
+    thumbnailCache.delete(rawUrl)
+  }
+  thumbnailCache.set(rawUrl, thumbUrl)
+  while (thumbnailCache.size > MAX_THUMBNAIL_CACHE_ENTRIES) {
+    const oldestKey = thumbnailCache.keys().next().value
+    if (oldestKey === undefined) break
+    const oldestVal = thumbnailCache.get(oldestKey)
+    thumbnailCache.delete(oldestKey)
+    if (oldestVal !== thumbUrl) revokeBlobUrl(oldestVal)
+  }
+  thumbnailVersion.value++
+}
+
+async function createDownscaledThumbnailUrl(rawUrl: string): Promise<string> {
+  const resp = await fetch(rawUrl)
+  if (!resp.ok) return rawUrl
+  const blob = await resp.blob()
+  if (blob.type === 'image/gif' || blob.type === 'image/svg+xml') {
+    return rawUrl
+  }
+  const bitmap = await createImageBitmap(blob, {
+    resizeWidth: THUMBNAIL_WIDTH,
+    resizeQuality: 'high',
+  })
+  try {
+    if (typeof OffscreenCanvas !== 'undefined') {
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })
+      if (!ctx) return rawUrl
+      ctx.drawImage(bitmap, 0, 0)
+      const thumbBlob = await canvas.convertToBlob({ type: 'image/webp', quality: 0.85 })
+      canvas.width = 0
+      canvas.height = 0
+      return URL.createObjectURL(thumbBlob)
+    }
+    const canvas = document.createElement('canvas')
+    canvas.width = bitmap.width
+    canvas.height = bitmap.height
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })
+    if (!ctx) return rawUrl
+    ctx.drawImage(bitmap, 0, 0)
+    const thumbBlob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/webp', 0.85),
+    )
+    canvas.width = 0
+    canvas.height = 0
+    return thumbBlob ? URL.createObjectURL(thumbBlob) : rawUrl
+  } finally {
+    bitmap.close()
+  }
+}
+
+export function getThumbnailBackgroundUrl(rawUrl?: string): string {
+  if (!rawUrl) return ''
+  if (rawUrl.startsWith('blob:') || rawUrl.startsWith('data:')) return rawUrl
+  void thumbnailVersion.value
+  const cached = thumbnailCache.get(rawUrl)
+  if (cached !== undefined) {
+    thumbnailCache.delete(rawUrl)
+    thumbnailCache.set(rawUrl, cached)
+    return cached
+  }
+  if (
+    typeof window === 'undefined' ||
+    typeof fetch !== 'function' ||
+    typeof createImageBitmap !== 'function' ||
+    typeof URL?.createObjectURL !== 'function'
+  ) {
+    return rawUrl
+  }
+  if (!thumbnailInFlight.has(rawUrl)) {
+    thumbnailInFlight.add(rawUrl)
+    void createDownscaledThumbnailUrl(rawUrl)
+      .then((thumbUrl) => {
+        setCachedThumbnail(rawUrl, thumbUrl)
+      })
+      .catch(() => {
+        setCachedThumbnail(rawUrl, rawUrl)
+      })
+      .finally(() => {
+        thumbnailInFlight.delete(rawUrl)
+      })
+  }
+  return TRANSPARENT_THUMBNAIL_PLACEHOLDER
+}
+
+export function clearThumbnailBackgroundCache() {
+  for (const val of thumbnailCache.values()) {
+    revokeBlobUrl(val)
+  }
+  thumbnailCache.clear()
+  thumbnailInFlight.clear()
+  thumbnailVersion.value++
+}
+
 export function invalidateInstanceBackgroundCache(instancePath?: string) {
   if (instancePath) {
+    const oldUrl = explicitBgUrlByPath.value[instancePath]
+    if (oldUrl && thumbnailCache.has(oldUrl)) {
+      revokeBlobUrl(thumbnailCache.get(oldUrl))
+      thumbnailCache.delete(oldUrl)
+      thumbnailVersion.value++
+    }
     const next = { ...explicitBgUrlByPath.value }
     delete next[instancePath]
     explicitBgUrlByPath.value = next
   } else {
     explicitBgUrlByPath.value = {}
+    clearThumbnailBackgroundCache()
   }
   cacheVersion.value++
 }
@@ -228,12 +347,12 @@ export function useInstanceCardBackgrounds() {
     name?: string
     edition?: string
     runtime?: { minecraft?: string; horizon?: string }
-  }): string {
+  }, fullRes = false): string {
     void cacheVersion.value
     ensureLoaded(inst.path)
     const explicit = explicitBgUrlByPath.value[inst.path]
-    if (explicit) return explicit
-    return getDefaultPresetForInstance(inst).url
+    const rawUrl = explicit || getDefaultPresetForInstance(inst).url
+    return fullRes ? rawUrl : getThumbnailBackgroundUrl(rawUrl)
   }
 
   return {

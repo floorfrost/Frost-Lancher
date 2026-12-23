@@ -6,7 +6,7 @@ This file is the contract between the launcher UI in `xmcl-keystone-ui/` and the
 
 If the anchor you need is not here, add a `data-testid="…"` attribute to the corresponding Vue component, then re-run `pnpm gen:testids`.
 
-**Total anchors:** 531 (in 350 Vue files)
+**Total anchors:** 525 (in 350 Vue files)
 
 | Test ID | Defined in |
 |---|---|
@@ -169,14 +169,6 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `bg-picker-auto` | [`fl-keystone-ui/src/components/InstanceBackgroundPicker.vue#L41`](../fl-keystone-ui/src/components/InstanceBackgroundPicker.vue#L41) |
 | `bg-picker-custom` | [`fl-keystone-ui/src/components/InstanceBackgroundPicker.vue#L64`](../fl-keystone-ui/src/components/InstanceBackgroundPicker.vue#L64) |
 | `bg-picker-global` | [`fl-keystone-ui/src/components/InstanceBackgroundPicker.vue#L53`](../fl-keystone-ui/src/components/InstanceBackgroundPicker.vue#L53) |
-| `bg-video-card-add` | [`fl-keystone-ui/src/components/AppearanceItems.vue#L289`](../fl-keystone-ui/src/components/AppearanceItems.vue#L289) |
-| `bg-video-card-custom` | [`fl-keystone-ui/src/components/AppearanceItems.vue#L244`](../fl-keystone-ui/src/components/AppearanceItems.vue#L244) |
-| `bg-video-card-default` | [`fl-keystone-ui/src/components/AppearanceItems.vue#L208`](../fl-keystone-ui/src/components/AppearanceItems.vue#L208) |
-| `bg-video-card-remove` | [`fl-keystone-ui/src/components/AppearanceItems.vue#L268`](../fl-keystone-ui/src/components/AppearanceItems.vue#L268) |
-| `bg-video-carousel` | [`fl-keystone-ui/src/components/AppearanceItems.vue#L186`](../fl-keystone-ui/src/components/AppearanceItems.vue#L186) |
-| `bg-video-carousel-next` | [`fl-keystone-ui/src/components/AppearanceItems.vue#L317`](../fl-keystone-ui/src/components/AppearanceItems.vue#L317) |
-| `bg-video-carousel-prev` | [`fl-keystone-ui/src/components/AppearanceItems.vue#L188`](../fl-keystone-ui/src/components/AppearanceItems.vue#L188) |
-| `bg-video-carousel-track` | [`fl-keystone-ui/src/components/AppearanceItems.vue#L202`](../fl-keystone-ui/src/components/AppearanceItems.vue#L202) |
 | `big-picture-container` | [`fl-keystone-ui/src/views/AppBigPictureView.vue#L2`](../fl-keystone-ui/src/views/AppBigPictureView.vue#L2) |
 | `bind-server-upstream` | [`fl-keystone-ui/src/views/BaseSettingServer.vue#L29`](../fl-keystone-ui/src/views/BaseSettingServer.vue#L29) |
 | `blueprint-import-btn` | [`fl-keystone-ui/src/views/BlueprintActions.vue#L25`](../fl-keystone-ui/src/views/BlueprintActions.vue#L25) |
@@ -211,7 +203,7 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `create-instance` | [`fl-keystone-ui/src/views/HomeOneClientHero.vue#L21`](../fl-keystone-ui/src/views/HomeOneClientHero.vue#L21)<br>[`fl-keystone-ui/src/views/HomeOneClientVersions.vue#L29`](../fl-keystone-ui/src/views/HomeOneClientVersions.vue#L29) |
 | `custom-cape-dropzone` | [`fl-keystone-ui/src/components/UserSkinLibraryDialog.vue#L434`](../fl-keystone-ui/src/components/UserSkinLibraryDialog.vue#L434)<br>[`fl-keystone-ui/src/views/MeOneClientWardrobe.vue#L356`](../fl-keystone-ui/src/views/MeOneClientWardrobe.vue#L356) |
 | `custom-css-editor-textarea` | [`fl-keystone-ui/src/components/CustomCssEditor.vue#L26`](../fl-keystone-ui/src/components/CustomCssEditor.vue#L26) |
-| `custom-css-global-toggle` | [`fl-keystone-ui/src/components/AppearanceItems.vue#L477`](../fl-keystone-ui/src/components/AppearanceItems.vue#L477) |
+| `custom-css-global-toggle` | [`fl-keystone-ui/src/components/AppearanceItems.vue#L269`](../fl-keystone-ui/src/components/AppearanceItems.vue#L269) |
 | `developer-mode` | [`fl-keystone-ui/src/views/Setting.vue#L483`](../fl-keystone-ui/src/views/Setting.vue#L483)<br>[`fl-keystone-ui/src/views/SettingGeneral.vue#L125`](../fl-keystone-ui/src/views/SettingGeneral.vue#L125) |
 | `enter-big-picture-btn` | [`fl-keystone-ui/src/views/SettingGeneral.vue#L153`](../fl-keystone-ui/src/views/SettingGeneral.vue#L153) |
 | `frost-auth-email` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L90`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L90) |
@@ -277,6 +269,8 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `launch-profile-offline-input` | [`fl-keystone-ui/src/views/AppUnauthenticatedWarningDialog.vue#L63`](../fl-keystone-ui/src/views/AppUnauthenticatedWarningDialog.vue#L63) |
 | `launch-profile-offline-submit` | [`fl-keystone-ui/src/views/AppUnauthenticatedWarningDialog.vue#L75`](../fl-keystone-ui/src/views/AppUnauthenticatedWarningDialog.vue#L75) |
 | `launch-profile-prompt` | [`fl-keystone-ui/src/views/AppUnauthenticatedWarningDialog.vue#L8`](../fl-keystone-ui/src/views/AppUnauthenticatedWarningDialog.vue#L8) |
+| `launch-status-close` | [`fl-keystone-ui/src/views/HomeLaunchStatusDialog.vue#L231`](../fl-keystone-ui/src/views/HomeLaunchStatusDialog.vue#L231) |
+| `launch-status-dialog` | [`fl-keystone-ui/src/views/HomeLaunchStatusDialog.vue#L13`](../fl-keystone-ui/src/views/HomeLaunchStatusDialog.vue#L13) |
 | `launch-target-client` | [`fl-keystone-ui/src/views/BaseSettingServer.vue#L99`](../fl-keystone-ui/src/views/BaseSettingServer.vue#L99) |
 | `launch-target-server` | [`fl-keystone-ui/src/views/BaseSettingServerItem.vue#L41`](../fl-keystone-ui/src/views/BaseSettingServerItem.vue#L41) |
 | `launch-to-server` | [`fl-keystone-ui/src/views/HomeLaunchButtonMenuList.vue#L192`](../fl-keystone-ui/src/views/HomeLaunchButtonMenuList.vue#L192) |
@@ -334,7 +328,7 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `modrinth-project-page` | [`fl-keystone-ui/src/views/BaseSettingModrinthProject.vue#L2`](../fl-keystone-ui/src/views/BaseSettingModrinthProject.vue#L2) |
 | `modrinth-project-page-confirm` | [`fl-keystone-ui/src/views/BaseSettingModrinthProject.vue#L137`](../fl-keystone-ui/src/views/BaseSettingModrinthProject.vue#L137) |
 | `modrinth-project-page-name` | [`fl-keystone-ui/src/views/BaseSettingModrinthProject.vue#L68`](../fl-keystone-ui/src/views/BaseSettingModrinthProject.vue#L68) |
-| `modrinth-project-page-save` | [`fl-keystone-ui/src/views/BaseSettingExtension.vue#L90`](../fl-keystone-ui/src/views/BaseSettingExtension.vue#L90) |
+| `modrinth-project-page-save` | [`fl-keystone-ui/src/views/BaseSettingExtension.vue#L77`](../fl-keystone-ui/src/views/BaseSettingExtension.vue#L77) |
 | `modrinth-project-unbind` | [`fl-keystone-ui/src/components/BaseSettingModrinthProjectCard.vue#L22`](../fl-keystone-ui/src/components/BaseSettingModrinthProjectCard.vue#L22)<br>[`fl-keystone-ui/src/components/BaseSettingModrinthProjectCard.vue#L31`](../fl-keystone-ui/src/components/BaseSettingModrinthProjectCard.vue#L31) |
 | `modrinth-version-changelog` | [`fl-keystone-ui/src/views/AppModrinthVersionPublishDialog.vue#L40`](../fl-keystone-ui/src/views/AppModrinthVersionPublishDialog.vue#L40) |
 | `modrinth-version-changelog-generate` | [`fl-keystone-ui/src/views/AppModrinthVersionPublishDialog.vue#L38`](../fl-keystone-ui/src/views/AppModrinthVersionPublishDialog.vue#L38) |
@@ -459,7 +453,7 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `server-save-and-play-button` | [`fl-keystone-ui/src/views/Servers.vue#L1560`](../fl-keystone-ui/src/views/Servers.vue#L1560) |
 | `server-service-manager` | [`fl-keystone-ui/src/views/BaseSetting.vue#L403`](../fl-keystone-ui/src/views/BaseSetting.vue#L403)<br>[`fl-keystone-ui/src/views/BaseSettingServerService.vue#L5`](../fl-keystone-ui/src/views/BaseSettingServerService.vue#L5) |
 | `server-shared-settings` | [`fl-keystone-ui/src/views/BaseSettingServerRun.vue#L3`](../fl-keystone-ui/src/views/BaseSettingServerRun.vue#L3) |
-| `server-tab-launch` | [`fl-keystone-ui/src/views/BaseSetting.vue#L389`](../fl-keystone-ui/src/views/BaseSetting.vue#L389)<br>[`fl-keystone-ui/src/views/BaseSettingExtension.vue#L67`](../fl-keystone-ui/src/views/BaseSettingExtension.vue#L67) |
+| `server-tab-launch` | [`fl-keystone-ui/src/views/BaseSetting.vue#L389`](../fl-keystone-ui/src/views/BaseSetting.vue#L389)<br>[`fl-keystone-ui/src/views/BaseSettingExtension.vue#L54`](../fl-keystone-ui/src/views/BaseSettingExtension.vue#L54) |
 | `server-target-local` | [`fl-keystone-ui/src/views/BaseSettingServerManage.vue#L15`](../fl-keystone-ui/src/views/BaseSettingServerManage.vue#L15) |
 | `server-target-remote` | [`fl-keystone-ui/src/views/BaseSettingServerManage.vue#L18`](../fl-keystone-ui/src/views/BaseSettingServerManage.vue#L18) |
 | `server-target-selector` | [`fl-keystone-ui/src/views/BaseSetting.vue#L396`](../fl-keystone-ui/src/views/BaseSetting.vue#L396)<br>[`fl-keystone-ui/src/views/BaseSettingServerManage.vue#L5`](../fl-keystone-ui/src/views/BaseSettingServerManage.vue#L5) |

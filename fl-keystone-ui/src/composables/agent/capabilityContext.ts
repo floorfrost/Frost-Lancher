@@ -9,6 +9,7 @@ import {
   InstanceServiceKey,
   ModpackServiceKey,
   RemoteServerServiceKey,
+  type ServiceKey,
   VersionInstallServiceKey,
   VersionServiceKey,
   type JavaRecord,
@@ -34,6 +35,7 @@ import { kModUpgrade } from '../modUpgrade'
 import { useService } from '../service'
 import { kUserContext } from '../user'
 import { createAgentModDiagnosis } from './modDiagnosis'
+import type { AgentRuntimeDeps } from './runtimeDeps'
 
 export interface AgentCapabilityContext {
   instance: Ref<Instance>
@@ -77,34 +79,37 @@ export interface AgentCapabilityContext {
   restartRemoteServer(): Promise<unknown>
 }
 
-export function useAgentCapabilityContext() {
-  const { instance } = injection(kInstance)
-  const { selectedInstance } = injection(kInstances)
-  const { serverVersionId, resolvedVersion, refreshResolvedVersion } = injection(kInstanceVersion)
-  const { instruction: installInstruction, fix: fixInstanceInstall, getInstallInstruction, handleInstallInstruction, getInstanceLock } = injection(kInstanceVersionInstall)
-  const { status: javaStatus } = injection(kInstanceJava)
-  const instanceModsContext = injection(kInstanceModsContext)
+export function useAgentCapabilityContext(deps?: AgentRuntimeDeps) {
+  const getSvc = <T>(key: ServiceKey<T>) => (deps ? deps.serviceFactory.getService(key) : useService(key))
+  const { instance } = deps ? deps.instance : injection(kInstance)
+  const { selectedInstance } = deps ? deps.instances : injection(kInstances)
+  const { serverVersionId, resolvedVersion, refreshResolvedVersion } = deps ? deps.instanceVersion : injection(kInstanceVersion)
+  const { instruction: installInstruction, fix: fixInstanceInstall, getInstallInstruction, handleInstallInstruction, getInstanceLock } = deps ? deps.instanceVersionInstall : injection(kInstanceVersionInstall)
+  const { status: javaStatus } = deps ? deps.instanceJava : injection(kInstanceJava)
+  const instanceModsContext = deps ? deps.instanceMods : injection(kInstanceModsContext)
   const { mods } = instanceModsContext
-  const { enabled: resourcePacksEnabled, disabled: resourcePacksDisabled, enable: enableResourcePack, disable: disableResourcePack } = injection(kInstanceResourcePacks)
-  const { shaderPacks, shaderPack: selectedShaderPack } = injection(kInstanceShaderPacks)
-  const { saves } = injection(kInstanceSave)
-  const { userProfile, users, select: selectAccount } = injection(kUserContext)
-  const { launch, kill, serverCount } = injection(kInstanceLaunch)
-  const dependencyCheck = injection(kModDependenciesCheck)
-  const libraryCleaner = injection(kModLibCleaner)
-  const modUpgrade = injection(kModUpgrade)
-  const { all: javaList, refresh: refreshJavaList } = injection(kJavaContext)
-  const { issue: javaIssue } = injection(kInstanceJavaDiagnose)
-  const instanceInstall = useService(InstanceInstallServiceKey)
-  const instanceMods = useService(InstanceModsServiceKey)
-  const instanceOptions = useService(InstanceOptionsServiceKey)
-  const instanceService = useService(InstanceServiceKey)
-  const modpackService = useService(ModpackServiceKey)
-  const savesService = useService(InstanceSavesServiceKey)
-  const versionInstallService = useService(VersionInstallServiceKey)
-  const versionService = useService(VersionServiceKey)
-  const remoteServerService = useService(RemoteServerServiceKey)
-  const { install: installServerVersion } = useInstanceVersionServerInstall()
+  const { enabled: resourcePacksEnabled, disabled: resourcePacksDisabled, enable: enableResourcePack, disable: disableResourcePack } = deps ? deps.resourcePacks : injection(kInstanceResourcePacks)
+  const { shaderPacks, shaderPack: selectedShaderPack } = deps ? deps.shaderPacks : injection(kInstanceShaderPacks)
+  const { saves } = deps ? deps.saves : injection(kInstanceSave)
+  const { userProfile, users, select: selectAccount } = deps ? deps.user : injection(kUserContext)
+  const { launch, kill, serverCount } = deps ? deps.instanceLaunch : injection(kInstanceLaunch)
+  const dependencyCheck = deps ? deps.dependencyCheck : injection(kModDependenciesCheck)
+  const libraryCleaner = deps ? deps.libraryCleaner : injection(kModLibCleaner)
+  const modUpgrade = deps ? deps.modUpgrade : injection(kModUpgrade)
+  const { all: javaList, refresh: refreshJavaList } = deps ? deps.java : injection(kJavaContext)
+  const { issue: javaIssue } = deps ? deps.instanceJavaDiagnose : injection(kInstanceJavaDiagnose)
+  const instanceInstall = getSvc(InstanceInstallServiceKey)
+  const instanceMods = getSvc(InstanceModsServiceKey)
+  const instanceOptions = getSvc(InstanceOptionsServiceKey)
+  const instanceService = getSvc(InstanceServiceKey)
+  const modpackService = getSvc(ModpackServiceKey)
+  const savesService = getSvc(InstanceSavesServiceKey)
+  const versionInstallService = getSvc(VersionInstallServiceKey)
+  const versionService = getSvc(VersionServiceKey)
+  const remoteServerService = getSvc(RemoteServerServiceKey)
+  const { install: installServerVersion } = deps
+    ? { install: deps.installServerVersion }
+    : useInstanceVersionServerInstall()
 
   const resourcePacks = computed(() => [...resourcePacksEnabled.value, ...resourcePacksDisabled.value])
   const selectedShaderPackName = computed({

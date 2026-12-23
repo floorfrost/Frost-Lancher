@@ -111,7 +111,6 @@
     <HomeLogDialog />
     <HomeDropModpackDialog />
     <HomeLaunchMultiInstanceDialog />
-    <HomeLaunchStatusDialog />
     <HomeInstanceInstallDialog />
     <HomeUnresolvedFilesDialog />
     <AppCollectionDialog />
@@ -129,7 +128,6 @@ import { useInstanceServerStatus } from '../composables/serverStatus'
 import HomeInstanceInstallDialog from './HomeInstanceInstallDialog.vue'
 import HomeLaunchMultiInstanceDialog from './HomeLaunchMultiInstanceDialog.vue'
 import HomeUnresolvedFilesDialog from './HomeUnresolvedFilesDialog.vue'
-import HomeLaunchStatusDialog from './HomeLaunchStatusDialog.vue'
 import HomeLogDialog from './HomeLogDialog.vue'
 import AppCollectionDialog from './AppCollectionDialog.vue'
 import HomeDropModpackDialog from './HomeDropModpackDialog.vue'

@@ -13,7 +13,14 @@ export const pluginSaveWorker: LauncherAppPlugin = async (app) => {
     { methods: ['renderSaveRegion'] },
     logger,
     Exception,
-    { name: 'SaveWorker' },
+    {
+      name: 'SaveWorker',
+      resourceLimits: {
+        maxYoungGenerationSizeMb: 8,
+        maxOldGenerationSizeMb: 256,
+      },
+    },
+    8000,
   )
   app.registry.register(kSaveWorker, saveWorker)
   app.registryDisposer(dispose)

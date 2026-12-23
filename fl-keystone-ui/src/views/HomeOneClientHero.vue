@@ -216,6 +216,8 @@
         <img
           :src="getCardBackgroundUrl(inst)"
           :alt="inst.name"
+          loading="lazy"
+          decoding="async"
           class="oc-recent-img absolute inset-0 h-full w-full object-cover opacity-100 transition-transform duration-300 group-hover:scale-105"
         >
 

@@ -55,25 +55,50 @@ const hiddenRendererCommands = new Set([
   'save.install',
 ])
 
+type InjectedValue<K> = K extends InjectionKey<infer V> ? V : never
+
+export interface RendererCommandHostI18n {
+  t(key: string): string
+  te(key: string): boolean
+  locale: { readonly value: string }
+}
+
+export interface RendererCommandHostDeps {
+  notify: ReturnType<typeof useNotifier>['notify']
+  instancesCtx: InjectedValue<typeof kInstances>
+  instanceCtx: InjectedValue<typeof kInstance>
+  userCtx: InjectedValue<typeof kUserContext>
+  factory: InjectedValue<typeof kServiceFactory>
+  showAddInstanceDialog(param?: any): void
+  showDeleteInstanceDialog(param?: any): void
+  userMenu: ReturnType<typeof useUserMenuControl>
+  i18n: RendererCommandHostI18n
+}
+
 /**
  * Creates the command host backed by injected stores. Must be called
  * within a Vue setup that has `kInstances` and `kUserContext` provided.
  */
 export function useRendererCommandHost(
   registry: CommandRegistry = defaultCommands,
+  deps?: RendererCommandHostDeps,
 ): RendererCommandHost {
   // Ensure built-ins are registered. Idempotent — safe to call multiple times.
   registerBuiltinCommands()
 
-  const { notify } = useNotifier()
-  const instancesCtx = injection(kInstances)
-  const instanceCtx = injection(kInstance)
-  const userCtx = injection(kUserContext)
-  const factory = injection(kServiceFactory)
-  const { show: showAddInstanceDialog } = useDialog(AddInstanceDialogKey)
-  const { show: showDeleteInstanceDialog } = useDialog('delete-instance')
-  const userMenu = useUserMenuControl()
-  const { t, te, locale } = useI18n()
+  const { notify } = deps ?? useNotifier()
+  const instancesCtx = deps?.instancesCtx ?? injection(kInstances)
+  const instanceCtx = deps?.instanceCtx ?? injection(kInstance)
+  const userCtx = deps?.userCtx ?? injection(kUserContext)
+  const factory = deps?.factory ?? injection(kServiceFactory)
+  const { show: showAddInstanceDialog } = deps
+    ? { show: deps.showAddInstanceDialog }
+    : useDialog(AddInstanceDialogKey)
+  const { show: showDeleteInstanceDialog } = deps
+    ? { show: deps.showDeleteInstanceDialog }
+    : useDialog('delete-instance')
+  const userMenu = deps?.userMenu ?? useUserMenuControl()
+  const { t, locale }: RendererCommandHostI18n = deps?.i18n ?? useI18n()
 
   async function callService(
     action: RendererActionScope | undefined,

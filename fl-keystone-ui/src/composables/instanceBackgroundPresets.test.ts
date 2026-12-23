@@ -2,10 +2,12 @@ import { describe, expect, test } from 'vitest'
 import {
   INSTANCE_BACKGROUND_PRESETS,
   PRESET_URI_PREFIX,
+  clearThumbnailBackgroundCache,
   createPresetMediaData,
   getDefaultPresetForInstance,
   getInstanceBackgroundPresetById,
   getInstanceBackgroundPresetByUri,
+  getThumbnailBackgroundUrl,
   resolveInstanceBackgroundUrl,
 } from './instanceBackgroundPresets'
 
@@ -44,5 +46,15 @@ describe('instanceBackgroundPresets', () => {
 
     const picked = new Set([v262.id, v263.id, v264.id, v121.id])
     expect(picked.size).toBe(4)
+  })
+
+  test('thumbnail helper safely passes through data/blob/empty URLs and non-bitmap environments', () => {
+    clearThumbnailBackgroundCache()
+    expect(getThumbnailBackgroundUrl('')).toBe('')
+    expect(getThumbnailBackgroundUrl('data:image/png;base64,abc')).toBe('data:image/png;base64,abc')
+    expect(getThumbnailBackgroundUrl('blob:https://example.com/123')).toBe('blob:https://example.com/123')
+    expect(getThumbnailBackgroundUrl('http://launcher/theme-media/custom.png')).toBe(
+      'http://launcher/theme-media/custom.png',
+    )
   })
 })

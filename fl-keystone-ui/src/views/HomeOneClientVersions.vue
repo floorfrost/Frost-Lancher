@@ -147,6 +147,8 @@
             <img
               :src="getCardBackgroundUrl(inst)"
               :alt="inst.name"
+              loading="lazy"
+              decoding="async"
               class="oc-version-img absolute inset-0 h-full w-full object-cover opacity-95 transition-all duration-300 group-hover:opacity-100 group-hover:scale-105"
             >
             <div class="oc-version-card__scrim absolute inset-0 pointer-events-none" />
@@ -218,6 +220,8 @@
           <img
             :src="getCardBackgroundUrl(inspected)"
             :alt="inspected.name"
+            loading="lazy"
+            decoding="async"
             class="oc-version-img h-full w-full object-cover"
           >
           <div

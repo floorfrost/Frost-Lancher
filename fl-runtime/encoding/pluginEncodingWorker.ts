@@ -13,6 +13,14 @@ export const pluginEncodingWorker: LauncherAppPlugin = async (app) => {
     { methods: ['decode', 'guessEncodingByBuffer'] },
     logger,
     Exception,
+    {
+      name: 'EncodingWorker',
+      resourceLimits: {
+        maxYoungGenerationSizeMb: 8,
+        maxOldGenerationSizeMb: 128,
+      },
+    },
+    8000,
   )
   app.registry.register(kEncodingWorker, encodingWorker)
   app.registryDisposer(dispose)

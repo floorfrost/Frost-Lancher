@@ -34,7 +34,7 @@ import AppearanceItems from '@/components/AppearanceItems.vue'
 import { kInstance } from '@/composables/instance'
 import { kInstanceTheme } from '@/composables/instanceTheme'
 import { useService } from '@/composables/service'
-import { kTheme } from '@/composables/theme'
+import { BackgroundType, kTheme } from '@/composables/theme'
 import { injection } from '@/util/inject'
 import { InstanceThemeServiceKey, ThemeServiceKey } from '@xmcl/runtime-api'
 import { useGamepadAction } from '@/composables/gamepad'
@@ -85,6 +85,19 @@ async function toggleInstanceTheme(enabled: boolean) {
         }
       }
       themeCopy.backgroundMusic = newMusic
+    }
+    // Background video is disabled for per-instance themes, so normalize
+    // inherited video presets to Image or None.
+    if (themeCopy.backgroundType === BackgroundType.VIDEO) {
+      if (themeCopy.backgroundImage?.type === 'video') {
+        themeCopy.backgroundImage = undefined
+      }
+      if (themeCopy.backgroundImageDark?.type === 'video') {
+        themeCopy.backgroundImageDark = undefined
+      }
+      themeCopy.backgroundType = themeCopy.backgroundImage?.type === 'image'
+        ? BackgroundType.IMAGE
+        : BackgroundType.NONE
     }
     instanceTheme.value = themeCopy
     await saveTheme()
