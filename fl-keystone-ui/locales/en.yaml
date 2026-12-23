@@ -821,12 +821,15 @@ launch:
   cancel: Cancel
   createShortcut: Create shortcut
   forceKill: Force Kill
+  installing: Installing
+  installingPercent: Installing {percent}%
   kill: Stop
   killServer: Stop Server
   launch: Launch
   launchAnyway: Launch Anyway
   launchAs: Launch as
   launchTo: Launch to
+  preparingInstall: Preparing installation...
 launchBlocked:
   launchBadVersion:
     description: The version {version} json is breaking. Maybe re-install this version?
@@ -2984,3 +2987,16 @@ bigPicture:
   qaExitDesc: Return to desktop mode
 updateNotes:
   title: Update Notes
+frostClient:
+  createModeTitle: Client & Version Setup
+  githubSourceBadge: Direct from GitHub
+  useWithTitle: Use with Frost Launcher Client
+  defaultBadge: Recommended
+  useWithDesc: Pre-configures Fabric and downloads Frost Launcher Client from GitHub with Wardrobe, Capes, Social & Minecraft News.
+  selectVersionLabel: Select Minecraft Version
+  fabricAutoBadge: 'Fabric {loader} (Auto)'
+  ornitheFabricBadge: 'Ornithe Fabric {loader} (Auto)'
+  java25AutoBadge: Java 25 Auto-Selected
+  java25RequiredBadge: Requires Java 25
+  useWithoutTitle: Use without Frost Launcher Client
+  useWithoutDesc: Standard Minecraft setup with full modloader choice (Vanilla, Forge, Fabric, Quilt, NeoForged) and any version.

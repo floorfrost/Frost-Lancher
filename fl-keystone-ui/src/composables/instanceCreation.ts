@@ -35,6 +35,16 @@ import { useNotifier } from './notifier'
 import { CreateInstanceOptions, Instance, InstanceData, InstanceFile } from '@xmcl/instance'
 import { withRendererAction } from '@/rendererAction'
 import { getErrorMessage } from '@/util/error'
+import {
+  DEFAULT_FROST_CLIENT_MANIFEST,
+  DEFAULT_FROST_CLIENT_MC_VERSION,
+  fetchFrostClientManifest,
+  getRecommendedFrostFabricLoader,
+  isFrostClientSupportedVersion,
+  normalizeFrostClientMcVersion,
+  resolveFrostClientBundleFiles,
+  type FrostClientManifest,
+} from './frostClientBundle'
 
 export type InstanceCreation = ReturnType<typeof useInstanceCreation>
 
@@ -225,11 +235,75 @@ export function useInstanceCreation(gameProfile: Ref<GameProfile>, instances: Re
    * restores it to `true` for the next manual creation.
    */
   const isManual = ref(true)
+  const defaultFrostClient = ref(false)
+  const useFrostClient = ref(false)
+  const frostClientManifest = shallowRef<FrostClientManifest>(DEFAULT_FROST_CLIENT_MANIFEST)
+  let manifestPromise: Promise<FrostClientManifest> | undefined
   const canCreate = computed(() => isManual.value || filesResolved.value)
+
+  function ensureFrostClientManifest() {
+    if (!manifestPromise) {
+      manifestPromise = fetchFrostClientManifest().then((manifest) => {
+        frostClientManifest.value = manifest
+        return manifest
+      })
+    }
+    return manifestPromise
+  }
+
+  function selectFrostClientVersion(
+    mcVersion?: string,
+    availableLoaders?: Array<{ version: string; stable?: boolean }>,
+  ) {
+    const mc = isFrostClientSupportedVersion(mcVersion ?? '')
+      ? mcVersion!
+      : normalizeFrostClientMcVersion(data.runtime.minecraft)
+    data.runtime.minecraft = mc
+    data.runtime.forge = ''
+    data.runtime.neoForged = ''
+    data.runtime.quiltLoader = ''
+    data.runtime.optifine = ''
+    data.runtime.labyMod = ''
+    data.runtime.horizon = ''
+    data.runtime.fabricLoader = getRecommendedFrostFabricLoader(
+      mc,
+      frostClientManifest.value,
+      availableLoaders,
+    )
+    data.version = ''
+  }
+
+  function setUseFrostClient(
+    enabled: boolean,
+    availableLoaders?: Array<{ version: string; stable?: boolean }>,
+  ) {
+    const wasEnabled = useFrostClient.value
+    useFrostClient.value = enabled
+    if (enabled && isManual.value && data.edition === 'java') {
+      void ensureFrostClientManifest()
+      selectFrostClientVersion(data.runtime.minecraft, availableLoaders)
+    } else if (!enabled && wasEnabled && isManual.value && data.edition === 'java') {
+      data.runtime.fabricLoader = ''
+      if (release.value) {
+        data.runtime.minecraft = release.value
+      }
+    }
+  }
+
+  function enableFrostClientDefault(
+    availableLoaders?: Array<{ version: string; stable?: boolean }>,
+  ) {
+    defaultFrostClient.value = true
+    void ensureFrostClientManifest()
+    if (isManual.value && data.edition === 'java') {
+      setUseFrostClient(true, availableLoaders)
+    }
+  }
 
   function prepareImport() {
     createdPath = ''
     isManual.value = false
+    useFrostClient.value = false
     error.value = null
     files.value = []
     filesResolved.value = false
@@ -295,6 +369,10 @@ export function useInstanceCreation(gameProfile: Ref<GameProfile>, instances: Re
     filesResolved.value = true
     loading.value = false
     isManual.value = true
+    useFrostClient.value = defaultFrostClient.value
+    if (defaultFrostClient.value) {
+      selectFrostClientVersion(DEFAULT_FROST_CLIENT_MC_VERSION)
+    }
     performanceProfile.value = 'performance'
     backgroundChoice.value = {
       mode: 'auto',
@@ -313,6 +391,11 @@ export function useInstanceCreation(gameProfile: Ref<GameProfile>, instances: Re
     backgroundChoice,
     selectedOptimizationMods,
     isManual,
+    useFrostClient,
+    frostClientManifest,
+    setUseFrostClient,
+    selectFrostClientVersion,
+    enableFrostClientDefault,
     canCreate,
     prepareImport,
     update,
@@ -356,6 +439,21 @@ export function useInstanceCreation(gameProfile: Ref<GameProfile>, instances: Re
             data.name = name
             // Convert reactive refs into plain serializable objects for service calls.
             const pendingFiles = JSON.parse(JSON.stringify(files.value)) as InstanceFile[]
+            if (isManual.value && data.edition === 'java' && useFrostClient.value) {
+              const manifest = await ensureFrostClientManifest().catch(() => frostClientManifest.value)
+              const targetMc = normalizeFrostClientMcVersion(data.runtime.minecraft)
+              if (!data.runtime.fabricLoader) {
+                data.runtime.fabricLoader = getRecommendedFrostFabricLoader(targetMc, manifest)
+              }
+              const frostFiles = resolveFrostClientBundleFiles(targetMc, manifest)
+              const existingPaths = new Set(pendingFiles.map((f) => f.path))
+              for (const file of frostFiles) {
+                if (!existingPaths.has(file.path)) {
+                  pendingFiles.push(file)
+                  existingPaths.add(file.path)
+                }
+              }
+            }
             const pendingUpstream = data.upstream
               ? JSON.parse(JSON.stringify(data.upstream))
               : undefined

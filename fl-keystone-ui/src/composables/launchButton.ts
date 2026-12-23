@@ -14,7 +14,7 @@ import { kInstanceVersionInstall } from './instanceVersionInstall'
 import { LaunchStatusDialogKey } from './launch'
 import { kUserContext } from './user'
 import { kLaunchTask } from './launchTask'
-import { TaskState, BedrockServiceKey, HorizonServiceKey } from '@xmcl/runtime-api'
+import { TaskState, BedrockServiceKey, HorizonServiceKey, type Tasks } from '@xmcl/runtime-api'
 import { getErrorMessage } from '@/util/error'
 import { useNotifier } from './notifier'
 import { useService } from './service'
@@ -30,6 +30,18 @@ export interface LaunchMenuItem {
   rightIcon?: string
   color?: string
   onClick?: () => void
+}
+
+export interface LaunchInstallProgress {
+  active: boolean
+  indeterminate: boolean
+  percent?: number
+  progressBytes: number
+  totalBytes: number
+  speed: number
+  task?: Tasks
+  preparingLabel: string
+  canCancel: boolean
 }
 
 export const kLaunchButton: InjectionKey<ReturnType<typeof useLaunchButton>> =
@@ -226,13 +238,13 @@ export function useLaunchButton() {
 
   const {
     task: installTask,
-    progress: installProgress,
+    progress: bedrockInstallProgress,
     total: installTotal,
   } = useTask((t) => t.type === 'installBedrock')
   const isInstalling = computed(() => installTask.value !== undefined)
   const installPercentage = computed(() => {
     if (installTotal.value > 0) {
-      return Math.round((installProgress.value / installTotal.value) * 100)
+      return Math.round((bedrockInstallProgress.value / installTotal.value) * 100)
     }
     return 0
   })
@@ -256,10 +268,20 @@ export function useLaunchButton() {
   const { issue: javaIssue } = injection(kInstanceJavaDiagnose)
   const { isValidating: isRefreshingVersion } = injection(kInstanceVersion)
   const { launch, launching, gameProcesses, count, abort } = injection(kInstanceLaunch)
-  const { status, cancel } = injection(kLaunchTask)
-  const { instanceInstallStatus } = injection(kInstanceFiles)
+  const {
+    status,
+    cancel,
+    task: activeLaunchTask,
+    progress: launchTaskProgress,
+    total: launchTaskTotal,
+    percent: launchTaskPercent,
+    indeterminate: launchTaskIndeterminate,
+    speed: launchTaskSpeed,
+  } = injection(kLaunchTask)
+  const { instanceInstallStatus, isResumingInstall } = injection(kInstanceFiles)
 
   const fixingInstance = computed(() => isInstanceFixing(path.value))
+  const resumingFiles = computed(() => isResumingInstall(path.value) ?? false)
   const { launchMenuItems, issues, fixInstanceFileIssue, loadingInstanceFiles } =
     useInstanceLaunchMenuItems()
 
@@ -272,6 +294,65 @@ export function useLaunchButton() {
   const hasTaskRunning = computed(() => status.value === TaskState.Running)
 
   const { t, locale } = useI18n()
+
+  const installProgress = computed<LaunchInstallProgress>(() => {
+    if (isHorizon.value && isHorizonBusy.value) {
+      const tTask = horizonPrepareTask.value ?? horizonInstallTask.value
+      const totalBytes = horizonPrepareTask.value ? horizonPrepareTotal.value : horizonInstallTotal.value
+      const progressBytes = horizonPrepareTask.value ? horizonPrepareProgress.value : horizonInstallProgress.value
+      const hasTotal = totalBytes > 0
+      return {
+        active: true,
+        indeterminate: !hasTotal,
+        percent: hasTotal ? Math.min(100, Math.max(0, horizonProgressPct.value)) : undefined,
+        progressBytes: Math.max(0, progressBytes),
+        totalBytes,
+        speed: 0,
+        task: tTask,
+        preparingLabel: t('launch.preparingInstall'),
+        canCancel: false,
+      }
+    }
+    if (isBedrock.value && isInstalling.value) {
+      const hasTotal = installTotal.value > 0
+      return {
+        active: true,
+        indeterminate: !hasTotal,
+        percent: hasTotal ? Math.min(100, Math.max(0, installPercentage.value)) : undefined,
+        progressBytes: Math.max(0, bedrockInstallProgress.value),
+        totalBytes: installTotal.value,
+        speed: 0,
+        task: installTask.value,
+        preparingLabel: t('launch.preparingInstall'),
+        canCancel: false,
+      }
+    }
+    if (hasTaskRunning.value || fixingInstance.value || resumingFiles.value) {
+      const running = hasTaskRunning.value
+      return {
+        active: true,
+        indeterminate: !running || launchTaskIndeterminate.value,
+        percent: running ? launchTaskPercent.value : undefined,
+        progressBytes: running ? launchTaskProgress.value : 0,
+        totalBytes: running ? launchTaskTotal.value : -1,
+        speed: running ? launchTaskSpeed.value : 0,
+        task: running ? activeLaunchTask.value : undefined,
+        preparingLabel: t('launch.preparingInstall'),
+        canCancel: running,
+      }
+    }
+    return {
+      active: false,
+      indeterminate: false,
+      percent: undefined,
+      progressBytes: 0,
+      totalBytes: -1,
+      speed: 0,
+      task: undefined,
+      preparingLabel: '',
+      canCancel: false,
+    }
+  })
   const { notify } = useNotifier()
   const transition = computed(() => {
     const currentPath = path.value
@@ -314,6 +395,9 @@ export function useLaunchButton() {
       hasGameRunning,
       noUserLaunched,
       hasTaskRunning,
+      fixingInstance,
+      resumingFiles,
+      launchTaskPercent,
       issues,
 
       javaIssue,
@@ -334,7 +418,7 @@ export function useLaunchButton() {
       // the same in that case, so without this the cached `menu` text is stale.
       launchMenuItems,
     ],
-    ([launching, hasGameRunning, noUserLaunched, hasTaskRunning, issues]) => {
+    ([launching, hasGameRunning, noUserLaunched, hasTaskRunning, fixingInstance, resumingFiles, taskPercent, issues]) => {
       console.log('update launch button facade')
       if (isHorizon.value) {
         if (launching) {
@@ -505,12 +589,18 @@ export function useLaunchButton() {
         }
         return
       }
-      if (hasTaskRunning) {
+      if (hasTaskRunning || fixingInstance || resumingFiles) {
+        const pct = hasTaskRunning ? taskPercent : undefined
         launchButtonFacade.value = {
-          icon: 'pause',
-          text: t('task.pause'),
+          icon: hasTaskRunning ? 'pause' : 'get_app',
+          text:
+            pct !== undefined
+              ? t('launch.installingPercent', { percent: pct })
+              : `${t('launch.installing')}...`,
           color: 'blue',
-          onClick: () => cancel(),
+          onClick: () => {
+            if (hasTaskRunning) cancel()
+          },
         }
       } else if (launching) {
         launchButtonFacade.value = {
@@ -637,7 +727,13 @@ export function useLaunchButton() {
    * Such rejections are intentional and not propagated.
    */
   async function onClick() {
-    if ((loading.value || (!isHorizon.value && !isBedrock.value && transition.value)) && !launching.value) return
+    if (
+      !hasTaskRunning.value &&
+      (loading.value || (!isHorizon.value && !isBedrock.value && transition.value)) &&
+      !launching.value
+    ) {
+      return
+    }
     const instancePath = path.value
     if (!instancePath) return
     if (!await runLaunchButtonPreflight(launching.value && !hasTaskRunning.value, abort, listeners)) return
@@ -665,5 +761,6 @@ export function useLaunchButton() {
     leftIcon,
     horizonLocked,
     menuItems,
+    installProgress,
   }
 }

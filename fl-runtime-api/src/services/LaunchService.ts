@@ -95,6 +95,11 @@ export interface LaunchOptions {
    */
   frostCustomCapeUrl?: string
   /**
+   * Optional signed-in Frost Firebase session credentials forwarded to launched
+   * Frost Launcher Client instances for automatic Social/Wardrobe login.
+   */
+  frostAuth?: FrostLaunchAuth
+  /**
    * Hide launcher after game started
    */
   hideLauncher?: boolean
@@ -152,6 +157,15 @@ export interface LaunchOptions {
    * Resolution settings for Minecraft
    */
   resolution?: { width?: number; height?: number; fullscreen?: boolean; monitor?: string }
+}
+
+export interface FrostLaunchAuth {
+  uid: string
+  email: string
+  displayName: string
+  idToken: string
+  refreshToken: string
+  expiresAtMs: number
 }
 
 export interface GameProcess {

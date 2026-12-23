@@ -583,6 +583,7 @@ async function installCollectionToInstance(newPath: string) {
 const onCreate = async () => {
   const isBedrock = creation.data.edition === 'bedrock'
   const isHorizon = creation.data.edition === 'horizon' || Boolean(creation.data.runtime.horizon)
+  const targetRuntime = JSON.parse(JSON.stringify(creation.data.runtime))
   if (isBedrock) {
     if (!hasMinecraftLicense.value) {
       notify({
@@ -618,7 +619,7 @@ const onCreate = async () => {
       console.error(e)
     }
   } else if (!isHorizon && newPath === path.value) {
-    await fix().catch(() => {})
+    await fix(newPath, undefined, targetRuntime).catch(() => {})
   }
   // TODO: re-enable installing a selected collection into the new instance
   // once the Add Instance collection UX is redesigned.

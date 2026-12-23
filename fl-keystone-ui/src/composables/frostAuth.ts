@@ -292,6 +292,37 @@ export async function runOneTimeProfileResetMigration(
   return true
 }
 
+export interface FrostAuthHandoff {
+  uid: string
+  email: string
+  displayName: string
+  idToken: string
+  refreshToken: string
+  expiresAtMs: number
+}
+
+export async function getFrostAuthHandoff(): Promise<FrostAuthHandoff | undefined> {
+  const user = frostUser.value ?? getFrostFirebaseAuth().currentUser
+  if (!user?.uid || !user.refreshToken) return undefined
+  try {
+    const tokenResult = await user.getIdTokenResult()
+    const parsedExp = tokenResult.expirationTime ? Date.parse(tokenResult.expirationTime) : NaN
+    const expiresAtMs = Number.isFinite(parsedExp) ? parsedExp : Date.now() + 50 * 60_000
+    const email = user.email?.trim() || ''
+    const displayName = user.displayName?.trim() || email.split('@')[0]?.trim() || 'Player'
+    return {
+      uid: user.uid,
+      email,
+      displayName,
+      idToken: tokenResult.token,
+      refreshToken: user.refreshToken,
+      expiresAtMs,
+    }
+  } catch {
+    return undefined
+  }
+}
+
 export function useFrostAuth() {
   ensureAuthListener()
   const loading = ref(false)

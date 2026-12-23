@@ -2,6 +2,10 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { computed, effectScope, ref, shallowRef, watch } from 'vue'
 import type { GameProfile } from '@xmcl/user'
 import {
+  DEFAULT_FROST_CLIENT_MANIFEST,
+  resetFrostClientManifestCache,
+} from './frostClientBundle'
+import {
   applyInstanceLinkPreferences,
   useInstanceCreation,
   type InstanceLinkOperations,
@@ -134,10 +138,15 @@ describe('useInstanceCreation', () => {
 
   beforeEach(() => {
     vi.resetAllMocks()
+    resetFrostClientManifestCache()
     for (const [name, value] of Object.entries({ ref, shallowRef, computed, watch })) {
       vi.stubGlobal(name, value)
     }
     vi.stubGlobal('useI18n', () => ({ t: (key: string) => key }))
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => DEFAULT_FROST_CLIENT_MANIFEST,
+    }))
     vi.stubGlobal('rendererTelemetry', {
       startAction: vi.fn().mockResolvedValue({ id: 'create', traceparent: 'trace' }),
       endAction,
@@ -286,5 +295,57 @@ describe('useInstanceCreation', () => {
       }),
     )
     expect(form.backgroundChoice.value).toEqual({ mode: 'auto', presetId: '', customFilePath: '' })
+  })
+
+  test('attaches Frost Launcher Client Fabric runtime and GitHub mods when Frost Client mode is active', async () => {
+    const form = createForm()
+    form.enableFrostClientDefault()
+    expect(form.useFrostClient.value).toBe(true)
+    expect(form.data.runtime.minecraft).toBe('26.4')
+    expect(form.data.runtime.fabricLoader).toBeTruthy()
+
+    form.selectFrostClientVersion('1.8.9')
+    expect(form.data.runtime.minecraft).toBe('1.8.9')
+    expect(form.data.runtime.fabricLoader).toBe('0.20.1')
+
+    await expect(form.create()).resolves.toBe('C:\\instances\\pack')
+    expect(services.createInstance).toHaveBeenCalledWith(expect.objectContaining({
+      runtime: expect.objectContaining({
+        minecraft: '1.8.9',
+        fabricLoader: '0.20.1',
+      }),
+    }))
+    expect(services.installInstanceFiles).toHaveBeenCalledWith(expect.objectContaining({
+      path: 'C:\\instances\\pack',
+      oldFiles: [],
+      files: expect.arrayContaining([
+        expect.objectContaining({
+          path: 'mods/polyplus-2.7.12+1.8.9.jar',
+          downloads: [expect.stringContaining('https://github.com/floorfrost/Frost-Launcher-Client/releases/download/')],
+        }),
+        expect.objectContaining({ path: 'mods/OneConfig-1.8.9-ornithe-1.12.1.jar' }),
+      ]),
+    }))
+    // Resets back to default Frost Client mode cleanly
+    expect(form.useFrostClient.value).toBe(true)
+    expect(form.data.runtime.minecraft).toBe('26.4')
+  })
+
+  test('switches cleanly to standard vanilla flow when Use without Frost Launcher Client is chosen', async () => {
+    const form = createForm()
+    form.enableFrostClientDefault()
+    form.setUseFrostClient(false)
+    expect(form.useFrostClient.value).toBe(false)
+    expect(form.data.runtime.fabricLoader).toBe('')
+    expect(form.data.runtime.minecraft).toBe('1.20.1')
+
+    await expect(form.create()).resolves.toBe('C:\\instances\\pack')
+    expect(services.installInstanceFiles).not.toHaveBeenCalled()
+    expect(services.createInstance).toHaveBeenCalledWith(expect.objectContaining({
+      runtime: expect.objectContaining({
+        minecraft: '1.20.1',
+        fabricLoader: '',
+      }),
+    }))
   })
 })

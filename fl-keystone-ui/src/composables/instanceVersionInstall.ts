@@ -286,6 +286,82 @@ export function useInstanceVersionInstallInstruction(
     return markRaw(result)
   }
 
+  const fixingInstance = shallowRef<Record<string, boolean>>({})
+  function isInstanceFixing(instancePath: string) {
+    return fixingInstance.value[instancePath] === true
+  }
+
+  function setFixing(instancePath: string, active: boolean) {
+    fixingInstance.value = {
+      ...fixingInstance.value,
+      [instancePath]: active,
+    }
+  }
+
+  function notifyInstallError(e: unknown, action: RendererActionScope) {
+    action.fail(e)
+    const err = e as Error
+    const code =
+      typeof e === 'object' && e && 'code' in e && typeof e.code === 'string'
+        ? e.code
+        : undefined
+    const isPermissionError = code === 'EPERM' || code === 'EACCES'
+    const isDiskFull = code === 'ENOSPC'
+    const isDownloadFailure = isDownloadError(e)
+    const isBackendUnresponsiveError =
+      (err?.message?.includes('reply was never sent') ?? false) ||
+      (err?.message?.includes('render frame was disposed') ?? false)
+
+    if (err.name && !isPermissionError && !isDiskFull && !isDownloadFailure) {
+      if (isBackendUnresponsiveError) {
+        err.name = 'LauncherBackendUnresponsiveError'
+      } else if (err.name === 'Error') {
+        err.name = 'InstallInstallInstructionError'
+      }
+      void trackRendererException(err)
+    }
+
+    if (isBackendUnresponsiveError) {
+      notify({
+        title: t('errors.InstallBackendUnresponsive.title'),
+        body: t('errors.InstallBackendUnresponsive.body'),
+        level: 'error',
+      })
+    } else if (isPermissionError) {
+      notify({
+        title: t('errors.InstallPermissionDenied.title'),
+        body: t('errors.InstallPermissionDenied.body'),
+        level: 'error',
+      })
+    } else if (isDiskFull) {
+      notify({
+        title: t('errors.DiskIsFull'),
+        level: 'error',
+      })
+    } else if (!isDownloadFailure) {
+      notify({
+        title: t('errors.InstallInstructionFailed.title'),
+        body: t('errors.InstallInstructionFailed.body', {
+          name: err?.name ?? 'Error',
+          message: err?.message ?? '',
+        }),
+        level: 'error',
+      })
+    }
+  }
+
+  function isSameRuntime(a: PartialRuntimeVersions, b?: PartialRuntimeVersions) {
+    return (
+      a.minecraft === b?.minecraft &&
+      a.forge === b?.forge &&
+      a.fabricLoader === b?.fabricLoader &&
+      a.optifine === b?.optifine &&
+      a.neoForged === b?.neoForged &&
+      a.labyMod === b?.labyMod &&
+      a.quiltLoader === b?.quiltLoader
+    )
+  }
+
   async function handleInstallInstruction(
     instruction: InstanceInstallInstruction,
     parentAction?: RendererActionScope,
@@ -295,19 +371,8 @@ export function useInstanceVersionInstallInstruction(
       'user_action.instance.install',
       async (action) => {
         const commit = (version: string) => {
-          // due to the async, we need to check if the instance is still proper to edit
-          const old = instruction.runtime
           const inst = instances.value.find((i) => i.path === instruction.instance)
-          const cur = inst?.runtime
-          const valid =
-            old.minecraft === cur?.minecraft &&
-            old.forge === cur?.forge &&
-            old.fabricLoader === cur?.fabricLoader &&
-            old.optifine === cur?.optifine &&
-            old.neoForged === cur?.neoForged &&
-            old.labyMod === cur?.labyMod &&
-            old.quiltLoader === cur?.quiltLoader
-          if (!valid) return
+          if (!isSameRuntime(instruction.runtime, inst?.runtime)) return
           if (instruction.version !== inst?.version) return
 
           return action.run(() =>
@@ -332,73 +397,7 @@ export function useInstanceVersionInstallInstruction(
             refreshResolvedVersion()
           }
         } catch (e) {
-          action.fail(e)
-          const err = e as Error
-          const code =
-            typeof e === 'object' && e && 'code' in e && typeof e.code === 'string'
-              ? e.code
-              : undefined
-          const isPermissionError = code === 'EPERM' || code === 'EACCES'
-          const isDiskFull = code === 'ENOSPC'
-          const isDownloadFailure = isDownloadError(e)
-          // The main process never replied to a `service-call` IPC invoke even
-          // though this renderer is still alive to catch the rejection. That means
-          // the IPC bridge to the backend is broken - nothing else in the launcher
-          // will work either, and retrying the install in place cannot recover it.
-          // The only real fix is to relaunch, so we surface a clear "please restart"
-          // hint instead of a generic install-failed toast.
-          const isBackendUnresponsiveError =
-            (err?.message?.includes('reply was never sent') ?? false) ||
-            (err?.message?.includes('render frame was disposed') ?? false)
-
-          // Only report unknown failures to telemetry. Environment errors
-          // (anti-virus, disk full, broken network) are not bugs and otherwise
-          // generate per-user storms - the user already gets a clear toast below.
-          if (err.name && !isPermissionError && !isDiskFull && !isDownloadFailure) {
-            if (isBackendUnresponsiveError) {
-              // Otherwise reported as a generic 'Error'. Give it a distinct,
-              // searchable name so the broken-IPC signal is not silently lumped
-              // together with genuine install bugs.
-              err.name = 'LauncherBackendUnresponsiveError'
-            } else if (err.name === 'Error') {
-              err.name = 'InstallInstallInstructionError'
-            }
-            void trackRendererException(err)
-          }
-
-          // Always tell the user *something* went wrong. Previously only EPERM
-          // produced a (hard-coded English) notification; every other install
-          // failure was silently swallowed and the user just saw the install
-          // button keep failing with no explanation.
-          if (isBackendUnresponsiveError) {
-            notify({
-              title: t('errors.InstallBackendUnresponsive.title'),
-              body: t('errors.InstallBackendUnresponsive.body'),
-              level: 'error',
-            })
-          } else if (isPermissionError) {
-            notify({
-              title: t('errors.InstallPermissionDenied.title'),
-              body: t('errors.InstallPermissionDenied.body'),
-              level: 'error',
-            })
-          } else if (isDiskFull) {
-            notify({
-              title: t('errors.DiskIsFull'),
-              level: 'error',
-            })
-          } else if (isDownloadFailure) {
-            // Download failures remain visible and actionable in the task manager.
-          } else {
-            notify({
-              title: t('errors.InstallInstructionFailed.title'),
-              body: t('errors.InstallInstructionFailed.body', {
-                name: err?.name ?? 'Error',
-                message: err?.message ?? '',
-              }),
-              level: 'error',
-            })
-          }
+          notifyInstallError(e, action)
         }
       },
       {
@@ -408,70 +407,107 @@ export function useInstanceVersionInstallInstruction(
     )
   }
 
-  const fixingInstance = shallowRef<Record<string, boolean>>({})
-  function isInstanceFixing(path: string) {
-    return fixingInstance.value[path] === true
+  async function handleDirectInstall(
+    instancePath: string,
+    runtime: PartialRuntimeVersions,
+    parentAction?: RendererActionScope,
+  ) {
+    return runRendererAction(
+      parentAction,
+      'user_action.instance.install',
+      async (action) => {
+        try {
+          const version = await install(runtime, instancePath, '', action)
+          const inst = instances.value.find((i) => i.path === instancePath)
+          if (isSameRuntime(runtime, inst?.runtime) && version && version !== inst?.version) {
+            await action.run(() =>
+              editInstance({
+                instancePath,
+                version,
+              }),
+            )
+          }
+          refreshResolvedVersion()
+        } catch (e) {
+          notifyInstallError(e, action)
+        }
+      },
+      {
+        'game.side': 'client',
+        'loader.type': getLoaderType(runtime),
+      },
+    )
   }
 
-  async function fix(instancePath = path.value, parentAction?: RendererActionScope) {
+  async function fix(
+    instancePath = path.value,
+    parentAction?: RendererActionScope,
+    fallbackRuntime?: PartialRuntimeVersions,
+  ) {
     const inst = instruction.value
-    if (!inst || inst.instance !== instancePath) {
+    const matchedInstruction = inst && inst.instance === instancePath ? inst : undefined
+    if (!matchedInstruction && !fallbackRuntime) {
       return
     }
-    // await refreshResolvedVersion()
+    const targetRuntime = matchedInstruction?.runtime ?? fallbackRuntime!
     const last = resolvedVersion.value
-    const lock = getInstanceLock(inst.instance)
-    fixingInstance.value = {
-      ...fixingInstance.value,
-      [inst.instance]: true,
-    }
+    const lock = getInstanceLock(instancePath)
+    setFixing(instancePath, true)
     try {
       await runRendererAction(
         parentAction,
         'user_action.instance.repair',
         async (action) => {
           await lock
-            .runExclusive(() => handleInstallInstruction(inst, action))
+            .runExclusive(() =>
+              matchedInstruction
+                ? handleInstallInstruction(matchedInstruction, action)
+                : handleDirectInstall(instancePath, targetRuntime, action),
+            )
             .catch((error) => {
               action.fail(error)
             })
           if (last === resolvedVersion.value) {
             await update(last, javas.value, action)
           }
+          refreshResolvedVersion()
         },
         {
-          'loader.type': getLoaderType(inst.runtime),
+          'loader.type': getLoaderType(targetRuntime),
         },
       )
     } finally {
-      fixingInstance.value = {
-        ...fixingInstance.value,
-        [inst.instance]: false,
-      }
+      setFixing(instancePath, false)
     }
   }
 
   async function installRuntime(instancePath: string, runtime: RuntimeVersions) {
     const lock = getInstanceLock(instancePath)
-    return withRendererAction(
-      'user_action.instance.install',
-      (action) =>
-        lock.runExclusive(async () => {
-          const version = await install(runtime, instancePath, '', action)
-          await action.run(() =>
-            editInstance({
-              instancePath,
-              runtime,
-              version,
-            }),
-          )
-          return version
-        }),
-      {
-        'game.side': 'client',
-        'loader.type': getLoaderType(runtime),
-      },
-    )
+    setFixing(instancePath, true)
+    try {
+      return await withRendererAction(
+        'user_action.instance.install',
+        (action) =>
+          lock.runExclusive(async () => {
+            const version = await install(runtime, instancePath, '', action)
+            await action.run(() =>
+              editInstance({
+                instancePath,
+                runtime,
+                version,
+              }),
+            )
+            refreshResolvedVersion()
+            return version
+          }),
+        {
+          'game.side': 'client',
+          'loader.type': getLoaderType(runtime),
+        },
+      )
+    } finally {
+      setFixing(instancePath, false)
+    }
   }
 
   watch(

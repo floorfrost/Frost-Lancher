@@ -1,25 +1,40 @@
 <template>
-  <!-- Install Status when task is running -->
+  <!-- Install Status when installing / fixing / downloading -->
   <div
-    v-if="status === 0"
-    class="frost-glass-task-pill w-48 cursor-pointer select-none text-slate-600 dark:text-gray-400 hover:text-unset transition-all flex flex-col gap-1"
+    v-if="installProgress.active"
+    data-testid="launch-install-status"
+    class="frost-glass-task-pill w-[272px] max-w-full cursor-pointer select-none text-slate-600 dark:text-gray-300 transition-all flex flex-col gap-1.5"
     @click="showTask()"
   >
-    <span class="whitespace-nowrap text-center text-sm font-bold text-slate-900 dark:text-white/90">
-      {{ taskName }}
-    </span>
+    <div class="flex items-center justify-between gap-2 text-xs leading-tight">
+      <span class="inline-flex items-center gap-1.5 font-bold text-slate-900 dark:text-white/95 shrink-0">
+        <span class="h-2 w-2 rounded-full bg-sky-400 animate-pulse" aria-hidden="true" />
+        <span>
+          {{
+            !installProgress.indeterminate && installProgress.percent !== undefined
+              ? t('launch.installingPercent', { percent: installProgress.percent })
+              : `${t('launch.installing')}...`
+          }}
+        </span>
+      </span>
+      <span class="tabular-nums text-[11px] font-medium text-slate-600 dark:text-white/75 truncate">
+        {{ progressMetaText }}
+      </span>
+    </div>
+
     <v-progress-linear
       rounded
       color="primary"
-      :model-value="percentage"
+      :indeterminate="installProgress.indeterminate"
+      :model-value="installProgress.percent ?? 0"
       height="6"
     />
-    <span class="whitespace-nowrap text-center text-xs text-slate-600 dark:text-white/70">
-      {{
-        task?.type === 'prepareHorizon'
-          ? `${Math.max(0, Math.min(100, Math.round(percentage || 0)))}%`
-          : getExpectedSize(Math.abs(progress)) + ' / ' + getExpectedSize(Math.abs(total))
-      }}
+
+    <span
+      v-shared-tooltip="() => installWhatText"
+      class="truncate text-[11px] font-medium text-slate-700 dark:text-white/80 leading-tight"
+    >
+      {{ installWhatText }}
     </span>
   </div>
   <!-- Launch Button Status Menu -->
@@ -73,27 +88,51 @@
 </template>
 <script lang="ts" setup>
 import { kLaunchButton } from '@/composables/launchButton'
-import { kLaunchTask } from '@/composables/launchTask'
 import { useLocalizedTaskFunc } from '@/composables/task'
 import { useDialog } from '@/composables/dialog'
 import { useInFocusMode } from '@/composables/uiLayout'
+import { vSharedTooltip } from '@/directives/sharedTooltip'
 import { injection } from '@/util/inject'
 import { getExpectedSize } from '@/util/size'
 import HomeLaunchButtonStatusItem from './HomeLaunchButtonStatusItem.vue'
-import { } from '@xmcl/runtime-api'
 
 defineProps<{ active?: boolean }>()
 
 // Install status
-const { progress, total, status, task } = injection(kLaunchTask)
+const { t } = useI18n()
+const { loading, menuItems, installProgress } = injection(kLaunchButton)
 const localizeTask = useLocalizedTaskFunc()
-const taskName = computed(() => task.value ? localizeTask(task.value).title : '')
 const { show: showTask } = useDialog('task')
-const percentage = computed(() => progress.value / total.value * 100)
+
+const localizedTask = computed(() =>
+  installProgress.value.task ? localizeTask(installProgress.value.task) : undefined,
+)
+
+const installWhatText = computed(() => {
+  const info = localizedTask.value
+  if (!info) {
+    return installProgress.value.preparingLabel
+  }
+  if (info.subtitle && info.subtitle !== info.title) {
+    return `${info.title} · ${info.subtitle}`
+  }
+  return info.title || installProgress.value.preparingLabel
+})
+
+const progressMetaText = computed(() => {
+  const p = installProgress.value
+  if (p.totalBytes > 0) {
+    const sizeText = `${getExpectedSize(p.progressBytes)} / ${getExpectedSize(p.totalBytes)}`
+    if (p.speed > 0) {
+      return `${sizeText} · ${getExpectedSize(p.speed)}/s`
+    }
+    return sizeText
+  }
+  return ''
+})
 
 // Launch button status menu
 const inFoucsMode = useInFocusMode()
-const { loading, menuItems } = injection(kLaunchButton)
 
 let handle: any
 const showMenu = ref(false)

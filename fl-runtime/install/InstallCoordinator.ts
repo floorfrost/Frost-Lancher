@@ -12,11 +12,11 @@ import {
   createProfileInstallWorkflow,
   createQuiltInstallWorkflow,
   DEFAULT_FORGE_MAVEN,
-  DEFAULT_META_URL_FABRIC,
   DEFAULT_META_URL_QUILT,
   DEFAULT_RESOURCE_ROOT_URL,
   diagnoseInstallation,
   diagnoseServerInstallation,
+  getFabricProfileUrls,
   InstallError,
   JarOption,
   LibrariesTrackerEvents,
@@ -909,21 +909,16 @@ export class InstallCoordinator {
       task,
     )
     try {
-      const profilePath =
-        side === 'client'
-          ? `/v2/versions/loader/${minecraft}/${loader}/profile/json`
-          : `/v2/versions/loader/${minecraft}/${loader}/server/json`
-      const profileUrls = [
-        ...(shouldOverrideApiSet(this.settings, this.gfw.inside)
-          ? getApiSets(this.settings).map((set) => `${set.url}/fabric-meta${profilePath}`)
-          : []),
-        `${DEFAULT_META_URL_FABRIC}${profilePath}`,
-      ]
+      const isOrnithe = minecraft === '1.8.9'
+      const mirrorBaseUrls = !isOrnithe && shouldOverrideApiSet(this.settings, this.gfw.inside)
+        ? getApiSets(this.settings).map((set) => set.url)
+        : []
+      const profileUrls = getFabricProfileUrls(minecraft, loader, side, mirrorBaseUrls)
       const workflow = createFabricInstallWorkflow({
         minecraft: this.getPath(),
         minecraftVersion: minecraft,
         version: loader,
-        inheritsFrom: base,
+        inheritsFrom: base ?? (isOrnithe ? minecraft : undefined),
         side,
         profileUrls,
       })

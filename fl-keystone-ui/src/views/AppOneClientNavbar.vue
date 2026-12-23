@@ -141,15 +141,27 @@
       <button
         type="button"
         v-shared-tooltip.bottom="() => taskTooltip"
-        class="oc-icon-btn relative"
+        :class="taskCount > 0 ? 'oc-hero-nav-task inline-flex items-center gap-1.5 h-8 px-2.5 rounded-full text-xs font-semibold border border-[var(--oc-border)] bg-[var(--oc-ghost)] cursor-pointer relative' : 'oc-icon-btn relative'"
         :style="{ color: primaryFg }"
         :aria-label="taskTooltip"
         @click="showTaskDialog()"
       >
-        <v-icon size="20">assignment</v-icon>
         <span
           v-if="taskCount > 0"
-          class="oc-badge bg-[var(--oc-brand)] text-white"
+          class="h-2 w-2 rounded-full bg-[var(--oc-brand)] animate-pulse shrink-0"
+          aria-hidden="true"
+        />
+        <v-icon v-else size="20">assignment</v-icon>
+        <span v-if="taskCount > 0" class="tabular-nums truncate max-w-[140px]">
+          {{
+            !overallTaskProgress.indeterminate && overallTaskProgress.total > 0
+              ? t('launch.installingPercent', { percent: Math.round(overallTaskProgress.percent) })
+              : `${t('launch.installing')}...`
+          }}
+        </span>
+        <span
+          v-if="taskCount > 0"
+          class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--oc-brand)] text-white text-[10px] font-bold leading-none"
         >
           {{ taskCount > 9 ? '9+' : taskCount }}
         </span>
@@ -441,7 +453,7 @@ import { useOneClientLayout } from '@/composables/oneClientLayout'
 import { IS_ANDROID } from '@/composables/platformTarget'
 import { kSettingsState } from '@/composables/setting'
 import { useInjectSidebarSettings } from '@/composables/sidebarSettings'
-import { useTaskCount } from '@/composables/task'
+import { useLocalizedTaskFunc, useTaskOverallProgress } from '@/composables/task'
 import { kTheme } from '@/composables/theme'
 import { kTutorial } from '@/composables/tutorial'
 import { kNetworkStatus } from '@/composables/useNetworkStatus'
@@ -488,14 +500,20 @@ const paletteShown = useCommandPaletteVisible()
 const { maximize, minimize, close } = windowController
 const { shouldShiftBackControl, hideWindowControl } = useWindowStyle()
 
-const { count: taskCount } = useTaskCount()
+const { count: taskCount, progress: overallTaskProgress, runningTasks } = useTaskOverallProgress()
+const localizeTask = useLocalizedTaskFunc()
 const networkStatus = inject(kNetworkStatus, undefined)?.status ?? ref(null)
 const taskSpeedText = computed(() => networkStatus.value?.downloadSpeed
   ? `${getExpectedSize(networkStatus.value.downloadSpeed)}/s`
   : '')
 const taskTooltip = computed(() => {
   if (taskCount.value === 0) return t('task.empty')
-  const base = t('task.nTaskRunning', { count: taskCount.value })
+  const first = runningTasks.value[0]
+  const currentTitle = first ? localizeTask(first).title : ''
+  const pct = !overallTaskProgress.value.indeterminate && overallTaskProgress.value.total > 0
+    ? `${Math.round(overallTaskProgress.value.percent)}%`
+    : ''
+  const base = [t('launch.installing'), currentTitle, pct].filter(Boolean).join(' · ')
   return taskSpeedText.value ? `${base} · ${taskSpeedText.value}` : base
 })
 

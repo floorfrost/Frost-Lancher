@@ -15,6 +15,7 @@ import {
 import useSWRV from 'swrv'
 import { InjectionKey, Ref } from 'vue'
 import { useGlobalSettings, useSettingsState } from './setting'
+import { getFrostAuthHandoff } from './frostAuth'
 import { useFrostCosmetics } from './frostCosmetics'
 import { toStaticCapePngDataUrl } from './animatedCape'
 import {
@@ -186,6 +187,13 @@ export function useInstanceLaunch(
         } catch {
           // Non-fatal: still launch even if cape normalization fails
         }
+      }
+    }
+
+    if (!dry && side === 'client' && !overrides?.frostAuth) {
+      const authHandoff = await getFrostAuthHandoff()
+      if (authHandoff) {
+        resolvedOverrides = { ...resolvedOverrides, frostAuth: authHandoff }
       }
     }
 

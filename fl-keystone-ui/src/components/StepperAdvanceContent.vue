@@ -1,6 +1,136 @@
 <template>
   <div style="background: transparent; width: 100%">
+    <template v-if="isManual && data.edition === 'java'">
+      <v-list-subheader class="mb-2 px-0 frost-client-subheader">
+        <div class="w-full flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <v-icon size="small" color="cyan">ac_unit</v-icon>
+            <span class="font-bold text-sm">{{ t('frostClient.createModeTitle') }}</span>
+          </div>
+          <v-chip size="x-small" color="cyan" variant="tonal" class="font-bold">
+            {{ t('frostClient.githubSourceBadge') }}
+          </v-chip>
+        </div>
+      </v-list-subheader>
+
+      <div class="flex flex-col gap-3 mb-4">
+        <div
+          data-testid="add-instance-frost-client-enable"
+          role="button"
+          tabindex="0"
+          class="profile-card frost-choice-card--with cursor-pointer p-4 rounded-xl border transition-all select-none"
+          :class="useFrostClient
+            ? 'frost-choice-card--selected border-cyan-400 bg-cyan-400/10 shadow-lg shadow-cyan-400/10'
+            : 'border-white/10 bg-white/5 hover:border-white/20'"
+          @click="setUseFrostClient(true, fabricVersions)"
+          @keydown.enter.prevent="setUseFrostClient(true, fabricVersions)"
+          @keydown.space.prevent="setUseFrostClient(true, fabricVersions)"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-start gap-3">
+              <div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 bg-cyan-400/15 text-cyan-300 mt-0.5">
+                <v-icon size="20">shield</v-icon>
+              </div>
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-bold text-sm text-white">{{ t('frostClient.useWithTitle') }}</span>
+                  <v-chip size="x-small" color="cyan" variant="flat" class="font-bold uppercase tracking-wider">
+                    {{ t('frostClient.defaultBadge') }}
+                  </v-chip>
+                </div>
+                <div class="text-xs text-medium-emphasis mt-0.5">
+                  {{ t('frostClient.useWithDesc') }}
+                </div>
+              </div>
+            </div>
+            <v-icon v-if="useFrostClient" size="20" color="cyan">check_circle</v-icon>
+            <v-icon v-else size="20" class="opacity-40">radio_button_unchecked</v-icon>
+          </div>
+
+          <div
+            v-if="useFrostClient"
+            class="mt-4 pt-3 border-t border-white/10 flex flex-col gap-3"
+            @click.stop
+          >
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-xs font-semibold text-white/85">
+                {{ t('frostClient.selectVersionLabel') }}
+              </span>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <v-chip size="x-small" color="primary" variant="tonal">
+                  {{
+                    data.runtime.minecraft === '1.8.9'
+                      ? t('frostClient.ornitheFabricBadge', { loader: data.runtime.fabricLoader })
+                      : t('frostClient.fabricAutoBadge', { loader: data.runtime.fabricLoader })
+                  }}
+                </v-chip>
+                <v-chip v-if="data.runtime.minecraft === '1.8.9'" size="x-small" color="amber" variant="tonal">
+                  {{ hasJava25 ? t('frostClient.java25AutoBadge') : t('frostClient.java25RequiredBadge') }}
+                </v-chip>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+              <v-btn
+                v-for="ver in FROST_CLIENT_SUPPORTED_VERSIONS"
+                :key="ver"
+                :data-testid="`frost-client-version-${ver}`"
+                size="small"
+                rounded="lg"
+                :color="data.runtime.minecraft === ver ? 'cyan' : undefined"
+                :variant="data.runtime.minecraft === ver ? 'flat' : 'outlined'"
+                class="font-mono font-semibold"
+                @click="selectFrostClientVersion(ver, fabricVersions)"
+              >
+                {{ ver }}
+                <span v-if="ver === '1.8.9'" class="ml-1.5 text-[10px] opacity-80 font-sans">
+                  Ornithe
+                </span>
+              </v-btn>
+            </div>
+          </div>
+        </div>
+
+        <div
+          data-testid="add-instance-frost-client-disable"
+          role="button"
+          tabindex="0"
+          class="profile-card frost-choice-card--without cursor-pointer p-4 rounded-xl border transition-all select-none"
+          :class="!useFrostClient
+            ? 'frost-choice-card--selected border-primary bg-primary/10 shadow-lg shadow-primary/10'
+            : 'border-white/10 bg-white/5 hover:border-white/20'"
+          @click="setUseFrostClient(false, fabricVersions)"
+          @keydown.enter.prevent="setUseFrostClient(false, fabricVersions)"
+          @keydown.space.prevent="setUseFrostClient(false, fabricVersions)"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-start gap-3">
+              <div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 bg-white/10 text-white/80 mt-0.5">
+                <v-icon size="20">tune</v-icon>
+              </div>
+              <div>
+                <div class="font-bold text-sm text-white">{{ t('frostClient.useWithoutTitle') }}</div>
+                <div class="text-xs text-medium-emphasis mt-0.5">
+                  {{ t('frostClient.useWithoutDesc') }}
+                </div>
+              </div>
+            </div>
+            <v-icon v-if="!useFrostClient" size="20" color="primary">check_circle</v-icon>
+            <v-icon v-else size="20" class="opacity-40">radio_button_unchecked</v-icon>
+          </div>
+        </div>
+      </div>
+
+      <ModloaderSelector
+        v-if="!useFrostClient"
+        :data="data"
+        :versions="versions"
+        :show-minecraft="showMinecraft"
+        auto-select-latest-on-click
+      />
+    </template>
     <ModloaderSelector
+      v-else
       :data="data"
       :versions="versions"
       :show-minecraft="showMinecraft"
@@ -228,15 +358,17 @@
 
 <script lang="ts" setup>
 import ModloaderSelector from '@/components/ModloaderSelector.vue'
+import { FROST_CLIENT_SUPPORTED_VERSIONS } from '@/composables/frostClientBundle'
 import {
   PROFILE_CONFIGS,
 } from '@/composables/instanceOptimization'
+import { useFabricVersions } from '@/composables/version'
 import { kInstanceCreation } from '../composables/instanceCreation'
 import { kJavaContext } from '../composables/java'
 import { kLocalVersions } from '@/composables/versionLocal'
 import { IS_ANDROID } from '@/composables/platformTarget'
 import { injection } from '@/util/inject'
-import { computed } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { vSharedTooltip } from '@/directives/sharedTooltip'
 
 defineProps({
@@ -254,12 +386,49 @@ const {
   data,
   linkPreferences,
   isManual,
+  useFrostClient,
+  setUseFrostClient,
+  selectFrostClientVersion,
+  enableFrostClientDefault,
   performanceProfile,
 } = injection(kInstanceCreation)
 
 const { t } = useI18n()
 const { versions } = injection(kLocalVersions)
 const { all: javas } = injection(kJavaContext)
+const { versions: fabricVersions } = useFabricVersions(computed(() => data.runtime.minecraft))
+
+const java25Runtime = computed(() => javas.value.find((java) => java.valid && java.majorVersion >= 25))
+const hasJava25 = computed(() => Boolean(java25Runtime.value))
+
+let autoPickedJava189 = ''
+
+onMounted(() => {
+  enableFrostClientDefault(fabricVersions.value)
+})
+
+watch([isManual, () => data.edition], ([manual, edition]) => {
+  if (manual && edition === 'java' && useFrostClient.value) {
+    selectFrostClientVersion(data.runtime.minecraft, fabricVersions.value)
+  }
+})
+
+watch(
+  [isManual, () => data.edition, useFrostClient, () => data.runtime.minecraft, java25Runtime],
+  ([manual, edition, enabled, mc, j25]) => {
+    const needsJava25 = manual && edition === 'java' && enabled && mc === '1.8.9'
+    if (needsJava25) {
+      if (!data.java && j25) {
+        data.java = j25.path
+        autoPickedJava189 = j25.path
+      }
+    } else if (autoPickedJava189 && data.java === autoPickedJava189) {
+      data.java = ''
+      autoPickedJava189 = ''
+    }
+  },
+  { immediate: true },
+)
 
 const activeProfileConfig = computed(() => {
   return PROFILE_CONFIGS[performanceProfile.value] || PROFILE_CONFIGS.performance
@@ -291,5 +460,17 @@ const javaItems = computed(() =>
 
 .profile-card--selected {
   outline: 2px solid currentColor;
+}
+
+.frost-choice-card--with.frost-choice-card--selected {
+  outline: 2px solid rgb(34 211 238 / 0.8);
+}
+
+.frost-choice-card--without.frost-choice-card--selected {
+  outline: 2px solid rgb(var(--v-theme-primary));
+}
+
+.frost-client-subheader .v-list-subheader__text {
+  width: 100%;
 }
 </style>

@@ -214,9 +214,10 @@
       <!-- Right Sticky Inspector Sidebar (mirrors OneLauncher Clusters sidebar) -->
       <aside
         v-if="inspected"
-        class="hidden md:flex w-[320px] xl:w-[344px] shrink-0 flex-col gap-3.5 rounded-xl border border-[var(--oc-border)] bg-[var(--oc-page-elevated)] p-4 overflow-y-auto visible-scroll"
+        class="hidden md:flex w-[320px] xl:w-[344px] shrink-0 flex-col gap-3 rounded-xl border border-[var(--oc-border)] bg-[var(--oc-page-elevated)] p-4 overflow-hidden"
       >
-        <div class="relative h-[148px] rounded-xl overflow-hidden border border-[var(--oc-border)] shrink-0">
+        <div class="flex-1 min-h-0 overflow-y-auto visible-scroll flex flex-col gap-3.5 pr-0.5">
+        <div class="relative h-[132px] xl:h-[148px] rounded-xl overflow-hidden border border-[var(--oc-border)] shrink-0">
           <img
             :src="getCardBackgroundUrl(inspected)"
             :alt="inspected.name"
@@ -324,15 +325,30 @@
         </div>
 
         <!-- Primary Launch & Utility Row pinned to bottom -->
-        <div class="mt-auto pt-1 flex items-center gap-2">
-          <button
-            type="button"
-            class="oc-btn-primary flex-1 h-10 px-4 text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
-            @click="activateAndPlay(inspected.path)"
-          >
-            <v-icon size="18">play_arrow</v-icon>
-            <span>{{ t('launch.launch') }}</span>
-          </button>
+        </div>
+        <div class="shrink-0 pt-2.5 border-t border-[var(--oc-border)] flex flex-col gap-2.5">
+          <HomeLaunchButtonStatus
+            v-if="installProgress.active && inspected.path === selectedInstance"
+            class="w-full"
+          />
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              class="oc-btn-primary flex-1 h-10 px-4 text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+              @click="activateAndPlay(inspected.path)"
+            >
+              <v-progress-circular
+                v-if="launchLoading && inspected.path === selectedInstance"
+                indeterminate
+                size="16"
+                width="2"
+                color="white"
+              />
+              <v-icon v-else size="18">
+                {{ inspected.path === selectedInstance ? (launchLeftIcon || launchIcon || 'play_arrow') : 'play_arrow' }}
+              </v-icon>
+              <span>{{ inspected.path === selectedInstance ? launchText : t('launch.launch') }}</span>
+            </button>
           <button
             type="button"
             v-shared-tooltip.top="() => t('setting.name', 2)"
@@ -361,6 +377,7 @@
           >
             <v-icon size="17">share</v-icon>
           </button>
+          </div>
         </div>
       </aside>
     </div>
@@ -389,13 +406,21 @@ import { getInstanceIcon } from '@/util/favicon'
 import { injection } from '@/util/inject'
 import { isBedrockInstance, isHorizonInstance, type Instance } from '@xmcl/instance'
 import { BaseServiceKey } from '@xmcl/runtime-api'
+import HomeLaunchButtonStatus from './HomeLaunchButtonStatus.vue'
 
 const { t } = useI18n()
 const router = useRouter()
 const { openHero, openWorkspace } = useOneClientLayout()
 const { getCardBackgroundUrl } = useInstanceCardBackgrounds()
 const { instances, selectedInstance } = injection(kInstances)
-const { onClick: onLaunchClick } = injection(kLaunchButton)
+const {
+  onClick: onLaunchClick,
+  text: launchText,
+  icon: launchIcon,
+  leftIcon: launchLeftIcon,
+  loading: launchLoading,
+  installProgress,
+} = injection(kLaunchButton)
 const { show: showAddInstance } = useDialog(AddInstanceDialogKey)
 const { openDirectory } = useService(BaseServiceKey)
 const { getDateString } = useDateString()

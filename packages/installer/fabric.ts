@@ -83,13 +83,38 @@ export interface FabricInstallWorkflowOptions extends InstallFabricVersionOption
   profileUrls?: string[]
 }
 
+export const DEFAULT_META_URL_ORNITHE = 'https://meta.ornithemc.net'
+
+/**
+ * Resolve Fabric (or Ornithe gen2 for Minecraft 1.8.9) profile/server metadata URLs.
+ */
+export function getFabricProfileUrls(
+  minecraftVersion: string,
+  loaderVersion: string,
+  side: 'client' | 'server' = 'client',
+  mirrorBaseUrls: string[] = [],
+): string[] {
+  if (minecraftVersion === '1.8.9') {
+    const endpoint = side === 'client' ? 'profile/json' : 'server/json'
+    return [
+      `${DEFAULT_META_URL_ORNITHE}/v3/versions/gen2/fabric-loader/${minecraftVersion}/${loaderVersion}/${endpoint}`,
+    ]
+  }
+  const profilePath =
+    side === 'client'
+      ? `/v2/versions/loader/${minecraftVersion}/${loaderVersion}/profile/json`
+      : `/v2/versions/loader/${minecraftVersion}/${loaderVersion}/server/json`
+  return [
+    ...mirrorBaseUrls.map((base) => `${base}/fabric-meta${profilePath}`),
+    `${DEFAULT_META_URL_FABRIC}${profilePath}`,
+  ]
+}
+
 export function createFabricInstallWorkflow(
   options: FabricInstallWorkflowOptions,
 ): InstallWorkflow<string> {
   const side = options.side ?? 'client'
-  const url = side === 'client'
-    ? `${DEFAULT_META_URL_FABRIC}/v2/versions/loader/${options.minecraftVersion}/${options.version}/profile/json`
-    : `${DEFAULT_META_URL_FABRIC}/v2/versions/loader/${options.minecraftVersion}/${options.version}/server/json`
+  const [url] = getFabricProfileUrls(options.minecraftVersion, options.version, side)
   const minecraft = MinecraftFolder.from(options.minecraft)
   const checkpoint = minecraft.getPath('versions', '.install', `fabric-${options.minecraftVersion}-${options.version}-${side}.json`)
   let stage = 0
@@ -159,6 +184,9 @@ export function resolveFabricProfileInstallManifest(
     content.inheritsFrom = options.inheritsFrom
     content.id = options.versionId || `${options.inheritsFrom}-fabric${options.version}`
   } else {
+    if (content.inheritsFrom === `${options.minecraftVersion}-vanilla`) {
+      content.inheritsFrom = options.minecraftVersion
+    }
     content.id = options.versionId || `${options.minecraftVersion}-fabric${options.version}`
   }
 

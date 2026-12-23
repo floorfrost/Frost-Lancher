@@ -212,6 +212,7 @@ export class LaunchService extends AbstractService implements ILaunchService {
     })
 
     const launcherName = `FL (${this.app.version})`
+    const frostEnv = await this.#prepareFrostAuthEnv(options.frostAuth, minecraftFolder.root)
     const javawPath = join(dirname(javaPath), process.platform === 'win32' ? 'javaw.exe' : 'javaw')
     const validJavaPath = await this.#isValidAndExeucatable(javawPath) ? javawPath : javaPath
     const prepend = normalizeCommandLine(options.prependCommand)
@@ -238,7 +239,7 @@ export class LaunchService extends AbstractService implements ILaunchService {
         shell: prepend && prepend.length > 0,
         detached: true,
         cwd: minecraftFolder.root,
-        env: { ...process.env, ...options.env },
+        env: { ...process.env, ...options.env, ...frostEnv },
       },
       extraJVMArgs: jvmConfig.extraJVMArgs,
       extraMCArgs: options.mcOptions?.filter(v => !!v),
@@ -901,5 +902,40 @@ export class LaunchService extends AbstractService implements ILaunchService {
     }
 
     createDesktopShortcut(shortcutOptions)
+  }
+
+  async #prepareFrostAuthEnv(frostAuth: LaunchOptions['frostAuth'], gameDir: string): Promise<Record<string, string>> {
+    if (!frostAuth?.uid || (!frostAuth.refreshToken && !frostAuth.idToken)) {
+      return {}
+    }
+    const payload = JSON.stringify({
+      uid: frostAuth.uid,
+      email: frostAuth.email,
+      displayName: frostAuth.displayName,
+      idToken: frostAuth.idToken,
+      refreshToken: frostAuth.refreshToken,
+      expiresAtMs: frostAuth.expiresAtMs,
+    }, null, 2)
+    const targets = [
+      join(this.app.appDataPath, 'frost_auth.json'),
+      join(this.getPath(), 'frost_auth.json'),
+      join(gameDir, 'Frost Launcher', 'frost_auth.json'),
+    ]
+    await Promise.all(targets.map(async (target) => {
+      try {
+        await ensureDir(dirname(target))
+        await writeFile(target, payload, 'utf-8')
+      } catch {
+        // Non-fatal: env variables still carry credentials to the launched process
+      }
+    }))
+    return {
+      FROST_AUTH_UID: frostAuth.uid,
+      FROST_AUTH_EMAIL: frostAuth.email,
+      FROST_AUTH_NAME: frostAuth.displayName,
+      FROST_AUTH_ID_TOKEN: frostAuth.idToken,
+      FROST_AUTH_REFRESH_TOKEN: frostAuth.refreshToken,
+      FROST_AUTH_EXPIRES_AT: String(frostAuth.expiresAtMs),
+    }
   }
 }
