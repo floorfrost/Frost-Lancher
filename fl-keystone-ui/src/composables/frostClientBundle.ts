@@ -1,7 +1,8 @@
 import type { InstanceFile } from '@xmcl/instance'
 
 export const FROST_CLIENT_REPO = 'floorfrost/Frost-Launcher-Client'
-export const FROST_CLIENT_RELEASE_TAG = 'v2.7.12'
+export const FROST_CLIENT_VERSION = '2.7.13'
+export const FROST_CLIENT_RELEASE_TAG = `v${FROST_CLIENT_VERSION}`
 export const FROST_CLIENT_MANIFEST_URL =
   `https://raw.githubusercontent.com/${FROST_CLIENT_REPO}/main/frost-client-manifest.json`
 
@@ -62,12 +63,16 @@ const OSL_ORNITHE_DEP: FrostClientModAsset = {
   size: 6094543,
 }
 
-function githubClientModUrl(mcVersion: FrostClientMinecraftVersion, tag = FROST_CLIENT_RELEASE_TAG): string {
-  return `https://github.com/${FROST_CLIENT_REPO}/releases/download/${tag}/polyplus-2.7.12%2B${mcVersion}.jar`
+function githubClientModUrl(
+  mcVersion: FrostClientMinecraftVersion,
+  tag = FROST_CLIENT_RELEASE_TAG,
+  clientVersion = FROST_CLIENT_VERSION,
+): string {
+  return `https://github.com/${FROST_CLIENT_REPO}/releases/download/${tag}/polyplus-${clientVersion}%2B${mcVersion}.jar`
 }
 
 export const DEFAULT_FROST_CLIENT_MANIFEST: FrostClientManifest = {
-  version: '2.7.12',
+  version: FROST_CLIENT_VERSION,
   repository: FROST_CLIENT_REPO,
   tag: FROST_CLIENT_RELEASE_TAG,
   bundles: {
@@ -77,10 +82,10 @@ export const DEFAULT_FROST_CLIENT_MANIFEST: FrostClientManifest = {
       fabricLoader: '0.20.1',
       mods: [
         {
-          fileName: 'polyplus-2.7.12+26.4.jar',
+          fileName: 'polyplus-2.7.13+26.4.jar',
           url: githubClientModUrl('26.4'),
-          sha1: 'cf960636dc7b8348f2e6bed8f23ea57c1400165',
-          size: 93129014,
+          sha1: '91d8898a355c4663ea707482af13594a1d519bc6',
+          size: 93119704,
         },
         {
           fileName: 'OneConfig-26.4-fabric-1.12.1.jar',
@@ -109,10 +114,10 @@ export const DEFAULT_FROST_CLIENT_MANIFEST: FrostClientManifest = {
       fabricLoader: '0.20.1',
       mods: [
         {
-          fileName: 'polyplus-2.7.12+26.3.jar',
+          fileName: 'polyplus-2.7.13+26.3.jar',
           url: githubClientModUrl('26.3'),
-          sha1: '4b9b28b83ab8bde396c1313caefe690428de34a3',
-          size: 93199004,
+          sha1: '48147503eab704110b7cb342dc75ea3e6f29cb98',
+          size: 93189648,
         },
         {
           fileName: 'OneConfig-26.3-fabric-1.12.1.jar',
@@ -141,10 +146,10 @@ export const DEFAULT_FROST_CLIENT_MANIFEST: FrostClientManifest = {
       fabricLoader: '0.20.1',
       mods: [
         {
-          fileName: 'polyplus-2.7.12+26.2.jar',
+          fileName: 'polyplus-2.7.13+26.2.jar',
           url: githubClientModUrl('26.2'),
-          sha1: '0167689cf328d59ed649208d37648fe829713c81',
-          size: 93192246,
+          sha1: '661b6298f05db0fd3d5be5feab2326cc2c4121aa',
+          size: 93183131,
         },
         {
           fileName: 'OneConfig-26.2-fabric-1.12.1.jar',
@@ -173,10 +178,10 @@ export const DEFAULT_FROST_CLIENT_MANIFEST: FrostClientManifest = {
       fabricLoader: '0.20.1',
       mods: [
         {
-          fileName: 'polyplus-2.7.12+26.1.jar',
+          fileName: 'polyplus-2.7.13+26.1.jar',
           url: githubClientModUrl('26.1'),
-          sha1: '8a9a592edcac1c26c696dff0aea9fb00b5085797',
-          size: 93181662,
+          sha1: '80bd2e865c7b97044b3593a126fd6388060f4e92',
+          size: 93172538,
         },
         {
           fileName: 'OneConfig-26.1-fabric-1.12.1.jar',
@@ -205,10 +210,10 @@ export const DEFAULT_FROST_CLIENT_MANIFEST: FrostClientManifest = {
       fabricLoader: '0.20.1',
       mods: [
         {
-          fileName: 'polyplus-2.7.12+1.21.11.jar',
+          fileName: 'polyplus-2.7.13+1.21.11.jar',
           url: githubClientModUrl('1.21.11'),
-          sha1: '473c260459529639677fece0c7b59384b2d6af0d',
-          size: 93689330,
+          sha1: '3b6eea42dc4e18017aa4d110b9ba9c1d3e3d4cf6',
+          size: 93680568,
         },
         {
           fileName: 'OneConfig-1.21.11-fabric-1.12.1.jar',
@@ -237,10 +242,10 @@ export const DEFAULT_FROST_CLIENT_MANIFEST: FrostClientManifest = {
       fabricLoader: '0.20.1',
       mods: [
         {
-          fileName: 'polyplus-2.7.12+1.21.1.jar',
+          fileName: 'polyplus-2.7.13+1.21.1.jar',
           url: githubClientModUrl('1.21.1'),
-          sha1: '9ca89d473e032ae7799d55f02b25d0b272a031ba',
-          size: 93637918,
+          sha1: '26432d2e6fcf2573f3e39d9d61ce4c065fcb6159',
+          size: 93629171,
         },
         {
           fileName: 'OneConfig-1.21.1-fabric-1.12.1.jar',
@@ -270,10 +275,10 @@ export const DEFAULT_FROST_CLIENT_MANIFEST: FrostClientManifest = {
       requiredJavaMajor: 25,
       mods: [
         {
-          fileName: 'polyplus-2.7.12+1.8.9.jar',
+          fileName: 'polyplus-2.7.13+1.8.9.jar',
           url: githubClientModUrl('1.8.9'),
-          sha1: '272950284c024c59f2cc7ae9c53a1a33b5d76030',
-          size: 93318316,
+          sha1: 'ff2bc607bfc1d9feaa8108e7956d51957c4639ac',
+          size: 93309298,
         },
         {
           fileName: 'OneConfig-1.8.9-ornithe-1.12.1.jar',
@@ -301,11 +306,130 @@ export function isFrostClientSupportedVersion(version: string): version is Frost
   return SUPPORTED_SET.has(version)
 }
 
-export function normalizeFrostClientMcVersion(version: string): FrostClientMinecraftVersion {
+export function matchFrostClientMcVersion(version: string): FrostClientMinecraftVersion | undefined {
   if (isFrostClientSupportedVersion(version)) return version
-  if (version.startsWith('26.4')) return '26.4'
-  if (version.startsWith('26.1')) return '26.1'
-  return DEFAULT_FROST_CLIENT_MC_VERSION
+  if (version.startsWith('26.4.')) return '26.4'
+  if (version.startsWith('26.1.')) return '26.1'
+  return undefined
+}
+
+export function normalizeFrostClientMcVersion(version: string): FrostClientMinecraftVersion {
+  return matchFrostClientMcVersion(version) ?? DEFAULT_FROST_CLIENT_MC_VERSION
+}
+
+export interface FrostClientInstalledModInfo {
+  modId?: string
+  fileName: string
+  path: string
+  version?: string
+  hash?: string
+  size?: number
+  enabled?: boolean
+}
+
+export interface FrostClientUpdateInfo {
+  instancePath: string
+  instanceName: string
+  minecraftVersion: FrostClientMinecraftVersion
+  currentVersion: string
+  targetVersion: string
+  targetTag: string
+  oldModFiles: FrostClientInstalledModInfo[]
+  targetAsset: FrostClientModAsset
+  missingDeps: FrostClientModAsset[]
+}
+
+function fileBaseName(filePath: string): string {
+  const normalized = filePath.replace(/\\/g, '/')
+  const idx = normalized.lastIndexOf('/')
+  return idx >= 0 ? normalized.slice(idx + 1) : normalized
+}
+
+export function isInstalledFrostClientModFile(mod: Pick<FrostClientInstalledModInfo, 'modId' | 'fileName' | 'path'>): boolean {
+  const name = mod.fileName || fileBaseName(mod.path)
+  if (/^polyplus-.+\.jar(\.disabled)?$/i.test(name)) return true
+  return mod.modId === 'polyplus'
+}
+
+export function findFrostClientMainModAsset(bundle: FrostClientVersionBundle | undefined): FrostClientModAsset | undefined {
+  if (!bundle) return undefined
+  return bundle.mods.find((mod) => /^polyplus-.+\.jar$/i.test(mod.fileName))
+}
+
+function modAssetPrefix(fileName: string): string {
+  const clean = fileName.replace(/\.jar(\.disabled)?$/i, '')
+  const plusIdx = clean.indexOf('-')
+  return plusIdx > 0 ? clean.slice(0, plusIdx).toLowerCase() : clean.toLowerCase()
+}
+
+function extractInstalledFrostVersion(mod: FrostClientInstalledModInfo): string {
+  const explicit = mod.version?.trim()
+  if (explicit && explicit !== '?') {
+    return explicit.replace(/\+.*$/, '')
+  }
+  const name = (mod.fileName || fileBaseName(mod.path)).replace(/\.jar(\.disabled)?$/i, '')
+  const match = /^polyplus-([^+]+)/i.exec(name)
+  return match?.[1] || 'Installed'
+}
+
+function belongsToInstance(modPath: string, instancePath: string): boolean {
+  if (!modPath || !instancePath) return true
+  const normMod = modPath.replace(/\\/g, '/').toLowerCase()
+  const normInst = instancePath.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
+  if (!normInst || !normMod.includes('/')) return true
+  return normMod.startsWith(`${normInst}/`)
+}
+
+export function computeFrostClientInstanceUpdate(params: {
+  instancePath: string
+  instanceName: string
+  minecraftVersion: string
+  installedMods: readonly FrostClientInstalledModInfo[]
+  manifest: FrostClientManifest
+}): FrostClientUpdateInfo | undefined {
+  const mcVersion = matchFrostClientMcVersion(params.minecraftVersion)
+  if (!mcVersion) return undefined
+
+  const scopedMods = params.installedMods.filter((m) => belongsToInstance(m.path, params.instancePath))
+  const clientMods = scopedMods.filter(isInstalledFrostClientModFile)
+  if (clientMods.length === 0) return undefined
+
+  const enabledClientMods = clientMods.filter((m) => m.enabled !== false)
+  if (enabledClientMods.length === 0) return undefined
+
+  const bundle = getFrostClientBundle(mcVersion, params.manifest)
+  const targetAsset = findFrostClientMainModAsset(bundle)
+  if (!bundle || !targetAsset) return undefined
+
+  const remoteSha1 = targetAsset.sha1.trim().toLowerCase()
+  if (clientMods.length === 1 && enabledClientMods.length === 1) {
+    const installed = enabledClientMods[0]
+    const installedName = installed.fileName || fileBaseName(installed.path)
+    const fileNameMatches = installedName === targetAsset.fileName
+    const installedSha1 = (installed.hash || '').trim().toLowerCase()
+    const hashMatches = !remoteSha1 || !installedSha1 ? fileNameMatches : installedSha1 === remoteSha1
+    if (fileNameMatches && hashMatches) {
+      return undefined
+    }
+  }
+
+  const installedPrefixes = new Set(scopedMods.map((m) => modAssetPrefix(m.fileName || fileBaseName(m.path))))
+  const missingDeps = bundle.mods.filter((asset) => {
+    if (asset.fileName === targetAsset.fileName) return false
+    return !installedPrefixes.has(modAssetPrefix(asset.fileName))
+  })
+
+  return {
+    instancePath: params.instancePath,
+    instanceName: params.instanceName || `Minecraft ${mcVersion}`,
+    minecraftVersion: mcVersion,
+    currentVersion: extractInstalledFrostVersion(enabledClientMods[0]),
+    targetVersion: params.manifest.version,
+    targetTag: params.manifest.tag,
+    oldModFiles: clientMods,
+    targetAsset,
+    missingDeps,
+  }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -357,10 +481,13 @@ export function parseFrostClientManifest(raw: unknown): FrostClientManifest | un
   }
 }
 
+const MANIFEST_CACHE_TTL_MS = 2 * 60 * 1000
 let cachedManifest: FrostClientManifest | undefined
+let cachedManifestAt = 0
 
 export function resetFrostClientManifestCache() {
   cachedManifest = undefined
+  cachedManifestAt = 0
 }
 
 /**
@@ -370,8 +497,10 @@ export function resetFrostClientManifestCache() {
 export async function fetchFrostClientManifest(
   fetchImpl: typeof fetch | undefined = typeof fetch === 'function' ? fetch : undefined,
   timeoutMs = 5000,
+  options?: { forceRefresh?: boolean },
 ): Promise<FrostClientManifest> {
-  if (cachedManifest) return cachedManifest
+  const fresh = cachedManifest && Date.now() - cachedManifestAt < MANIFEST_CACHE_TTL_MS
+  if (!options?.forceRefresh && fresh && cachedManifest) return cachedManifest
   if (!fetchImpl) return DEFAULT_FROST_CLIENT_MANIFEST
 
   const controller = typeof AbortController === 'function' ? new AbortController() : undefined
@@ -379,6 +508,7 @@ export async function fetchFrostClientManifest(
   try {
     const response = await fetchImpl(FROST_CLIENT_MANIFEST_URL, {
       signal: controller?.signal,
+      cache: 'no-store',
     })
     if (!response.ok) return DEFAULT_FROST_CLIENT_MANIFEST
     const json = await response.json()
@@ -392,6 +522,7 @@ export async function fetchFrostClientManifest(
           ...parsed.bundles,
         },
       }
+      cachedManifestAt = Date.now()
       return cachedManifest
     }
   } catch {

@@ -3,9 +3,11 @@ import {
   DEFAULT_FROST_CLIENT_MANIFEST,
   FROST_CLIENT_MANIFEST_URL,
   FROST_CLIENT_SUPPORTED_VERSIONS,
+  computeFrostClientInstanceUpdate,
   fetchFrostClientManifest,
   getRecommendedFrostFabricLoader,
   isFrostClientSupportedVersion,
+  matchFrostClientMcVersion,
   normalizeFrostClientMcVersion,
   parseFrostClientManifest,
   resetFrostClientManifestCache,
@@ -31,7 +33,7 @@ describe('frostClientBundle', () => {
       expect(isFrostClientSupportedVersion(ver)).toBe(true)
       const files = resolveFrostClientBundleFiles(ver)
       expect(files.length).toBeGreaterThanOrEqual(5)
-      expect(files[0].path).toBe(`mods/polyplus-2.7.12+${ver}.jar`)
+      expect(files[0].path).toBe(`mods/polyplus-2.7.13+${ver}.jar`)
       expect(files[0].downloads?.[0]).toContain('https://github.com/floorfrost/Frost-Launcher-Client/releases/download/')
     }
     expect(isFrostClientSupportedVersion('1.20.1')).toBe(false)
@@ -47,7 +49,7 @@ describe('frostClientBundle', () => {
   test('resolves Ornithe dependencies for 1.8.9', () => {
     const files = resolveFrostClientBundleFiles('1.8.9')
     const names = files.map((f) => f.path)
-    expect(names).toContain('mods/polyplus-2.7.12+1.8.9.jar')
+    expect(names).toContain('mods/polyplus-2.7.13+1.8.9.jar')
     expect(names).toContain('mods/OneConfig-1.8.9-ornithe-1.12.1.jar')
     expect(names).toContain('mods/polycompose-1.8.9-ornithe-3.2.2.jar')
     expect(names).toContain('mods/ornithe-standard-libraries-0.28.0.jar')
@@ -120,5 +122,103 @@ describe('frostClientBundle', () => {
     const fetchMock = vi.fn().mockRejectedValue(new Error('offline')) as unknown as typeof fetch
     const manifest = await fetchFrostClientManifest(fetchMock)
     expect(manifest).toBe(DEFAULT_FROST_CLIENT_MANIFEST)
+  })
+
+  test('detects outdated Frost Client jar on selected instance and skips up-to-date or non-Frost instances', () => {
+    expect(matchFrostClientMcVersion('1.21.11')).toBe('1.21.11')
+    expect(matchFrostClientMcVersion('26.4.1')).toBe('26.4')
+    expect(matchFrostClientMcVersion('1.20.1')).toBeUndefined()
+
+    const manifest = {
+      version: '2.7.13',
+      repository: 'floorfrost/Frost-Launcher-Client',
+      tag: 'v2.7.13',
+      bundles: {
+        '1.21.11': {
+          minecraft: '1.21.11' as const,
+          loader: 'fabric' as const,
+          fabricLoader: '0.20.1',
+          mods: [
+            {
+              fileName: 'polyplus-2.7.13+1.21.11.jar',
+              url: 'https://github.com/floorfrost/Frost-Launcher-Client/releases/download/v2.7.13/polyplus-2.7.13%2B1.21.11.jar',
+              sha1: 'newsha123',
+              size: 94000000,
+            },
+            {
+              fileName: 'OneConfig-1.21.11-fabric-1.12.1.jar',
+              url: 'https://example.com/OneConfig.jar',
+              sha1: 'ocsha',
+              size: 1000,
+            },
+          ],
+        },
+      },
+    }
+
+    const outdated = computeFrostClientInstanceUpdate({
+      instancePath: 'C:/instances/Frost 1.21.11',
+      instanceName: 'Frost 1.21.11',
+      minecraftVersion: '1.21.11',
+      installedMods: [
+        {
+          modId: 'polyplus',
+          fileName: 'polyplus-2.7.12+1.21.11.jar',
+          path: 'C:/instances/Frost 1.21.11/mods/polyplus-2.7.12+1.21.11.jar',
+          version: '2.7.12+1.21.11',
+          hash: 'oldsha999',
+          size: 93661832,
+          enabled: true,
+        },
+        {
+          modId: 'oneconfigv1',
+          fileName: 'OneConfig-1.21.11-fabric-1.12.1.jar',
+          path: 'C:/instances/Frost 1.21.11/mods/OneConfig-1.21.11-fabric-1.12.1.jar',
+          enabled: true,
+        },
+      ],
+      manifest,
+    })
+
+    expect(outdated).toBeDefined()
+    expect(outdated?.currentVersion).toBe('2.7.12')
+    expect(outdated?.targetVersion).toBe('2.7.13')
+    expect(outdated?.oldModFiles).toHaveLength(1)
+    expect(outdated?.targetAsset.fileName).toBe('polyplus-2.7.13+1.21.11.jar')
+    expect(outdated?.missingDeps).toEqual([])
+
+    // Up to date when filename and hash match
+    expect(computeFrostClientInstanceUpdate({
+      instancePath: 'C:/instances/Frost 1.21.11',
+      instanceName: 'Frost 1.21.11',
+      minecraftVersion: '1.21.11',
+      installedMods: [
+        {
+          modId: 'polyplus',
+          fileName: 'polyplus-2.7.13+1.21.11.jar',
+          path: 'C:/instances/Frost 1.21.11/mods/polyplus-2.7.13+1.21.11.jar',
+          version: '2.7.13+1.21.11',
+          hash: 'NEWSHA123',
+          enabled: true,
+        },
+      ],
+      manifest,
+    })).toBeUndefined()
+
+    // Ignored when instance does not contain Frost Client
+    expect(computeFrostClientInstanceUpdate({
+      instancePath: 'C:/instances/Vanilla',
+      instanceName: 'Vanilla',
+      minecraftVersion: '1.21.11',
+      installedMods: [
+        {
+          modId: 'sodium',
+          fileName: 'sodium-fabric.jar',
+          path: 'C:/instances/Vanilla/mods/sodium-fabric.jar',
+          enabled: true,
+        },
+      ],
+      manifest,
+    })).toBeUndefined()
   })
 })

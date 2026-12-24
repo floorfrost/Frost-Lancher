@@ -320,7 +320,7 @@ describe('useInstanceCreation', () => {
       oldFiles: [],
       files: expect.arrayContaining([
         expect.objectContaining({
-          path: 'mods/polyplus-2.7.12+1.8.9.jar',
+          path: 'mods/polyplus-2.7.13+1.8.9.jar',
           downloads: [expect.stringContaining('https://github.com/floorfrost/Frost-Launcher-Client/releases/download/')],
         }),
         expect.objectContaining({ path: 'mods/OneConfig-1.8.9-ornithe-1.12.1.jar' }),

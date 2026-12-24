@@ -327,6 +327,16 @@
         <!-- Primary Launch & Utility Row pinned to bottom -->
         </div>
         <div class="shrink-0 pt-2.5 border-t border-[var(--oc-border)] flex flex-col gap-2.5">
+          <button
+            v-if="pendingFrostClientUpdate && inspected.path === selectedInstance"
+            type="button"
+            data-testid="versions-frost-client-update"
+            class="h-9 px-3 rounded-lg border border-cyan-400/45 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+            @click="openFrostClientUpdatePrompt()"
+          >
+            <v-icon size="16" color="cyan">system_update</v-icon>
+            <span>{{ t('frostClient.updatePill', { target: pendingFrostClientUpdate.targetVersion }) }}</span>
+          </button>
           <HomeLaunchButtonStatus
             v-if="installProgress.active && inspected.path === selectedInstance"
             class="w-full"
@@ -406,6 +416,7 @@ import { getInstanceIcon } from '@/util/favicon'
 import { injection } from '@/util/inject'
 import { isBedrockInstance, isHorizonInstance, type Instance } from '@xmcl/instance'
 import { BaseServiceKey } from '@xmcl/runtime-api'
+import { useFrostClientUpdateState } from '@/composables/frostClientUpdate'
 import HomeLaunchButtonStatus from './HomeLaunchButtonStatus.vue'
 
 const { t } = useI18n()
@@ -426,6 +437,7 @@ const { openDirectory } = useService(BaseServiceKey)
 const { getDateString } = useDateString()
 const { formatDuration } = useDuration()
 const getInstanceMenu = useInstanceContextMenuFunc()
+const { pendingUpdate: pendingFrostClientUpdate, openPrompt: openFrostClientUpdatePrompt } = useFrostClientUpdateState()
 
 type FilterKind = 'all' | 'horizon' | 'modded' | 'modpacks' | 'bedrock'
 const filterTabs: Array<{ id: FilterKind; label: string }> = [

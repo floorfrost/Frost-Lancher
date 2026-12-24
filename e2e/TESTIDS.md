@@ -6,14 +6,14 @@ This file is the contract between the launcher UI in `xmcl-keystone-ui/` and the
 
 If the anchor you need is not here, add a `data-testid="…"` attribute to the corresponding Vue component, then re-run `pnpm gen:testids`.
 
-**Total anchors:** 528 (in 350 Vue files)
+**Total anchors:** 535 (in 351 Vue files)
 
 | Test ID | Defined in |
 |---|---|
 | `account-item` | [`fl-keystone-ui/src/components/UserAccountSwitcher.vue#L97`](../fl-keystone-ui/src/components/UserAccountSwitcher.vue#L97)<br>[`fl-keystone-ui/src/views/AppSideBarAccountMenu.vue#L46`](../fl-keystone-ui/src/views/AppSideBarAccountMenu.vue#L46) |
 | `accounts-add` | [`fl-keystone-ui/src/components/UserAccountSwitcher.vue#L127`](../fl-keystone-ui/src/components/UserAccountSwitcher.vue#L127)<br>[`fl-keystone-ui/src/views/AppSideBarAccountMenu.vue#L89`](../fl-keystone-ui/src/views/AppSideBarAccountMenu.vue#L89) |
 | `accounts-delete` | [`fl-keystone-ui/src/components/UserAccountSwitcher.vue#L73`](../fl-keystone-ui/src/components/UserAccountSwitcher.vue#L73) |
-| `add-instance-advanced` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L255`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L255) |
+| `add-instance-advanced` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L257`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L257) |
 | `add-instance-cancel` | [`fl-keystone-ui/src/components/StepperFooter.vue#L4`](../fl-keystone-ui/src/components/StepperFooter.vue#L4) |
 | `add-instance-collection` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L173`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L173) |
 | `add-instance-create` | [`fl-keystone-ui/src/components/StepperFooter.vue#L28`](../fl-keystone-ui/src/components/StepperFooter.vue#L28) |
@@ -22,22 +22,22 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `add-instance-edition-bedrock` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L97`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L97) |
 | `add-instance-edition-horizon` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L78`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L78) |
 | `add-instance-edition-java` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L67`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L67) |
-| `add-instance-frost-client-disable` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L93`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L93) |
-| `add-instance-frost-client-enable` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L16`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L16) |
+| `add-instance-frost-client-disable` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L95`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L95) |
+| `add-instance-frost-client-enable` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L18`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L18) |
 | `add-instance-horizon-lock` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L87`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L87) |
 | `add-instance-import` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L201`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L201) |
 | `add-instance-import-file` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L215`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L215) |
 | `add-instance-import-url` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L227`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L227) |
-| `add-instance-link-options` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L333`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L333) |
-| `add-instance-link-resourcepacks` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L313`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L313) |
-| `add-instance-link-saves` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L303`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L303) |
-| `add-instance-link-servers` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L343`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L343) |
-| `add-instance-link-shaderpacks` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L323`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L323) |
+| `add-instance-link-options` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L335`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L335) |
+| `add-instance-link-resourcepacks` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L315`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L315) |
+| `add-instance-link-saves` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L305`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L305) |
+| `add-instance-link-servers` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L345`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L345) |
+| `add-instance-link-shaderpacks` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L325`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L325) |
 | `add-instance-name` | [`fl-keystone-ui/src/components/StepConfig.vue#L14`](../fl-keystone-ui/src/components/StepConfig.vue#L14) |
 | `add-instance-next` | [`fl-keystone-ui/src/components/StepperFooter.vue#L16`](../fl-keystone-ui/src/components/StepperFooter.vue#L16) |
-| `add-instance-profile-balanced` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L175`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L175) |
-| `add-instance-profile-performance` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L153`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L153) |
-| `add-instance-profile-quality` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L197`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L197) |
+| `add-instance-profile-balanced` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L177`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L177) |
+| `add-instance-profile-performance` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L155`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L155) |
+| `add-instance-profile-quality` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L199`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L199) |
 | `add-server-button` | [`fl-keystone-ui/src/views/BaseSettingServer.vue#L64`](../fl-keystone-ui/src/views/BaseSettingServer.vue#L64) |
 | `agent-abort` | [`fl-keystone-ui/src/views/AppAgentChat.vue#L252`](../fl-keystone-ui/src/views/AppAgentChat.vue#L252) |
 | `agent-api-key` | [`fl-keystone-ui/src/views/SettingGeneral.vue#L213`](../fl-keystone-ui/src/views/SettingGeneral.vue#L213) |
@@ -213,6 +213,11 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `frost-auth-screen` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L50`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L50) |
 | `frost-auth-submit` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L118`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L118) |
 | `frost-auth-toggle-mode` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L137`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L137) |
+| `frost-client-update-cancel` | [`fl-keystone-ui/src/views/AppFrostClientUpdateDialog.vue#L87`](../fl-keystone-ui/src/views/AppFrostClientUpdateDialog.vue#L87) |
+| `frost-client-update-close` | [`fl-keystone-ui/src/views/AppFrostClientUpdateDialog.vue#L14`](../fl-keystone-ui/src/views/AppFrostClientUpdateDialog.vue#L14) |
+| `frost-client-update-confirm` | [`fl-keystone-ui/src/views/AppFrostClientUpdateDialog.vue#L96`](../fl-keystone-ui/src/views/AppFrostClientUpdateDialog.vue#L96) |
+| `frost-client-update-dialog` | [`fl-keystone-ui/src/views/AppFrostClientUpdateDialog.vue#L4`](../fl-keystone-ui/src/views/AppFrostClientUpdateDialog.vue#L4) |
+| `frost-client-update-title` | [`fl-keystone-ui/src/views/AppFrostClientUpdateDialog.vue#L38`](../fl-keystone-ui/src/views/AppFrostClientUpdateDialog.vue#L38) |
 | `frost-welcome-continue` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L34`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L34) |
 | `frost-welcome-screen` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L12`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L12) |
 | `gamepad-hints-card` | [`fl-keystone-ui/src/views/AppGamepadQuickMenu.vue#L7`](../fl-keystone-ui/src/views/AppGamepadQuickMenu.vue#L7) |
@@ -220,15 +225,16 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `gamepad-toggle-card` | [`fl-keystone-ui/src/views/AppGamepadQuickMenu.vue#L37`](../fl-keystone-ui/src/views/AppGamepadQuickMenu.vue#L37) |
 | `global-fullscreen-switch` | [`fl-keystone-ui/src/views/Setting.vue#L533`](../fl-keystone-ui/src/views/Setting.vue#L533)<br>[`fl-keystone-ui/src/views/SettingGlobal.vue#L157`](../fl-keystone-ui/src/views/SettingGlobal.vue#L157) |
 | `global-monitor-select` | [`fl-keystone-ui/src/views/SettingGlobal.vue#L160`](../fl-keystone-ui/src/views/SettingGlobal.vue#L160) |
-| `home-background-action` | [`fl-keystone-ui/src/views/HomeOneClientHero.vue#L187`](../fl-keystone-ui/src/views/HomeOneClientHero.vue#L187) |
-| `home-background-save` | [`fl-keystone-ui/src/views/HomeOneClientHero.vue#L305`](../fl-keystone-ui/src/views/HomeOneClientHero.vue#L305) |
+| `hero-frost-client-update` | [`fl-keystone-ui/src/views/HomeOneClientHero.vue#L157`](../fl-keystone-ui/src/views/HomeOneClientHero.vue#L157) |
+| `home-background-action` | [`fl-keystone-ui/src/views/HomeOneClientHero.vue#L197`](../fl-keystone-ui/src/views/HomeOneClientHero.vue#L197) |
+| `home-background-save` | [`fl-keystone-ui/src/views/HomeOneClientHero.vue#L315`](../fl-keystone-ui/src/views/HomeOneClientHero.vue#L315) |
 | `home-bedrock` | [`fl-keystone-ui/src/views/HomeBedrock.vue#L3`](../fl-keystone-ui/src/views/HomeBedrock.vue#L3) |
 | `home-bedrock-install` | [`fl-keystone-ui/src/views/HomeBedrock.vue#L60`](../fl-keystone-ui/src/views/HomeBedrock.vue#L60) |
 | `home-bedrock-installed` | [`fl-keystone-ui/src/views/HomeBedrock.vue#L48`](../fl-keystone-ui/src/views/HomeBedrock.vue#L48) |
 | `home-bedrock-license-required` | [`fl-keystone-ui/src/views/HomeBedrock.vue#L29`](../fl-keystone-ui/src/views/HomeBedrock.vue#L29) |
 | `home-bedrock-refresh` | [`fl-keystone-ui/src/views/HomeBedrock.vue#L71`](../fl-keystone-ui/src/views/HomeBedrock.vue#L71) |
 | `home-bedrock-unsupported` | [`fl-keystone-ui/src/views/HomeBedrock.vue#L14`](../fl-keystone-ui/src/views/HomeBedrock.vue#L14) |
-| `home-folder-action` | [`fl-keystone-ui/src/views/HomeActions.vue#L42`](../fl-keystone-ui/src/views/HomeActions.vue#L42)<br>[`fl-keystone-ui/src/views/HomeOneClientHero.vue#L177`](../fl-keystone-ui/src/views/HomeOneClientHero.vue#L177) |
+| `home-folder-action` | [`fl-keystone-ui/src/views/HomeActions.vue#L42`](../fl-keystone-ui/src/views/HomeActions.vue#L42)<br>[`fl-keystone-ui/src/views/HomeOneClientHero.vue#L187`](../fl-keystone-ui/src/views/HomeOneClientHero.vue#L187) |
 | `home-grid` | [`fl-keystone-ui/src/views/HomeGrid.vue#L2`](../fl-keystone-ui/src/views/HomeGrid.vue#L2) |
 | `home-header-horizon-lock` | [`fl-keystone-ui/src/views/HomeLayout.vue#L32`](../fl-keystone-ui/src/views/HomeLayout.vue#L32)<br>[`fl-keystone-ui/src/views/HomeOneClientHero.vue#L41`](../fl-keystone-ui/src/views/HomeOneClientHero.vue#L41) |
 | `home-horizon` | [`fl-keystone-ui/src/views/HomeHorizon.vue#L3`](../fl-keystone-ui/src/views/HomeHorizon.vue#L3) |
@@ -236,12 +242,12 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `home-horizon-license-required` | [`fl-keystone-ui/src/views/HomeHorizon.vue#L104`](../fl-keystone-ui/src/views/HomeHorizon.vue#L104) |
 | `home-horizon-lock` | [`fl-keystone-ui/src/views/HomeHorizon.vue#L26`](../fl-keystone-ui/src/views/HomeHorizon.vue#L26) |
 | `home-horizon-prepare` | [`fl-keystone-ui/src/views/HomeHorizon.vue#L58`](../fl-keystone-ui/src/views/HomeHorizon.vue#L58) |
-| `home-log-action` | [`fl-keystone-ui/src/views/HomeActions.vue#L23`](../fl-keystone-ui/src/views/HomeActions.vue#L23)<br>[`fl-keystone-ui/src/views/HomeOneClientHero.vue#L167`](../fl-keystone-ui/src/views/HomeOneClientHero.vue#L167) |
+| `home-log-action` | [`fl-keystone-ui/src/views/HomeActions.vue#L23`](../fl-keystone-ui/src/views/HomeActions.vue#L23)<br>[`fl-keystone-ui/src/views/HomeOneClientHero.vue#L177`](../fl-keystone-ui/src/views/HomeOneClientHero.vue#L177) |
 | `home-screenshot-carousel` | [`fl-keystone-ui/src/views/HomeScreenshotCard.vue#L60`](../fl-keystone-ui/src/views/HomeScreenshotCard.vue#L60) |
 | `home-screenshot-next` | [`fl-keystone-ui/src/views/HomeScreenshotCard.vue#L87`](../fl-keystone-ui/src/views/HomeScreenshotCard.vue#L87) |
 | `home-screenshot-prev` | [`fl-keystone-ui/src/views/HomeScreenshotCard.vue#L75`](../fl-keystone-ui/src/views/HomeScreenshotCard.vue#L75) |
 | `home-screenshot-slide` | [`fl-keystone-ui/src/views/HomeScreenshotCard.vue#L103`](../fl-keystone-ui/src/views/HomeScreenshotCard.vue#L103) |
-| `home-screenshots-action` | [`fl-keystone-ui/src/views/HomeActions.vue#L12`](../fl-keystone-ui/src/views/HomeActions.vue#L12)<br>[`fl-keystone-ui/src/views/HomeOneClientHero.vue#L157`](../fl-keystone-ui/src/views/HomeOneClientHero.vue#L157) |
+| `home-screenshots-action` | [`fl-keystone-ui/src/views/HomeActions.vue#L12`](../fl-keystone-ui/src/views/HomeActions.vue#L12)<br>[`fl-keystone-ui/src/views/HomeOneClientHero.vue#L167`](../fl-keystone-ui/src/views/HomeOneClientHero.vue#L167) |
 | `home-server-card` | [`fl-keystone-ui/src/views/HomeServerCard.vue#L3`](../fl-keystone-ui/src/views/HomeServerCard.vue#L3) |
 | `home-world-card` | [`fl-keystone-ui/src/views/HomeWorldCard.vue#L3`](../fl-keystone-ui/src/views/HomeWorldCard.vue#L3) |
 | `horizon-mods-panel` | [`fl-keystone-ui/src/components/HorizonModsPanel.vue#L3`](../fl-keystone-ui/src/components/HorizonModsPanel.vue#L3) |
@@ -374,7 +380,7 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `onboarding-skip` | [`fl-keystone-ui/src/components/OneClientOnboarding.vue#L490`](../fl-keystone-ui/src/components/OneClientOnboarding.vue#L490) |
 | `onboarding-step-welcome` | [`fl-keystone-ui/src/components/OneClientOnboarding.vue#L76`](../fl-keystone-ui/src/components/OneClientOnboarding.vue#L76) |
 | `oneclient-accent-input` | [`fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L252`](../fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L252) |
-| `oneclient-all-versions-tile` | [`fl-keystone-ui/src/views/HomeOneClientHero.vue#L250`](../fl-keystone-ui/src/views/HomeOneClientHero.vue#L250) |
+| `oneclient-all-versions-tile` | [`fl-keystone-ui/src/views/HomeOneClientHero.vue#L260`](../fl-keystone-ui/src/views/HomeOneClientHero.vue#L260) |
 | `oneclient-animations-toggle` | [`fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L321`](../fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L321) |
 | `oneclient-appearance` | [`fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L8`](../fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L8) |
 | `oneclient-appearance-language-link` | [`fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L362`](../fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L362) |
@@ -523,6 +529,7 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `version-input-minecraft` | [`fl-keystone-ui/src/components/ModloaderSelector.vue#L34`](../fl-keystone-ui/src/components/ModloaderSelector.vue#L34) |
 | `version-input-neoforge` | [`fl-keystone-ui/src/components/ModloaderSelector.vue#L50`](../fl-keystone-ui/src/components/ModloaderSelector.vue#L50) |
 | `version-input-quilt` | [`fl-keystone-ui/src/components/ModloaderSelector.vue#L77`](../fl-keystone-ui/src/components/ModloaderSelector.vue#L77) |
+| `versions-frost-client-update` | [`fl-keystone-ui/src/views/HomeOneClientVersions.vue#L333`](../fl-keystone-ui/src/views/HomeOneClientVersions.vue#L333) |
 | `wardrobe-add-cape` | [`fl-keystone-ui/src/views/MeOneClientWardrobe.vue#L55`](../fl-keystone-ui/src/views/MeOneClientWardrobe.vue#L55) |
 | `wardrobe-add-skin` | [`fl-keystone-ui/src/views/MeOneClientWardrobe.vue#L44`](../fl-keystone-ui/src/views/MeOneClientWardrobe.vue#L44) |
 | `wardrobe-no-cape` | [`fl-keystone-ui/src/views/MeOneClientWardrobe.vue#L396`](../fl-keystone-ui/src/views/MeOneClientWardrobe.vue#L396) |

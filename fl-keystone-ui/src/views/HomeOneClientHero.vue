@@ -152,6 +152,16 @@
               <span>{{ t('save.name', 2) }}</span>
             </button>
             <button
+              v-if="pendingFrostClientUpdate && !isBedrock"
+              type="button"
+              data-testid="hero-frost-client-update"
+              class="oc-hero-pill !border-cyan-400/50 !bg-cyan-500/15 !text-cyan-300 hover:!bg-cyan-500/25"
+              @click="openFrostClientUpdatePrompt()"
+            >
+              <v-icon size="16" color="cyan">system_update</v-icon>
+              <span>{{ t('frostClient.updatePill', { target: pendingFrostClientUpdate.targetVersion }) }}</span>
+            </button>
+            <button
               v-if="!isBedrock"
               type="button"
               data-testid="home-screenshots-action"
@@ -347,6 +357,7 @@ import { isBedrockInstance, isHorizonInstance, type Instance } from '@xmcl/insta
 import { BaseServiceKey, InstanceThemeServiceKey } from '@xmcl/runtime-api'
 import { useElementSize } from '@vueuse/core'
 import InstanceBackgroundPicker from '@/components/InstanceBackgroundPicker.vue'
+import { useFrostClientUpdateState } from '@/composables/frostClientUpdate'
 import HomeLaunchButtonMenuList from './HomeLaunchButtonMenuList.vue'
 import HomeLaunchButtonStatus from './HomeLaunchButtonStatus.vue'
 
@@ -366,6 +377,7 @@ const { show: showAddInstance } = useDialog(AddInstanceDialogKey)
 const { show: showScreenshots } = useDialog('screenshots')
 const { show: showLogDialog } = useDialog('log')
 const getInstanceMenu = useInstanceContextMenuFunc()
+const { pendingUpdate: pendingFrostClientUpdate, openPrompt: openFrostClientUpdatePrompt } = useFrostClientUpdateState()
 
 const bgDialogOpen = ref(false)
 const savingBg = ref(false)

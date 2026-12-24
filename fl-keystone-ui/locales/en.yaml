@@ -3000,3 +3000,11 @@ frostClient:
   java25RequiredBadge: Requires Java 25
   useWithoutTitle: Use without Frost Launcher Client
   useWithoutDesc: Standard Minecraft setup with full modloader choice (Vanilla, Forge, Fabric, Quilt, NeoForged) and any version.
+  updateBadge: FROST CLIENT UPDATE
+  updateTitle: Frost Launcher Client Update Available
+  updateDescription: A new Frost Launcher Client update (v{target}) is available on GitHub (installed v{current}). Do you want to update now? Your previous client file will be removed and replaced automatically.
+  updatePreviousLabel: Current Client
+  updateLatestLabel: New Update
+  updatingProgress: Replacing previous client with the latest version...
+  updateNow: Update Now
+  updatePill: Update Client (v{target})

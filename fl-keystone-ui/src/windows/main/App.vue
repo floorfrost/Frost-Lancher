@@ -25,6 +25,7 @@
     <AppContextMenu />
     <AppNotifier />
     <AppOwnerUpdateDialog />
+    <AppFrostClientUpdateDialog />
     <AppInGameOverlay v-if="inGameOverlayShown" v-model="inGameOverlayShown" />
     <AppGameExitDialog />
     <AppUnauthenticatedWarningDialog />
@@ -139,6 +140,8 @@ import { useUserMenuControl } from '@/composables/userMenu'
 import { UserSkinRenderPaused } from '@/composables/userSkin'
 import AppGamepadPrompt from '@/views/AppGamepadPrompt.vue'
 import AppOwnerUpdateDialog from '@/views/AppOwnerUpdateDialog.vue'
+import AppFrostClientUpdateDialog from '@/views/AppFrostClientUpdateDialog.vue'
+import { useFrostClientUpdateWatcher } from '@/composables/frostClientUpdate'
 const AppInGameOverlay = defineAsyncComponent(() => import('@/views/AppInGameOverlay.vue'))
 import { kBigPicture, useBigPicture } from '@/composables/bigPicture'
 import { useInstanceGroupDefaultColor } from '@/composables/instanceGroup'
@@ -331,6 +334,7 @@ const onOnboardingComplete = () => {
 const { notify } = useNotifier()
 useDefaultErrorHandler(notify)
 useAuthProfileImportNotification(notify)
+useFrostClientUpdateWatcher()
 
 const router = useRouter()
 useSyncMotionRootAttributes(launchCoordinator)
