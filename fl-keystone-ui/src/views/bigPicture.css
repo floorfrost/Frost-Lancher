@@ -150,6 +150,13 @@
   box-shadow: 0 0 16px rgba(var(--v-theme-primary), 0.25);
 }
 
+.bp-logo-img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  display: block;
+}
+
 .bp-title {
   font-size: 1.25rem;
   font-weight: 800;

@@ -8,9 +8,9 @@
     <header class="bp-header">
       <div class="bp-brand">
         <div class="bp-logo-icon">
-          <v-icon size="22" color="primary">videogame_asset</v-icon>
+          <img :src="frostLogoIcon" alt="Frost Launcher" class="bp-logo-img">
         </div>
-        <span class="bp-title">XMCL</span>
+        <span class="bp-title">Frost Launcher</span>
         <span class="bp-tag">{{ t('bigPicture.title') }}</span>
       </div>
 
@@ -335,6 +335,7 @@ import BigPictureQuickActionDialog from './BigPictureQuickActionDialog.vue'
 import BigPictureAddInstanceDialog from './BigPictureAddInstanceDialog.vue'
 import BigPictureInstanceSettingsDialog from './BigPictureInstanceSettingsDialog.vue'
 import BigPictureModsDrawer from './BigPictureModsDrawer.vue'
+import frostLogoIcon from '@/assets/logo.png'
 import './bigPicture.css'
 
 const { t } = useI18n()
