@@ -72,7 +72,7 @@
 import { injection } from '@/util/inject'
 import { useLocalStorage, useMediaControls } from '@vueuse/core'
 import { getBackgroundMusicDisplayName, kTheme } from '@/composables/theme'
-import { kInstanceLaunch } from '@/composables/instanceLaunch'
+import { useRenderPause } from '@/composables/renderPause'
 
 defineProps<{}>()
 
@@ -156,16 +156,16 @@ watch(currentUrl, (url) => {
   }
 })
 
-const { gameProcesses } = injection(kInstanceLaunch)
+const { hasRunningGame } = useRenderPause()
 
 let lastState = undefined as boolean | undefined
 watch(
-  computed(() => gameProcesses.value.length),
-  (cur, last) => {
-    if (cur > 0 && last === 0) {
+  hasRunningGame,
+  (running, wasRunning) => {
+    if (running && !wasRunning) {
       lastState = playing.value
       audio.value?.pause()
-    } else if (cur === 0 && last > 0) {
+    } else if (!running && wasRunning) {
       if (lastState) {
         tryPlay()
       }

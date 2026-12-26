@@ -81,6 +81,7 @@ import TextComponent from "@/components/TextComponent";
 import { useServerStatus } from "../composables/serverStatus";
 import { useMinecraftProtocol } from "../composables/protocol";
 import { useNotifier } from "../composables/notifier";
+import { useRenderPause } from "../composables/renderPause";
 import { computed, onMounted, onUnmounted } from "vue";
 
 const props = defineProps<{
@@ -99,6 +100,7 @@ const displayName = computed(() => props.serverName ?? props.instance?.server?.n
 const protocol = useMinecraftProtocol(computed(() => props.instance?.runtime.minecraft));
 
 const { status, pinging, refresh, refreshIfStale } = useServerStatus(server, protocol);
+const { shouldPauseRender } = useRenderPause();
 
 let refreshInterval: number | undefined;
 
@@ -106,7 +108,7 @@ onMounted(() => {
   if (props.instance?.server?.host) {
     refreshIfStale();
     refreshInterval = window.setInterval(() => {
-      if (props.instance?.server?.host) {
+      if (props.instance?.server?.host && !shouldPauseRender.value) {
         refresh();
       }
     }, 5 * 60 * 1000);

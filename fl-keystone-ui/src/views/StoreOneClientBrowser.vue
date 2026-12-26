@@ -318,6 +318,7 @@
                     :src="item.gallery[0]"
                     alt=""
                     loading="lazy"
+                    decoding="async"
                     class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                   >
                   <div v-else class="oc-pkg-card__banner-fallback" />
@@ -332,6 +333,7 @@
                       :src="item.iconUrl"
                       :alt="item.localizedTitle || item.title"
                       loading="lazy"
+                      decoding="async"
                       class="w-full h-full object-cover rounded-[8px]"
                     >
                     <v-icon v-else size="22" class="text-[var(--oc-text-secondary)]">extension</v-icon>
@@ -400,6 +402,7 @@
                     :src="item.iconUrl"
                     :alt="item.localizedTitle || item.title"
                     loading="lazy"
+                    decoding="async"
                     class="w-full h-full object-cover rounded-[8px]"
                   >
                   <v-icon v-else size="22" class="text-[var(--oc-text-secondary)]">extension</v-icon>
@@ -1088,6 +1091,8 @@ useGamepadInnerNav({
   background: var(--oc-card, #18202c);
   cursor: pointer;
   transition: border-color 160ms ease, transform 160ms ease;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 226px;
 }
 
 .oc-pkg-card:hover {
@@ -1144,6 +1149,8 @@ useGamepadInnerNav({
   background: var(--oc-card, #18202c);
   cursor: pointer;
   transition: border-color 150ms ease;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 78px;
 }
 
 .oc-list-row:hover {

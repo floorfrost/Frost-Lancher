@@ -616,6 +616,8 @@ export function useSyncOneClientTheme() {
     animationsEnabled,
   } = useOneClientTheme()
   const framework = useVuetifyTheme()
+  let lastCursorKey = ''
+  let lastStyleKey = ''
 
   watchEffect(() => {
     if (typeof document === 'undefined' || IS_ANDROID) return
@@ -625,74 +627,82 @@ export function useSyncOneClientTheme() {
     const isLight = palette.light
     const root = document.documentElement
 
-    const pageCss = hexToCssRgba(palette.page)
-    const elevatedCss = hexToCssRgba(palette.pageElevated)
-    const cardCss = hexToCssRgba(palette.card)
-    const componentCss = hexToCssRgba(palette.component)
-    const borderCss = hexToCssRgba(palette.border)
-    const borderHoverAlpha = Math.min(0.65, Math.max(0.18, (parseHexAlpha(palette.border) / 255) * 1.8))
-    const borderHoverCss = hexToCssRgba(palette.border, borderHoverAlpha)
-    const textCss = hexToCssRgba(palette.text)
-    const textSecCss = hexToCssRgba(palette.textSecondary)
-    const brandHoverHex = mixHex(brand, '#000000', 0.13)
-    const onBrandHex = contrastTextOn(brand)
-    const brandRgb = parseHexRgb(brand) ?? [43, 75, 255]
-    const brandSoftCss = `rgba(${brandRgb[0]}, ${brandRgb[1]}, ${brandRgb[2]}, ${isLight ? 0.16 : 0.22})`
-    const ghostBase = isLight ? 'rgba(15, 23, 42, 0.06)' : 'rgba(255, 255, 255, 0.06)'
-    const ghostHover = isLight ? 'rgba(15, 23, 42, 0.12)' : 'rgba(255, 255, 255, 0.12)'
+    const styleKey = `${variant.id}|${brand}|${palette.page}|${palette.pageElevated}|${palette.card}|${palette.component}|${palette.border}|${palette.text}|${palette.textSecondary}|${variant.font}|${variant.monoFont}|${variant.radiusScale}|${isLight}`
+    if (styleKey !== lastStyleKey) {
+      lastStyleKey = styleKey
+      const pageCss = hexToCssRgba(palette.page)
+      const elevatedCss = hexToCssRgba(palette.pageElevated)
+      const cardCss = hexToCssRgba(palette.card)
+      const componentCss = hexToCssRgba(palette.component)
+      const borderCss = hexToCssRgba(palette.border)
+      const borderHoverAlpha = Math.min(0.65, Math.max(0.18, (parseHexAlpha(palette.border) / 255) * 1.8))
+      const borderHoverCss = hexToCssRgba(palette.border, borderHoverAlpha)
+      const textCss = hexToCssRgba(palette.text)
+      const textSecCss = hexToCssRgba(palette.textSecondary)
+      const brandHoverHex = mixHex(brand, '#000000', 0.13)
+      const onBrandHex = contrastTextOn(brand)
+      const brandRgb = parseHexRgb(brand) ?? [43, 75, 255]
+      const brandSoftCss = `rgba(${brandRgb[0]}, ${brandRgb[1]}, ${brandRgb[2]}, ${isLight ? 0.16 : 0.22})`
+      const ghostBase = isLight ? 'rgba(15, 23, 42, 0.06)' : 'rgba(255, 255, 255, 0.06)'
+      const ghostHover = isLight ? 'rgba(15, 23, 42, 0.12)' : 'rgba(255, 255, 255, 0.12)'
 
-    root.style.setProperty('--oc-page', pageCss)
-    root.style.setProperty('--oc-page-elevated', elevatedCss)
-    root.style.setProperty('--oc-card', cardCss)
-    root.style.setProperty('--oc-component', componentCss)
-    root.style.setProperty('--oc-border', borderCss)
-    root.style.setProperty('--oc-border-hover', borderHoverCss)
-    root.style.setProperty('--oc-text', textCss)
-    root.style.setProperty('--oc-text-secondary', textSecCss)
-    root.style.setProperty('--oc-brand', brand)
-    root.style.setProperty('--oc-brand-hover', brandHoverHex)
-    root.style.setProperty('--oc-brand-soft', brandSoftCss)
-    root.style.setProperty('--oc-on-brand', onBrandHex)
-    root.style.setProperty('--oc-ghost', ghostBase)
-    root.style.setProperty('--oc-ghost-hover', ghostHover)
-    root.style.setProperty('--oc-backdrop', pageCss)
-    root.style.setProperty('--oc-font-sans', `'${variant.font}', 'Inter', 'Poppins', 'custom', 'Roboto', sans-serif`)
-    root.style.setProperty('--oc-font-mono', `'${variant.monoFont}', 'JetBrains Mono', monospace`)
-    root.style.setProperty('--oc-radius-scale', String(variant.radiusScale))
+      root.style.setProperty('--oc-page', pageCss)
+      root.style.setProperty('--oc-page-elevated', elevatedCss)
+      root.style.setProperty('--oc-card', cardCss)
+      root.style.setProperty('--oc-component', componentCss)
+      root.style.setProperty('--oc-border', borderCss)
+      root.style.setProperty('--oc-border-hover', borderHoverCss)
+      root.style.setProperty('--oc-text', textCss)
+      root.style.setProperty('--oc-text-secondary', textSecCss)
+      root.style.setProperty('--oc-brand', brand)
+      root.style.setProperty('--oc-brand-hover', brandHoverHex)
+      root.style.setProperty('--oc-brand-soft', brandSoftCss)
+      root.style.setProperty('--oc-on-brand', onBrandHex)
+      root.style.setProperty('--oc-ghost', ghostBase)
+      root.style.setProperty('--oc-ghost-hover', ghostHover)
+      root.style.setProperty('--oc-backdrop', pageCss)
+      root.style.setProperty('--oc-font-sans', `'${variant.font}', 'Inter', 'Poppins', 'custom', 'Roboto', sans-serif`)
+      root.style.setProperty('--oc-font-mono', `'${variant.monoFont}', 'JetBrains Mono', monospace`)
+      root.style.setProperty('--oc-radius-scale', String(variant.radiusScale))
 
-    const scale = variant.radiusScale
-    root.style.setProperty('--surface-bg', elevatedCss)
-    root.style.setProperty('--surface-border', `1px solid ${borderCss}`)
-    root.style.setProperty('--surface-radius', `${Math.round(12 * scale)}px`)
-    root.style.setProperty('--card-radius', `${Math.round(12 * scale)}px`)
-    root.style.setProperty('--card-subsection-radius', `${Math.round(12 * scale)}px`)
-    root.style.setProperty('--card-subsection-bg', elevatedCss)
-    root.style.setProperty('--card-subsection-border', `1px solid ${borderCss}`)
-    root.style.setProperty('--card-row-bg', cardCss)
-    root.style.setProperty('--card-row-border', `1px solid ${borderCss}`)
-    root.style.setProperty('--panel-radius', `${Math.round(12 * scale)}px`)
-    root.style.setProperty('--panel-bg', elevatedCss)
-    root.style.setProperty('--panel-border', `1px solid ${borderCss}`)
-    root.style.setProperty('--card-clickable-radius', `${Math.round(12 * scale)}px`)
-    root.style.setProperty('--card-clickable-bg', cardCss)
-    root.style.setProperty('--card-clickable-border', `1px solid ${borderCss}`)
-    root.style.setProperty('--color-primary', brand)
+      const scale = variant.radiusScale
+      root.style.setProperty('--surface-bg', elevatedCss)
+      root.style.setProperty('--surface-border', `1px solid ${borderCss}`)
+      root.style.setProperty('--surface-radius', `${Math.round(12 * scale)}px`)
+      root.style.setProperty('--card-radius', `${Math.round(12 * scale)}px`)
+      root.style.setProperty('--card-subsection-radius', `${Math.round(12 * scale)}px`)
+      root.style.setProperty('--card-subsection-bg', elevatedCss)
+      root.style.setProperty('--card-subsection-border', `1px solid ${borderCss}`)
+      root.style.setProperty('--card-row-bg', cardCss)
+      root.style.setProperty('--card-row-border', `1px solid ${borderCss}`)
+      root.style.setProperty('--panel-radius', `${Math.round(12 * scale)}px`)
+      root.style.setProperty('--panel-bg', elevatedCss)
+      root.style.setProperty('--panel-border', `1px solid ${borderCss}`)
+      root.style.setProperty('--card-clickable-radius', `${Math.round(12 * scale)}px`)
+      root.style.setProperty('--card-clickable-bg', cardCss)
+      root.style.setProperty('--card-clickable-border', `1px solid ${borderCss}`)
+      root.style.setProperty('--color-primary', brand)
 
-    const { defaultCursor, pointerCursor } = buildOneClientCursors({
-      isLight,
-      accentColor: brand,
-      pixel: variant.pixelIcons || scale === 0,
-    })
-    root.style.setProperty('--oc-cursor-default', defaultCursor)
-    root.style.setProperty('--oc-cursor-pointer', pointerCursor)
+      const cursorKey = `${isLight}|${brand}|${variant.pixelIcons || scale === 0}`
+      if (cursorKey !== lastCursorKey) {
+        lastCursorKey = cursorKey
+        const { defaultCursor, pointerCursor } = buildOneClientCursors({
+          isLight,
+          accentColor: brand,
+          pixel: variant.pixelIcons || scale === 0,
+        })
+        root.style.setProperty('--oc-cursor-default', defaultCursor)
+        root.style.setProperty('--oc-cursor-pointer', pointerCursor)
+      }
+    }
 
     root.dataset.ocAnimations = animationsEnabled.value ? 'on' : 'off'
     root.dataset.ocParallax = parallaxBackground.value ? 'on' : 'off'
-    root.dataset.ocRadiusScale = String(scale)
+    root.dataset.ocRadiusScale = String(variant.radiusScale)
     root.dataset.ocThemeFamily = variant.id
 
     const activeThemeName = framework.global.name.value
-    if (framework.themes.value?.[activeThemeName]?.colors) {
+    if (framework.themes.value?.[activeThemeName]?.colors?.primary !== brand && framework.themes.value?.[activeThemeName]?.colors) {
       framework.themes.value[activeThemeName].colors.primary = brand
     }
   })

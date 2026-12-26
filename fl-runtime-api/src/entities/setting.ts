@@ -21,7 +21,7 @@ export class Settings implements SettingSchema {
   globalPrependCommand: string = ''
   globalPreExecuteCommand: string = ''
   globalFastLaunch = false
-  globalHideLauncher = false
+  globalHideLauncher = true
   globalShowLog = false
   globalEnv: Record<string, string> = {}
   globalResolution: { width?: number; height?: number; fullscreen?: boolean; monitor?: string } = {}

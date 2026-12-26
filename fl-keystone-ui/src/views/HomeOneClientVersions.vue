@@ -149,7 +149,7 @@
               :alt="inst.name"
               loading="lazy"
               decoding="async"
-              class="oc-version-img absolute inset-0 h-full w-full object-cover opacity-95 transition-all duration-300 group-hover:opacity-100 group-hover:scale-105"
+              class="oc-version-img absolute inset-0 h-full w-full object-cover opacity-95 transition-[opacity,transform] duration-300 group-hover:opacity-100 group-hover:scale-105"
             >
             <div class="oc-version-card__scrim absolute inset-0 pointer-events-none" />
             <div class="relative z-1 flex items-start justify-end gap-2">
@@ -191,6 +191,8 @@
             <img
               :src="getInstanceIcon(inst, undefined)"
               :alt="inst.name"
+              loading="lazy"
+              decoding="async"
               class="h-8 w-8 object-contain rounded-lg shrink-0"
             >
             <div class="flex-1 min-w-0">
@@ -592,10 +594,19 @@ function onGridWheel(e: WheelEvent) {
   border: 1px solid var(--oc-border);
   border-radius: calc(12px * var(--oc-radius-scale, 1));
   transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+  content-visibility: auto;
+}
+
+.oc-version-card {
+  contain-intrinsic-size: auto 176px;
+}
+
+.oc-version-row {
+  contain-intrinsic-size: auto 58px;
 }
 
 .oc-version-img {
-  filter: saturate(1.18) contrast(1.06) brightness(1.04);
+  will-change: auto;
 }
 
 .oc-version-card__scrim {

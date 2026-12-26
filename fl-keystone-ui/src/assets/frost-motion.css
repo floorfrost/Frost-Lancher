@@ -27,8 +27,35 @@ html[data-render-paused='true'] .snow-reflection-beam,
 html[data-render-paused='true'] .frost-launch-charging-ring,
 html[data-render-paused='true'] .frost-audio-eq__bar,
 html[data-render-paused='true'] .sidebar-instance__status--running,
-html[data-render-paused='true'] .instance-status--running {
+html[data-render-paused='true'] .instance-status--running,
+html[data-render-paused='true'] .animate-pulse,
+html[data-render-paused='true'] .animate-spin,
+html[data-render-paused='true'] .companion-canvas-box,
+html[data-render-paused='true'] .companion-shadow,
+html[data-render-paused='true'] .oc-skeleton-card {
   animation-play-state: paused !important;
+}
+
+/* Drop heavy Chromium backdrop-filter blurs while window is hidden or Minecraft runs */
+html[data-render-paused='true'] .frost-glass,
+html[data-render-paused='true'] .liquid-glass,
+html[data-render-paused='true'] .surface-card-subsection,
+html[data-render-paused='true'] .surface-panel,
+html[data-render-paused='true'] .surface-card-clickable,
+html[data-render-paused='true'] .surface-card-row,
+html[data-render-paused='true'] .frost-skeleton-shimmer,
+html[data-render-paused='true'] .oc-navbar:not(.is-over-art),
+html[data-render-paused='true'] .oc-hero-pill,
+html[data-render-paused='true'] .oc-hero-ghost-btn,
+html[data-render-paused='true'] .oc-more-tile,
+html[data-render-paused='true'] .v-menu > .v-overlay__content > .v-card,
+html[data-render-paused='true'] .v-menu > .v-overlay__content > .v-sheet,
+html[data-render-paused='true'] .v-menu > .v-overlay__content > .v-list,
+html[data-render-paused='true'] .v-dialog > .v-overlay__content > .v-card,
+html[data-render-paused='true'] .v-dialog > .v-overlay__content > .v-sheet,
+html[data-render-paused='true'] .v-overlay--active .v-overlay__scrim {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 /* ── Balanced Tier: Cap heavy backdrop blurs for mid/low GPUs ── */
@@ -72,6 +99,10 @@ html[data-motion-tier='lite'] .surface-panel,
 html[data-motion-tier='lite'] .surface-card-clickable,
 html[data-motion-tier='lite'] .surface-card-row,
 html[data-motion-tier='lite'] .frost-skeleton-shimmer,
+html[data-motion-tier='lite'] .oc-navbar:not(.is-over-art),
+html[data-motion-tier='lite'] .oc-hero-pill,
+html[data-motion-tier='lite'] .oc-hero-ghost-btn,
+html[data-motion-tier='lite'] .oc-more-tile,
 html[data-motion-tier='lite'] .v-menu > .v-overlay__content > .v-card,
 html[data-motion-tier='lite'] .v-menu > .v-overlay__content > .v-sheet,
 html[data-motion-tier='lite'] .v-menu > .v-overlay__content > .v-list,
@@ -80,6 +111,12 @@ html[data-motion-tier='lite'] .v-dialog > .v-overlay__content > .v-sheet,
 html[data-motion-tier='lite'] .v-overlay--active .v-overlay__scrim {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
+}
+
+html[data-motion-tier='lite'] .companion-canvas-box,
+html[data-motion-tier='lite'] .companion-shadow,
+html[data-motion-tier='lite'] .oc-skeleton-card {
+  animation: none !important;
 }
 
 html[data-motion-tier='lite'] .surface-card-clickable::before,

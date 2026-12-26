@@ -18,6 +18,7 @@ import { kInstance } from './instance'
 import { kInstanceModsContext } from './instanceMods'
 import { useNotifier } from './notifier'
 import { useOneClientOnboarding } from './oneClientOnboarding'
+import { useRenderPause, type RenderPauseCoordinatorLike } from './renderPause'
 import { useService } from './service'
 
 const CHECK_INTERVAL_MS = 10 * 60 * 1000
@@ -191,9 +192,11 @@ export function useFrostClientUpdateState() {
   }
 }
 
-export function useFrostClientUpdateWatcher() {
+export function useFrostClientUpdateWatcher(coordinatorOverride?: RenderPauseCoordinatorLike) {
   if (watcherBound) return
   watcherBound = true
+
+  const { shouldPauseRender } = useRenderPause(coordinatorOverride)
 
   const { instance, path, runtime } = injection(kInstance)
   const { mods, isValidating, revalidate, updateMetadata } = injection(kInstanceModsContext)
@@ -279,10 +282,12 @@ export function useFrostClientUpdateWatcher() {
   void checkFrostClientUpdate(true)
 
   const timer = setInterval(() => {
+    if (shouldPauseRender.value) return
     void checkFrostClientUpdate(true)
   }, CHECK_INTERVAL_MS)
 
   useEventListener('focus', () => {
+    if (shouldPauseRender.value) return
     void checkFrostClientUpdate(false)
   })
 

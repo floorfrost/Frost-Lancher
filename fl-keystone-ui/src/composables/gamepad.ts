@@ -748,7 +748,9 @@ export interface UseGamepadOptions {
  * `boot()` the first time {@link useGamepad} is called with options.
  */
 const useGamepadCore = createGlobalState(() => {
-  const { gamepads, onConnected, onDisconnected, pause } = useSharedGamepads()
+  const { gamepads, onConnected, onDisconnected, pause, resume } = useSharedGamepads()
+  let renderPaused = false
+  let syncButtonsOnNextFrame = false
 
   // `enabled` is the only persisted state (a user preference). `useLocalStorage`
   // persists it and keeps it live across windows via storage events.
@@ -1075,6 +1077,8 @@ const useGamepadCore = createGlobalState(() => {
   // `gamepadconnected`, so vueuse's loop stays paused and they pay zero
   // per-frame cost; we pause it again once the last controller disconnects.
   function processFrame() {
+    if (renderPaused) return
+
     const now = performance.now()
     trackFocusRestore(now)
 
@@ -1087,6 +1091,12 @@ const useGamepadCore = createGlobalState(() => {
 
     const buttons = active.buttons
     const axes = active.axes
+    if (syncButtonsOnNextFrame) {
+      // Absorb whatever buttons were held while the game ran so exit/pause transitions never fire a phantom click.
+      syncButtonsOnNextFrame = false
+      syncPreviousButtons(buttons)
+      return
+    }
     if (prevButtons.length === 0) prevButtons = new Array(buttons.length).fill(false)
 
     // Steam's on-screen keyboard shares the controller with the launcher.
@@ -1133,6 +1143,22 @@ const useGamepadCore = createGlobalState(() => {
   // Fires once per frame on the snapshot's identity change.
   watch(() => activeGamepad.value, processFrame, { flush: 'sync' })
 
+  const setRenderPaused = (paused: boolean) => {
+    renderPaused = paused
+    if (paused) {
+      pause()
+      prevButtons = []
+      syncButtonsOnNextFrame = false
+    } else {
+      const hasConnectedPad = gamepads.value.some((g) => g?.connected) ||
+        (typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function' && Array.from(navigator.getGamepads() ?? []).some((g) => g?.connected))
+      if (hasConnectedPad) {
+        syncButtonsOnNextFrame = true
+        resume()
+      }
+    }
+  }
+
   onConnected((index) => {
     // A fresh controller re-opens the enable prompt for this session.
     promptDismissed.value = false
@@ -1142,6 +1168,9 @@ const useGamepadCore = createGlobalState(() => {
       hasEverConnectedGamepad.value = true
     } else if (preferredIndex.value === null) {
       preferredIndex.value = index
+    }
+    if (renderPaused) {
+      pause()
     }
   })
   onDisconnected((index) => {
@@ -1174,6 +1203,7 @@ const useGamepadCore = createGlobalState(() => {
     dismissPrompt,
     registerContext,
     unregisterContext,
+    setRenderPaused,
     boot,
   }
 })

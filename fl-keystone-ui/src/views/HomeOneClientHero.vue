@@ -496,7 +496,7 @@ function onHeroWheel(e: WheelEvent) {
   color: var(--oc-text);
   background: color-mix(in srgb, var(--oc-page-elevated), transparent 18%);
   border: 1px solid var(--oc-border);
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(8px);
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
@@ -529,7 +529,7 @@ function onHeroWheel(e: WheelEvent) {
   color: var(--oc-text);
   background: color-mix(in srgb, var(--oc-card), transparent 12%);
   border: 1px solid var(--oc-border);
-  backdrop-filter: blur(16px);
+  backdrop-filter: blur(10px);
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
@@ -556,7 +556,12 @@ function onHeroWheel(e: WheelEvent) {
   border: 1px solid var(--oc-border);
   box-shadow: 0 12px 28px -10px rgba(15, 23, 42, 0.18);
   transition: border-color 0.16s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
-  animation: ocCardRise 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: ocCardRise 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+:global(html[data-motion-tier='lite']) .oc-recent-card,
+:global(html[data-oc-animations='off']) .oc-recent-card {
+  animation: none !important;
 }
 
 .oc-recent-card:hover {
@@ -575,7 +580,7 @@ function onHeroWheel(e: WheelEvent) {
 }
 
 .oc-recent-img {
-  filter: saturate(1.18) contrast(1.06) brightness(1.04);
+  will-change: auto;
 }
 
 .oc-recent-card.is-active {
@@ -611,7 +616,7 @@ function onHeroWheel(e: WheelEvent) {
   border-radius: calc(12px * var(--oc-radius-scale, 1));
   border: 1px solid var(--oc-border);
   background: color-mix(in srgb, var(--oc-card), transparent 14%);
-  backdrop-filter: blur(28px);
+  backdrop-filter: blur(14px);
   box-shadow: 0 12px 28px -10px rgba(15, 23, 42, 0.16);
   transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.18s ease;
 }

@@ -655,7 +655,7 @@ function startTutorialFromPanel() {
 
 .oc-navbar:not(.is-over-art) {
   background: linear-gradient(180deg, var(--oc-page) 0%, color-mix(in srgb, var(--oc-page), transparent 22%) 100%);
-  backdrop-filter: blur(18px);
+  backdrop-filter: blur(10px);
 }
 
 .oc-brand-btn,

@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'vitest'
 import {
   buildTunedG1GcArgs,
+  hasExplicitGcFlag,
   hasExplicitHeapFlag,
+  parseExplicitXmxMb,
   resolveClientLaunchJvmConfig,
   resolveDefaultHeapBounds,
   selectG1HeapRegionSizeMb,
@@ -82,5 +84,20 @@ describe('jvmTuning', () => {
     expect(defaultLaunch.minMemory).toBe(3072)
     expect(defaultLaunch.maxMemory).toBe(5120)
     expect(defaultLaunch.extraJVMArgs).toContain('-XX:G1HeapRegionSize=8M')
+    expect(defaultLaunch.extraJVMArgs).toContain('-XX:+ExplicitGCInvokesConcurrent')
+    expect(defaultLaunch.extraJVMArgs).toContain('-XX:+UseStringDeduplication')
+
+    expect(hasExplicitGcFlag(['-Dfile.encoding=UTF-8'])).toBe(false)
+    expect(hasExplicitGcFlag(['-XX:+UseZGC'])).toBe(true)
+    expect(parseExplicitXmxMb(['-Xmx8G'])).toBe(8192)
+
+    const nonGcCustom = resolveClientLaunchJvmConfig({
+      vmOptions: ['-Dfile.encoding=UTF-8', '-Xmx8G'],
+      totalMemoryBytes: 16 * GB,
+    })
+    expect(nonGcCustom.extraJVMArgs).toContain('-XX:+UseG1GC')
+    expect(nonGcCustom.extraJVMArgs).toContain('-XX:G1HeapRegionSize=16M')
+    expect(nonGcCustom.extraJVMArgs).toContain('-Dfile.encoding=UTF-8')
+    expect(nonGcCustom.extraJVMArgs).toContain('-Xmx8G')
   })
 })

@@ -190,6 +190,25 @@ class WaveAndPointAnimation extends PlayerAnimation {
 }
 
 let isDisposed = false
+let cachedCharCenterX = 0
+let cachedCharCenterY = 0
+let rectDirty = true
+let mouseMoveRafId: number | null = null
+let pendingClientX = 0
+let pendingClientY = 0
+let resizeObserver: ResizeObserver | undefined
+
+function refreshCanvasCenter() {
+  if (!canvasRef.value) return
+  const rect = canvasRef.value.getBoundingClientRect()
+  cachedCharCenterX = rect.left + rect.width / 2
+  cachedCharCenterY = rect.top + rect.height * 0.35
+  rectDirty = false
+}
+
+function invalidateCanvasRect() {
+  rectDirty = true
+}
 
 async function updateSkin() {
   if (!viewer || isDisposed) return
@@ -243,17 +262,25 @@ watch(() => props.loading, (loading) => {
   }
 })
 
-function onWindowMouseMove(e: MouseEvent) {
+function flushWindowMouseMove() {
+  mouseMoveRafId = null
   if (shouldPauseRender.value || !canvasRef.value || !customAnim) return
-  const rect = canvasRef.value.getBoundingClientRect()
-  const charCenterX = rect.left + rect.width / 2
-  const charCenterY = rect.top + rect.height * 0.35
+  if (rectDirty) refreshCanvasCenter()
 
-  const dx = (e.clientX - charCenterX) / Math.max(1, window.innerWidth * 0.45)
-  const dy = (e.clientY - charCenterY) / Math.max(1, window.innerHeight * 0.45)
+  const dx = (pendingClientX - cachedCharCenterX) / Math.max(1, window.innerWidth * 0.45)
+  const dy = (pendingClientY - cachedCharCenterY) / Math.max(1, window.innerHeight * 0.45)
 
   customAnim.targetHeadYaw = Math.max(-0.45, Math.min(0.45, dx * 0.5))
   customAnim.targetHeadPitch = Math.max(-0.35, Math.min(0.35, dy * 0.35))
+}
+
+function onWindowMouseMove(e: MouseEvent) {
+  if (shouldPauseRender.value || !canvasRef.value || !customAnim) return
+  pendingClientX = e.clientX
+  pendingClientY = e.clientY
+  if (mouseMoveRafId === null) {
+    mouseMoveRafId = requestAnimationFrame(flushWindowMouseMove)
+  }
 }
 
 function onWindowMouseLeave() {
@@ -274,7 +301,13 @@ onMounted(() => {
   isDisposed = false
 
   window.addEventListener('mousemove', onWindowMouseMove, { passive: true })
+  window.addEventListener('resize', invalidateCanvasRect, { passive: true })
   document.addEventListener('mouseleave', onWindowMouseLeave)
+  if (typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(invalidateCanvasRect)
+    resizeObserver.observe(canvasRef.value)
+  }
+  refreshCanvasCenter()
 
   viewer = new SkinViewer({
     canvas: canvasRef.value,
@@ -313,7 +346,14 @@ onUnmounted(() => {
   isDisposed = true
   capeAnimHandle?.stop()
   capeAnimHandle = undefined
+  if (mouseMoveRafId !== null) {
+    cancelAnimationFrame(mouseMoveRafId)
+    mouseMoveRafId = null
+  }
+  resizeObserver?.disconnect()
+  resizeObserver = undefined
   window.removeEventListener('mousemove', onWindowMouseMove)
+  window.removeEventListener('resize', invalidateCanvasRect)
   document.removeEventListener('mouseleave', onWindowMouseLeave)
   if (viewer) {
     viewer.dispose()
@@ -338,13 +378,11 @@ onUnmounted(() => {
   align-items: center;
   justify-content: flex-end;
   transform-origin: bottom center;
-  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.25s ease;
-  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35));
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .home-skin-companion-wrapper:hover {
   transform: translateY(-5px) scale(1.05);
-  filter: drop-shadow(0 10px 20px rgba(56, 189, 248, 0.5)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.4));
 }
 
 .home-skin-companion-wrapper.compact {

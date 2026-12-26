@@ -8,6 +8,7 @@
 
 <script lang="ts" setup>
 import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRenderPause } from '@/composables/renderPause'
 
 /**
  * Interactive radial-falloff dot lattice inspired by OneClient's ParallaxGrid.
@@ -29,6 +30,7 @@ const PEAK_ALPHA = 0.7
 const LERP = 0.12
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
+const { shouldPauseRender } = useRenderPause()
 
 let targetOffsetX = 0
 let targetOffsetY = 0
@@ -88,9 +90,10 @@ function drawGrid() {
 }
 
 function scheduleTick() {
-  if (rafId !== null) return
+  if (rafId !== null || shouldPauseRender.value) return
   const tick = () => {
     rafId = null
+    if (shouldPauseRender.value) return
     const motionAllowed = props.enabled && !prefersReducedMotion()
     const goalX = motionAllowed ? targetOffsetX : 0
     const goalY = motionAllowed ? targetOffsetY : 0
@@ -114,7 +117,7 @@ function scheduleTick() {
 }
 
 function onPointerMove(e: PointerEvent) {
-  if (!props.enabled || prefersReducedMotion()) return
+  if (!props.enabled || shouldPauseRender.value || prefersReducedMotion()) return
   const winW = Math.max(1, window.innerWidth)
   const winH = Math.max(1, window.innerHeight)
   const nx = Math.max(-1, Math.min(1, ((e.clientX / winW) - 0.5) * 2))
@@ -129,6 +132,17 @@ function onPointerLeave() {
   targetOffsetY = 0
   scheduleTick()
 }
+
+watch(shouldPauseRender, (paused) => {
+  if (paused) {
+    if (rafId !== null) {
+      window.cancelAnimationFrame(rafId)
+      rafId = null
+    }
+  } else {
+    scheduleTick()
+  }
+})
 
 watch(() => props.enabled, (enabled) => {
   if (!enabled) {

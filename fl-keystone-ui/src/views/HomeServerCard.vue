@@ -92,6 +92,7 @@ import { kInstanceLaunch } from '@/composables/instanceLaunch'
 import { kInstanceServerInfo } from '@/composables/instanceServerInfo'
 import { useMinecraftProtocol } from '@/composables/protocol'
 import { useServerStatus } from '@/composables/serverStatus'
+import { useRenderPause } from '@/composables/renderPause'
 import { vSharedTooltip } from '@/directives/sharedTooltip'
 import { injection } from '@/util/inject'
 import { parseServerAddress } from '@xmcl/runtime-api'
@@ -166,6 +167,7 @@ const title = computed(() => current.value.name || address.value || t('server.se
 
 const protocol = useMinecraftProtocol(computed(() => instance.value?.runtime.minecraft))
 const { status, refresh, refreshIfStale } = useServerStatus(server, protocol)
+const { shouldPauseRender } = useRenderPause()
 
 // Prefer the live favicon from the latest ping, fall back to the static
 // servers.dat icon.
@@ -181,7 +183,7 @@ onMounted(() => {
   if (server.value.host) {
     refreshIfStale()
     refreshInterval = window.setInterval(() => {
-      if (server.value.host) refresh()
+      if (server.value.host && !shouldPauseRender.value) refresh()
     }, 5 * 60 * 1000)
   }
 })

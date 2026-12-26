@@ -7,6 +7,7 @@ import { ChildProcess, spawn } from 'child_process'
 import createDesktopShortcut, { type ShortcutOptions } from 'create-desktop-shortcuts'
 import vbTextContent from 'create-desktop-shortcuts/src/windows.vbs'
 import { randomUUID } from 'crypto'
+import { EventEmitter } from 'events'
 import { constants, existsSync } from 'fs'
 import { access, stat, writeFile } from 'fs-extra'
 import { EOL } from 'os'
@@ -31,6 +32,12 @@ import type { LaunchMiddleware } from './LaunchMiddleware'
 import { ensureDir } from '@xmcl/installer/utils'
 import { LaunchHistoryStore } from './LaunchHistoryStore'
 import { resolveClientLaunchJvmConfig } from './jvmTuning'
+import {
+  appendBoundedErrorLines,
+  createBoundedLaunchOutputBuffer,
+  shouldBroadcastProcessLogs,
+  shouldIncludeAuthlibDebugFlag,
+} from './launchLogging'
 import { runWithInternalSpan } from '../infra/telemetry_context'
 
 type TrackedGameProcess = GameProcess & {
@@ -38,8 +45,6 @@ type TrackedGameProcess = GameProcess & {
   launchId: string
   gameLogAmbiguous: boolean
 }
-
-const MAX_LAUNCH_OUTPUT_LENGTH = 1024 * 1024
 
 @ExposeServiceKey(LaunchServiceKey)
 export class LaunchService extends AbstractService implements ILaunchService {
@@ -284,9 +289,11 @@ export class LaunchService extends AbstractService implements ILaunchService {
           '-Dauthlibinjector.noShowServerName=true',
         )
       }
-      launchOptions.extraJVMArgs?.push(
-        '-Dauthlibinjector.debug',
-      )
+      if (shouldIncludeAuthlibDebugFlag(IS_DEV, options.showLog)) {
+        launchOptions.extraJVMArgs?.push(
+          '-Dauthlibinjector.debug',
+        )
+      }
 
       const reg = await this.app.registry.get(kYggdrasilSeriveRegistry)
       const auth = reg.getYggdrasilServices().find(y => y.url === user.authority)
@@ -573,11 +580,13 @@ export class LaunchService extends AbstractService implements ILaunchService {
       const errorLogs = [] as string[]
       const stdLogs = [] as string[]
       const startTime = Date.now()
-      let launchOutput = ''
-      const appendLaunchOutput = (stream: 'stdout' | 'stderr', content: string) => {
-        launchOutput += `[${stream}] ${content}`
-        if (launchOutput.length > MAX_LAUNCH_OUTPUT_LENGTH) {
-          launchOutput = `[earlier output truncated]\n${launchOutput.slice(-MAX_LAUNCH_OUTPUT_LENGTH)}`
+      const { append: appendLaunchOutput, build: buildLaunchOutput } = createBoundedLaunchOutputBuffer()
+      const shouldBroadcastLogs = shouldBroadcastProcessLogs(side, options.showLog)
+      const emitStreamEvent = (event: 'minecraft-stdout' | 'minecraft-stderr', payload: unknown) => {
+        if (shouldBroadcastLogs) {
+          this.emit(event, payload)
+        } else {
+          EventEmitter.prototype.emit.call(this, event, payload)
         }
       }
       await this.launchHistory.begin(options.gameDirectory, {
@@ -624,28 +633,32 @@ export class LaunchService extends AbstractService implements ILaunchService {
       const processError = async (buf: Buffer) => {
         const result = await decodeChunk(buf)
         appendLaunchOutput('stderr', result)
-        this.emit('minecraft-stderr', { pid: process.pid, stderr: result })
-        const lines = result.split(EOL)
-        errorLogs.push(...lines)
+        emitStreamEvent('minecraft-stderr', { pid: process.pid, stderr: result })
+        appendBoundedErrorLines(errorLogs, result, EOL)
         this.warn(result)
       }
       const processLog = async (buf: any) => {
         const buffer = Buffer.isBuffer(buf) ? buf : Buffer.from(buf)
         const result = await decodeChunk(buffer)
         appendLaunchOutput('stdout', result)
-        this.emit('minecraft-stdout', { pid: process.pid, stdout: result })
+        emitStreamEvent('minecraft-stdout', { pid: process.pid, stdout: result })
         if (!processData.ready) {
           stdLogs.push(...result.split(EOL))
         }
       }
 
-      const errPromises = [] as Promise<any>[]
-      process.stderr?.on('data', async (buf: any) => {
-        errPromises.push(processError(buf))
+      const activeLogTasks = new Set<Promise<void>>()
+      const trackLogTask = (task: Promise<void>) => {
+        const tracked = task.catch((e) => this.error(e)).finally(() => {
+          activeLogTasks.delete(tracked)
+        })
+        activeLogTasks.add(tracked)
+      }
+      process.stderr?.on('data', (buf: any) => {
+        trackLogTask(processError(buf))
       })
       process.stdout?.on('data', (s) => {
-        const p = processLog(s).catch(this.error)
-        errPromises.push(p)
+        trackLogTask(processLog(s))
       })
 
       watcher.on('error', (err) => {
@@ -662,7 +675,7 @@ export class LaunchService extends AbstractService implements ILaunchService {
         if (crashReportLocation) {
           crashReportLocation = crashReportLocation.substring(0, crashReportLocation.lastIndexOf('.txt') + 4)
         }
-        void Promise.all(errPromises).catch((e) => { this.error(e) }).then(async () => {
+        void Promise.all(activeLogTasks).catch((e) => { this.error(e) }).then(async () => {
           const errorLog = errorLogs.join('\n');
           const stdLog = stdLogs.join('\n')
           for (const plugin of this.middlewares) {
@@ -693,7 +706,7 @@ export class LaunchService extends AbstractService implements ILaunchService {
             crashed: code !== 0 || !!crashReport || !!crashReportLocation,
             crashReportPath: crashReportLocation,
             crashReport,
-            launcherOutput: launchOutput,
+            launcherOutput: buildLaunchOutput(),
             gameLogPath,
             debugLogPath,
             gameLogAmbiguous: processData.gameLogAmbiguous,

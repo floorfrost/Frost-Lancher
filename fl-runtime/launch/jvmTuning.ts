@@ -27,6 +27,37 @@ export function hasExplicitHeapFlag(vmOptions?: readonly string[]): boolean {
 }
 
 /**
+ * Checks whether custom VM arguments already select or configure a garbage collector.
+ */
+export function hasExplicitGcFlag(vmOptions?: readonly string[]): boolean {
+  if (!vmOptions) return false
+  return vmOptions.some((flag) => {
+    const trimmed = flag.trim()
+    return /^-XX:[+-]Use(?:G1|Z|Shenandoah|Parallel|ParallelOld|Serial|ConcMarkSweep|Epsilon)GC$/i.test(trimmed) ||
+      /^-XX:(?:G1|MaxGCPauseMillis=|ZAllocationSpikeTolerance=|Shenandoah)/i.test(trimmed)
+  })
+}
+
+/**
+ * Parses an explicit `-Xmx` flag in megabytes so G1 region sizing still scales appropriately.
+ */
+export function parseExplicitXmxMb(vmOptions?: readonly string[]): number | undefined {
+  if (!vmOptions) return undefined
+  for (let i = vmOptions.length - 1; i >= 0; i--) {
+    const match = /^-Xmx(\d+)([kmg])?$/i.exec(vmOptions[i].trim())
+    if (!match) continue
+    const amount = Number.parseInt(match[1], 10)
+    if (!Number.isFinite(amount) || amount <= 0) continue
+    const unit = (match[2] || '').toLowerCase()
+    if (unit === 'g') return amount * 1024
+    if (unit === 'm') return amount
+    if (unit === 'k') return Math.max(1, Math.floor(amount / 1024))
+    return Math.max(1, Math.floor(amount / MB))
+  }
+  return undefined
+}
+
+/**
  * Selects an appropriate G1GC region size (in MB) for the effective max heap size.
  * Larger 32M regions on small/medium heaps shrink region counts and can starve young gen.
  */
@@ -77,6 +108,8 @@ export function buildTunedG1GcArgs(effectiveMaxMemoryMb: number): string[] {
     '-XX:+UnlockExperimentalVMOptions',
     '-XX:+UseG1GC',
     '-XX:+ParallelRefProcEnabled',
+    '-XX:+ExplicitGCInvokesConcurrent',
+    '-XX:+UseStringDeduplication',
     '-XX:MaxGCPauseMillis=35',
     '-XX:G1NewSizePercent=30',
     '-XX:G1MaxNewSizePercent=40',
@@ -91,7 +124,7 @@ export function buildTunedG1GcArgs(effectiveMaxMemoryMb: number): string[] {
 
 /**
  * Resolves heap memory bounds and GC flags for client launches without overriding
- * explicit user VM options or custom memory configurations.
+ * explicit user VM options or explicit GC selections.
  */
 export function resolveClientLaunchJvmConfig(input: ClientJvmTuningInput): ResolvedClientJvmConfig {
   const custom = (input.vmOptions ?? []).map((v) => v.trim()).filter(Boolean)
@@ -100,7 +133,7 @@ export function resolveClientLaunchJvmConfig(input: ClientJvmTuningInput): Resol
     vmOptions: custom,
   })
 
-  if (custom.length > 0) {
+  if (custom.length > 0 && hasExplicitGcFlag(custom)) {
     return {
       minMemory,
       maxMemory,
@@ -109,11 +142,13 @@ export function resolveClientLaunchJvmConfig(input: ClientJvmTuningInput): Resol
   }
 
   const totalMb = Math.floor((input.totalMemoryBytes ?? os.totalmem()) / MB)
-  const effectiveMaxMb = maxMemory ?? minMemory ?? Math.min(8192, Math.max(2048, Math.floor(totalMb / 4)))
+  const explicitXmxMb = parseExplicitXmxMb(custom)
+  const effectiveMaxMb = explicitXmxMb ?? maxMemory ?? minMemory ?? Math.min(8192, Math.max(2048, Math.floor(totalMb / 4)))
+  const tunedArgs = buildTunedG1GcArgs(effectiveMaxMb)
 
   return {
     minMemory,
     maxMemory,
-    extraJVMArgs: buildTunedG1GcArgs(effectiveMaxMb),
+    extraJVMArgs: custom.length > 0 ? [...tunedArgs, ...custom] : tunedArgs,
   }
 }

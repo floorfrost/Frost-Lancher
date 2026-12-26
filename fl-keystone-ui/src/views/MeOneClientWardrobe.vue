@@ -692,7 +692,7 @@
               <div class="h-[150px] rounded-lg bg-[var(--oc-page)] border border-[var(--oc-border)] flex items-center justify-center overflow-hidden">
                 <SkinView
                   v-if="draftUrl"
-                  :paused="false"
+                  :paused="shouldPauseRender"
                   :height="146"
                   :width="180"
                   :skin="draftUrl"
@@ -838,7 +838,7 @@
               <!-- 3D Model Canvas -->
               <SkinView
                 v-if="previewSkinUrl"
-                :paused="false"
+                :paused="shouldPauseRender"
                 :width="240"
                 :height="248"
                 :skin="previewSkinUrl"
@@ -936,6 +936,7 @@ import { useHasMinecraftLicense } from '@/composables/minecraftLicense'
 import { useNotifier } from '@/composables/notifier'
 import { formatInstanceSubtitle, sortInstancesForHome } from '@/composables/oneClientLayout'
 import { kUserContext } from '@/composables/user'
+import { useRenderPause } from '@/composables/renderPause'
 import { UserSkinModel, useUserSkin } from '@/composables/userSkin'
 import { SkinLibraryItem, useUserSkinLibrary } from '@/composables/userSkinLibrary'
 import { vContextMenu } from '@/directives/contextMenu'
@@ -955,6 +956,7 @@ type WardrobeSection = 'skins' | 'capes' | 'friends' | 'instances'
 const { t } = useI18n()
 const router = useRouter()
 const { notify } = useNotifier()
+const { shouldPauseRender } = useRenderPause()
 const toLocaleError = useLocaleError()
 const { showOpenDialog, showSaveDialog } = windowController
 const { getSupportedAuthorityMetadata } = useService(UserServiceKey)
@@ -1647,6 +1649,8 @@ async function launchInstance(instancePath: string) {
   overflow: hidden;
   cursor: pointer;
   transition: border-color 0.15s ease, transform 0.14s ease;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 236px;
 }
 
 .oc-wcard:hover {

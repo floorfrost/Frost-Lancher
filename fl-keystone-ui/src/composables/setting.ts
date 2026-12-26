@@ -64,7 +64,7 @@ export function useGlobalSettings({ state } = injection(kSettingsState)) {
   const globalVmOptions = computed(() => state.value?.globalVmOptions ?? [])
   const globalMcOptions = computed(() => state.value?.globalMcOptions ?? [])
   const globalFastLaunch = computed(() => state.value?.globalFastLaunch ?? false)
-  const globalHideLauncher = computed(() => state.value?.globalHideLauncher ?? false)
+  const globalHideLauncher = computed(() => state.value?.globalHideLauncher ?? true)
   const globalShowLog = computed(() => state.value?.globalShowLog ?? false)
   const globalDisableAuthlibInjector = computed(() => state.value?.globalDisableAuthlibInjector ?? true)
   const globalDisableElyByAuthlib = computed(() => state.value?.globalDisableElyByAuthlib ?? false)

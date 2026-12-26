@@ -40,6 +40,9 @@ export interface ProfileDetails {
   biomeBlendRadius: number
   entityDistanceScaling: number
   bobView: boolean
+  enableVsync: boolean
+  maxFps: number
+  menuBackgroundBlurriness: number
   description: string
   features: string[]
 }
@@ -59,12 +62,15 @@ export const PROFILE_CONFIGS: Record<PerformanceProfile, ProfileDetails> = {
     biomeBlendRadius: 0,
     entityDistanceScaling: 0.5,
     bobView: false,
-    description: 'Tuned for maximum FPS and low-end hardware. Zero external mods for instant, crash-free launch.',
+    enableVsync: false,
+    maxFps: 260,
+    menuBackgroundBlurriness: 0,
+    description: 'Tuned for maximum FPS and low-end hardware without external mods.',
     features: [
       '8 Chunks Render Distance',
       'Fast Graphics & Minimal Particles',
-      'Animations & Clouds OFF',
-      'Ambient Occlusion OFF',
+      'VSync OFF & Unlimited FPS',
+      'Menu Blur, Clouds & AO OFF',
       'Instant Launch (No external mods)',
     ],
   },
@@ -82,6 +88,9 @@ export const PROFILE_CONFIGS: Record<PerformanceProfile, ProfileDetails> = {
     biomeBlendRadius: 2,
     entityDistanceScaling: 1.0,
     bobView: true,
+    enableVsync: false,
+    maxFps: 120,
+    menuBackgroundBlurriness: 2,
     description: 'Optimal balance between smooth framerate and visual fidelity for everyday gameplay.',
     features: [
       '12 Chunks Render Distance',
@@ -104,6 +113,9 @@ export const PROFILE_CONFIGS: Record<PerformanceProfile, ProfileDetails> = {
     biomeBlendRadius: 5, // Maximum 5x5 Biome Blend
     entityDistanceScaling: 1.0,
     bobView: true,
+    enableVsync: false,
+    maxFps: 260,
+    menuBackgroundBlurriness: 5,
     description: 'Maximum visual fidelity for high-end systems. High render distance, all animations and fabulous lighting.',
     features: [
       '16 Chunks Render Distance',
@@ -143,6 +155,9 @@ export async function applyInstanceOptimizationProfile(options: ApplyOptimizatio
       biomeBlendRadius: config.biomeBlendRadius,
       entityDistanceScaling: config.entityDistanceScaling,
       bobView: config.bobView,
+      enableVsync: config.enableVsync,
+      maxFps: config.maxFps,
+      menuBackgroundBlurriness: config.menuBackgroundBlurriness,
     })
   } catch {
     // Gracefully handle any file access errors

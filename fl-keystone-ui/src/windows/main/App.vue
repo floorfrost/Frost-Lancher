@@ -224,7 +224,13 @@ installAgentDevLauncher(agent, developerMode)
 const userMenu = useUserMenuControl()
 const userProfileDialogShown = userMenu.shown
 const route = useRoute()
-provide(UserSkinRenderPaused, computed(() => !userProfileDialogShown.value && route.path !== '/me'))
+const launchCoordinator = useInstanceLaunchCoordinator()
+provide(kInstanceLaunchCoordinator, launchCoordinator)
+const motionSettings = useSyncMotionRootAttributes(launchCoordinator)
+provide(
+  UserSkinRenderPaused,
+  computed(() => motionSettings.shouldPauseRender.value || (!userProfileDialogShown.value && route.path !== '/me')),
+)
 
 // Bind Ctrl/Cmd+Shift+C to open the command palette.
 useCommandPaletteHotkey()
@@ -255,8 +261,6 @@ provide(kInFocusMode, computed({
 }))
 
 provide(kLaunchButton, useLaunchButton())
-const launchCoordinator = useInstanceLaunchCoordinator()
-provide(kInstanceLaunchCoordinator, launchCoordinator)
 provide(kMultiplayerEntry, useMultiplayerEntry())
 
 const sidebarSettings = useSidebarSettings()
@@ -336,10 +340,9 @@ const onOnboardingComplete = () => {
 const { notify } = useNotifier()
 useDefaultErrorHandler(notify)
 useAuthProfileImportNotification(notify)
-useFrostClientUpdateWatcher()
+useFrostClientUpdateWatcher(launchCoordinator)
 
 const router = useRouter()
-useSyncMotionRootAttributes(launchCoordinator)
 
 const routeTransitionState = ref<'idle' | 'navigating' | 'finishing'>('idle')
 let routeFinishTimer: ReturnType<typeof setTimeout> | undefined

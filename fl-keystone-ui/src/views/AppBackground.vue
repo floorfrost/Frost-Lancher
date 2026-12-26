@@ -5,9 +5,9 @@
       :style="parallaxWrapperStyle"
     >
     <div
-      v-if="(!effectiveVideo || !videoReady) && !displayImageUrl"
+      v-if="(!effectiveVideo || hasRunningGame || !videoReady) && !displayImageUrl"
       class="absolute z-0 h-full w-full bg-cover bg-center"
-      :style="{ backgroundImage: `url(${bgPoster})`, filter: IS_ANDROID ? undefined : `blur(${blur}px)` }"
+      :style="{ backgroundImage: `url(${bgPoster})`, filter: IS_ANDROID || hasRunningGame ? undefined : `blur(${blur}px)` }"
     />
     <transition
       name="fade-transition"
@@ -21,7 +21,7 @@
         :style="{ filter: heroImageFilter, 'object-fit': backgroundImageFit || 'cover' }"
       >
       <video
-        v-else-if="!IS_ANDROID && effectiveVideo"
+        v-else-if="!IS_ANDROID && effectiveVideo && !hasRunningGame"
         ref="videoRef"
         :key="`video-${effectiveVideo}`"
         class="absolute z-0 h-full w-full object-cover"
@@ -36,19 +36,19 @@
         @error="onVideoError"
       />
       <Particles
-        v-else-if="!IS_ANDROID && backgroundType === BackgroundType.PARTICLE"
+        v-else-if="!IS_ANDROID && !hasRunningGame && backgroundType === BackgroundType.PARTICLE"
         :color="isDark ? '#dedede' : '#0284c7'"
         class="absolute z-0 h-full w-full"
         :style="{ filter: `blur(${blur}px)` }"
         :click-mode="particleMode"
       />
       <Halo
-        v-else-if="!IS_ANDROID && backgroundType === BackgroundType.HALO"
+        v-else-if="!IS_ANDROID && !hasRunningGame && backgroundType === BackgroundType.HALO"
         class="absolute z-0 h-full w-full"
         :style="{ filter: `blur(${blur}px)` }"
       />
       <Aurora
-        v-else-if="!IS_ANDROID && backgroundType === BackgroundType.AURORA"
+        v-else-if="!IS_ANDROID && !hasRunningGame && backgroundType === BackgroundType.AURORA"
         class="absolute z-0 h-full w-full"
         :style="{ filter: `blur(${blur}px)` }"
       />
@@ -105,7 +105,7 @@ const customCss = inject(kCustomCss)
 const customBackgroundVideo = computed(() => customCss?.customBackgroundVideo.value || '')
 
 const { isDark, sideBarColor, backgroundColorOverlay, backgroundColor, blur, backgroundImage, backgroundType, particleMode, backgroundImageFit, volume } = injection(kTheme)
-const { shouldPauseRender } = useRenderPause()
+const { shouldPauseRender, hasRunningGame } = useRenderPause()
 const videoRef = ref(null as null | HTMLVideoElement)
 const videoReady = ref(false)
 const isMuted = computed(() => volume.value <= 0)
@@ -167,47 +167,109 @@ watch(effectiveVideo, () => {
   nextTick(syncVideoPlayback)
 })
 
+watch(videoRef, (nextEl, prevEl) => {
+  if (!nextEl && prevEl) {
+    // Release Chromium decoder buffers only after transition unmount finishes.
+    prevEl.pause()
+    prevEl.removeAttribute('src')
+    prevEl.load()
+  }
+}, { flush: 'post' })
+
+watch(hasRunningGame, (running) => {
+  if (running) {
+    videoReady.value = false
+    videoRef.value?.pause()
+  } else {
+    nextTick(syncVideoPlayback)
+  }
+})
+
 function onVideoError(e: Event) {
   videoReady.value = false
   console.error('Background video load error:', e)
 }
 
 const { homeDrawerView } = useOneClientLayout()
-const { parallaxBackground } = useOneClientTheme()
+const { parallaxBackground, animationsEnabled } = useOneClientTheme()
 const isOverHeroArt = computed(() => effectiveShell.value && route.path === '/' && homeDrawerView.value === 'hero')
 const heroImageFilter = computed(() => {
-  if (IS_ANDROID) return undefined
+  if (IS_ANDROID || hasRunningGame.value) return undefined
   const parts: string[] = []
   if (blur.value > 0) parts.push(`blur(${blur.value}px)`)
-  if (isOverHeroArt.value) parts.push('saturate(1.18) contrast(1.06) brightness(1.06)')
+  if (isOverHeroArt.value && animationsEnabled.value) parts.push('saturate(1.18) contrast(1.06) brightness(1.06)')
   return parts.join(' ') || undefined
 })
 
+const parallaxActive = computed(() =>
+  typeof window !== 'undefined' &&
+  !IS_ANDROID &&
+  effectiveShell.value &&
+  isOverHeroArt.value &&
+  parallaxBackground.value &&
+  !shouldPauseRender.value,
+)
 const parallaxOffset = ref({ x: 0, y: 0 })
-function onPointerMove(e: PointerEvent) {
-  if (!isOverHeroArt.value || shouldPauseRender.value || !parallaxBackground.value) return
+let parallaxRafId: number | null = null
+let latestPointerX = 0
+let latestPointerY = 0
+let pointerListening = false
+
+function flushParallaxFrame() {
+  parallaxRafId = null
+  if (!parallaxActive.value) return
   const w = window.innerWidth || 1
   const h = window.innerHeight || 1
-  const nx = (e.clientX / w) * 2 - 1
-  const ny = (e.clientY / h) * 2 - 1
-  parallaxOffset.value = { x: -nx * 10, y: -ny * 7 }
+  const nx = (latestPointerX / w) * 2 - 1
+  const ny = (latestPointerY / h) * 2 - 1
+  const nextX = Math.round(-nx * 100) / 10
+  const nextY = Math.round(-ny * 70) / 10
+  if (parallaxOffset.value.x !== nextX || parallaxOffset.value.y !== nextY) {
+    parallaxOffset.value = { x: nextX, y: nextY }
+  }
 }
 
-onMounted(() => {
-  if (typeof window !== 'undefined' && !IS_ANDROID) {
-    window.addEventListener('pointermove', onPointerMove, { passive: true })
+function onPointerMove(e: PointerEvent) {
+  latestPointerX = e.clientX
+  latestPointerY = e.clientY
+  if (parallaxRafId === null) {
+    parallaxRafId = requestAnimationFrame(flushParallaxFrame)
   }
-})
-onUnmounted(() => {
-  if (typeof window !== 'undefined' && !IS_ANDROID) {
+}
+
+function stopParallaxTracking() {
+  if (pointerListening && typeof window !== 'undefined') {
     window.removeEventListener('pointermove', onPointerMove)
+    pointerListening = false
   }
+  if (parallaxRafId !== null) {
+    cancelAnimationFrame(parallaxRafId)
+    parallaxRafId = null
+  }
+}
+
+watch(parallaxActive, (active) => {
+  if (active && typeof window !== 'undefined') {
+    if (!pointerListening) {
+      window.addEventListener('pointermove', onPointerMove, { passive: true })
+      pointerListening = true
+    }
+  } else {
+    stopParallaxTracking()
+    if (parallaxOffset.value.x !== 0 || parallaxOffset.value.y !== 0) {
+      parallaxOffset.value = { x: 0, y: 0 }
+    }
+  }
+}, { immediate: true })
+
+onUnmounted(() => {
+  stopParallaxTracking()
 })
 
 const parallaxWrapperStyle = computed(() => {
-  if (!effectiveShell.value || !isOverHeroArt.value || !parallaxBackground.value) return {}
+  if (!parallaxActive.value) return {}
   return {
-    transform: `scale(1.06) translate3d(${parallaxOffset.value.x.toFixed(1)}px, ${parallaxOffset.value.y.toFixed(1)}px, 0)`,
+    transform: `scale(1.06) translate3d(${parallaxOffset.value.x}px, ${parallaxOffset.value.y}px, 0)`,
   }
 })
 

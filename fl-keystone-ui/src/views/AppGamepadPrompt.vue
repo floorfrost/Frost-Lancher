@@ -11,6 +11,7 @@
 import { computed, provide, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useGamepad, kGamepad } from '@/composables/gamepad'
+import { useRenderPause } from '@/composables/renderPause'
 import { useCommandPaletteVisible } from '@/composables/commandPalette'
 import { useDialog } from '@/composables/dialog'
 import AppGamepadToast from './AppGamepadToast.vue'
@@ -53,6 +54,9 @@ const gamepad = useGamepad({
   onEnablePrompt: openPalette,
 })
 provide(kGamepad, gamepad)
+
+const { shouldPauseRender } = useRenderPause()
+watch(shouldPauseRender, (paused) => gamepad.setRenderPaused(paused), { immediate: true })
 
 // Toggle the global focus-ring styling while the gamepad is active & connected.
 const isActive = computed(() => gamepad.enabled.value && gamepad.connected.value)
