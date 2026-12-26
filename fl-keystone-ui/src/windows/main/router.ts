@@ -3,6 +3,7 @@ import HomeActions from '@/views/HomeActions.vue'
 import HomeExtension from '@/views/HomeExtension.vue'
 import HomeLayout from '@/views/HomeLayout.vue'
 import { IS_ANDROID } from '@/composables/platformTarget'
+import { useFriendsDrawer } from '@/composables/friendsDrawer'
 import { createRouter, createWebHashHistory } from 'vue-router'
 
 export const router = createRouter({
@@ -120,6 +121,18 @@ export const router = createRouter({
       path: '/me',
       component: () => import('@/views/Me.vue'),
       meta: { workspaceSidePanel: true },
+    },
+    {
+      path: '/friends',
+      redirect: (to) => {
+        if (!IS_ANDROID) {
+          useFriendsDrawer().openDrawer({
+            tab: to.query.tab === 'invite' ? 'invite' : 'friends',
+            friendUid: typeof to.query.friend === 'string' ? to.query.friend : undefined,
+          })
+        }
+        return { path: '/' }
+      },
     },
     ...(IS_ANDROID
       ? [

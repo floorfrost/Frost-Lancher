@@ -3,6 +3,7 @@ import type { UserProfile } from '@xmcl/runtime-api'
 import {
   FROST_ADMIN_EMAILS,
   FROST_PROFILE_MIGRATION_V1_KEY,
+  buildFirestoreOfflinePatchRequest,
   formatFirebaseAuthError,
   isFrostAdminEmail,
   runOneTimeProfileResetMigration,
@@ -71,5 +72,24 @@ describe('frostAuth helpers', () => {
     expect(isFrostAdminEmail('')).toBe(false)
     expect(isFrostAdminEmail(null)).toBe(false)
     expect(isFrostAdminEmail(undefined)).toBe(false)
+  })
+
+  it('builds a keepalive Firestore REST PATCH payload for instant offline status on exit', () => {
+    const req = buildFirestoreOfflinePatchRequest('uid/123', 'tok-abc', 1_735_000_123_456)
+    expect(req.url).toBe(
+      'https://firestore.googleapis.com/v1/projects/frost-lancher/databases/(default)/documents/frostUsers/uid%2F123?updateMask.fieldPaths=online&updateMask.fieldPaths=lastSeen',
+    )
+    expect(req.init.method).toBe('PATCH')
+    expect(req.init.keepalive).toBe(true)
+    expect(req.init.headers).toEqual({
+      Authorization: 'Bearer tok-abc',
+      'Content-Type': 'application/json',
+    })
+    expect(JSON.parse(String(req.init.body))).toEqual({
+      fields: {
+        online: { booleanValue: false },
+        lastSeen: { integerValue: '1735000123456' },
+      },
+    })
   })
 })

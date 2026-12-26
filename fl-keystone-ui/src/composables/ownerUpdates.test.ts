@@ -6,19 +6,25 @@ const mocks = vi.hoisted(() => {
   const rtdbSet = vi.fn(async () => {})
   const rtdbGet = vi.fn(async (_ref?: { path?: string }) => ({ val: () => null as unknown }))
   const rtdbRemove = vi.fn(async (_ref?: { path?: string }) => {})
-  const rtdbOnValue = vi.fn((_ref?: unknown, _cb?: (snap: { val: () => unknown }) => void) => vi.fn())
   const firestoreSetDoc = vi.fn(async () => {})
   const firestoreDeleteDoc = vi.fn(async () => {})
-  const firestoreOnSnapshot = vi.fn(() => vi.fn())
+  const firestoreGetDoc = vi.fn(async () => ({ exists: () => false as boolean, data: () => undefined as unknown }))
+  const firestoreGetDocs = vi.fn(async () => ({ docs: [] as Array<{ id: string; data: () => unknown }> }))
+  const firestoreOnSnapshot = vi.fn((_ref?: unknown, _cb?: (snap: { exists: () => boolean; data: () => unknown }) => void) => vi.fn())
+  const acquireFrostRealtimeDb = vi.fn(() => ({}))
+  const releaseFrostRealtimeDb = vi.fn()
   return {
     frostUser,
     rtdbSet,
     rtdbGet,
     rtdbRemove,
-    rtdbOnValue,
     firestoreSetDoc,
     firestoreDeleteDoc,
+    firestoreGetDoc,
+    firestoreGetDocs,
     firestoreOnSnapshot,
+    acquireFrostRealtimeDb,
+    releaseFrostRealtimeDb,
   }
 })
 
@@ -31,12 +37,14 @@ vi.mock('firebase/database', () => ({
   get: mocks.rtdbGet,
   remove: mocks.rtdbRemove,
   set: mocks.rtdbSet,
-  onValue: mocks.rtdbOnValue,
 }))
 
 vi.mock('firebase/firestore', () => ({
+  collection: (_db: unknown, col: string) => ({ col }),
   doc: (_db: unknown, col: string, id: string) => ({ col, id }),
   deleteDoc: mocks.firestoreDeleteDoc,
+  getDoc: mocks.firestoreGetDoc,
+  getDocs: mocks.firestoreGetDocs,
   setDoc: mocks.firestoreSetDoc,
   onSnapshot: mocks.firestoreOnSnapshot,
 }))
@@ -48,6 +56,8 @@ vi.mock('./frostAuth', async () => {
     isFrostAdminEmail: (email: string | null | undefined) =>
       email?.trim().toLowerCase() === 'floorfrost@gmail.com',
     getFrostRealtimeDb: () => ({}),
+    acquireFrostRealtimeDb: mocks.acquireFrostRealtimeDb,
+    releaseFrostRealtimeDb: mocks.releaseFrostRealtimeDb,
     getFrostFirestoreDb: () => ({}),
     useFrostAuth: () => ({
       frostUser: userRef,
@@ -162,7 +172,7 @@ describe('useOwnerUpdates composable', () => {
     expect(mocks.firestoreSetDoc).not.toHaveBeenCalled()
   })
 
-  it('allows floorfrost@gmail.com to publish updates, falls back if RTDB denies, and shows + dismisses popup', async () => {
+  it('allows floorfrost@gmail.com to publish updates to Firestore and mirrors asynchronously to RTDB', async () => {
     const auth = useFrostAuth() as any
     auth.__setUser({ uid: 'admin-uid', email: 'floorfrost@gmail.com', displayName: 'Floor Frost' })
     mocks.rtdbSet.mockRejectedValueOnce(new Error('PERMISSION_DENIED'))
@@ -177,6 +187,7 @@ describe('useOwnerUpdates composable', () => {
     expect(created.title).toBe('Frost v0.79 Released')
     expect(created.imageUrl).toBe('https://example.com/update.png')
     expect(mocks.firestoreSetDoc).toHaveBeenCalled()
+    expect(mocks.releaseFrostRealtimeDb).toHaveBeenCalledWith(`owner-update-publish:${created.id}`)
     expect(activePopupUpdate.value?.id).toBe(created.id)
     expect(popupVisible.value).toBe(true)
 
@@ -185,25 +196,25 @@ describe('useOwnerUpdates composable', () => {
     expect(activePopupUpdate.value).toBeUndefined()
   })
 
-  it('resolves immediately when RTDB succeeds even if Firestore hangs indefinitely', async () => {
+  it('resolves immediately when Firestore succeeds even if RTDB hangs indefinitely, without opening RTDB for regular listeners', async () => {
     const auth = useFrostAuth() as any
     auth.__setUser({ uid: 'admin-uid', email: 'floorfrost@gmail.com', displayName: 'Floor Frost' })
-    mocks.rtdbSet.mockResolvedValue(undefined)
-    mocks.firestoreSetDoc.mockImplementationOnce(() => new Promise(() => {}))
+    mocks.firestoreSetDoc.mockResolvedValue(undefined)
+    mocks.rtdbSet.mockImplementationOnce(() => new Promise(() => {}))
 
     const { publishUpdate, publishing, activePopupUpdate } = useOwnerUpdates()
     const created = await publishUpdate({
-      title: 'Fast RTDB Update',
-      description: 'Should not hang waiting on Firestore.',
+      title: 'Fast Firestore Update',
+      description: 'Should not hang waiting on RTDB.',
     })
 
-    expect(created.title).toBe('Fast RTDB Update')
+    expect(created.title).toBe('Fast Firestore Update')
     expect(publishing.value).toBe(false)
     expect(activePopupUpdate.value?.id).toBe(created.id)
     expect(created.expiresAt - created.createdAt).toBe(OWNER_UPDATE_TTL_MS)
   })
 
-  it('auto-deletes expired updates (> 7 days) from Firebase and does not display them', async () => {
+  it('auto-deletes expired updates (> 7 days) from Firestore without opening RTDB for regular users', async () => {
     const expiredCreatedAt = Date.now() - OWNER_UPDATE_TTL_MS - 10_000
     const expiredPayload = {
       id: 'upd-expired',
@@ -215,16 +226,14 @@ describe('useOwnerUpdates composable', () => {
       createdAt: expiredCreatedAt,
       expiresAt: expiredCreatedAt + OWNER_UPDATE_TTL_MS,
     }
-    mocks.rtdbGet.mockImplementation(async (refArg?: { path?: string }) => {
-      if (refArg?.path === 'ownerUpdates/latest') {
-        return { val: () => expiredPayload }
-      }
-      return { val: () => null }
+    mocks.firestoreGetDoc.mockResolvedValueOnce({
+      exists: () => true,
+      data: () => expiredPayload,
     })
 
-    let rtdbCallback: ((snap: { val: () => unknown }) => void) | undefined
-    mocks.rtdbOnValue.mockImplementationOnce((_ref, cb) => {
-      rtdbCallback = cb
+    let fsCallback: ((snap: { exists: () => boolean; data: () => unknown }) => void) | undefined
+    mocks.firestoreOnSnapshot.mockImplementationOnce((_ref, cb) => {
+      fsCallback = cb
       return vi.fn()
     })
 
@@ -232,15 +241,17 @@ describe('useOwnerUpdates composable', () => {
     useOwnerUpdates()
     auth.__setUser({ uid: 'user-3', email: 'returning@gmail.com', displayName: 'Returning Player' })
 
-    await Promise.resolve()
-    rtdbCallback?.({ val: () => expiredPayload })
-    await new Promise((resolve) => setTimeout(resolve, 20))
+    await vi.waitFor(() => {
+      expect(fsCallback).toBeDefined()
+    })
+    fsCallback?.({ exists: () => true, data: () => expiredPayload })
+    await vi.waitFor(() => {
+      expect(mocks.firestoreDeleteDoc).toHaveBeenCalled()
+    })
 
     const { activePopupUpdate, popupVisible } = useOwnerUpdates()
     expect(activePopupUpdate.value).toBeUndefined()
     expect(popupVisible.value).toBe(false)
-    expect(mocks.rtdbRemove).toHaveBeenCalledWith({ path: 'ownerUpdates/latest' })
-    expect(mocks.rtdbRemove).toHaveBeenCalledWith({ path: 'ownerUpdates/history/upd-expired' })
-    expect(mocks.firestoreDeleteDoc).toHaveBeenCalled()
+    expect(mocks.acquireFrostRealtimeDb).not.toHaveBeenCalled()
   })
 })

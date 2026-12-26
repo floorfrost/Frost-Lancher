@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { deriveFrostFriendCode } from './frostAuth'
 import {
+  FROST_ONLINE_STALE_MS,
   classifyFriendRelations,
   classifyTogetherRooms,
+  filterFrostUserProfiles,
   getFriendPairId,
+  isFrostUserOnline,
+  normalizeFriendSearchCode,
   sortUserProfilesOnlineFirst,
   type FrostFriendRelation,
   type FrostUserProfile,
@@ -281,5 +285,59 @@ describe('frostFriends helpers', () => {
       'zara:true',
       'alice:false',
     ])
+  })
+
+  it('normalizes friend codes and matches exact Friend Code profiles first even when friendCode field is omitted', () => {
+    expect(normalizeFriendSearchCode(' #ab-cd 1234 ')).toBe('ABCD1234')
+
+    const directory: Record<string, FrostUserProfile> = {
+      me000001xyz: {
+        uid: 'me000001xyz',
+        displayName: 'Me',
+        displayNameLower: 'me',
+        email: 'me@test.com',
+        emailLower: 'me@test.com',
+        friendCode: 'ME000001',
+        updatedAt: 1,
+      },
+      abcd1234rest: {
+        uid: 'abcd1234rest',
+        displayName: 'Code Match User',
+        displayNameLower: 'code match user',
+        email: 'code@test.com',
+        emailLower: 'code@test.com',
+        friendCode: '',
+        updatedAt: 2,
+        online: false,
+      },
+      otheruser: {
+        uid: 'otheruser',
+        displayName: 'ABCD1234 Fan',
+        displayNameLower: 'abcd1234 fan',
+        email: 'fan@test.com',
+        emailLower: 'fan@test.com',
+        friendCode: 'OTHER001',
+        updatedAt: 3,
+        online: true,
+      },
+    }
+
+    const byHashCode = filterFrostUserProfiles(directory, 'me000001xyz', '#abcd1234')
+    expect(byHashCode.map((p) => p.uid)).toEqual(['abcd1234rest'])
+    expect(byHashCode[0]?.friendCode).toBe('ABCD1234')
+
+    const byPlainQuery = filterFrostUserProfiles(directory, 'me000001xyz', 'abcd1234')
+    expect(byPlainQuery.map((p) => p.uid)).toEqual(['abcd1234rest', 'otheruser'])
+
+    const selfCheck = filterFrostUserProfiles(directory, 'me000001xyz', 'ME000001')
+    expect(selfCheck).toEqual([])
+  })
+
+  it('expires stale Firestore online presence automatically after the heartbeat timeout', () => {
+    const now = 1_735_000_000_000
+    expect(isFrostUserOnline({ online: true, lastSeen: now - 60_000 }, now)).toBe(true)
+    expect(isFrostUserOnline({ online: true, lastSeen: now - FROST_ONLINE_STALE_MS }, now)).toBe(true)
+    expect(isFrostUserOnline({ online: true, lastSeen: now - FROST_ONLINE_STALE_MS - 1 }, now)).toBe(false)
+    expect(isFrostUserOnline({ online: false, lastSeen: now }, now)).toBe(false)
   })
 })

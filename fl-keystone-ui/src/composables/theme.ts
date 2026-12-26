@@ -12,7 +12,6 @@ import { useService } from './service'
 export const kTheme: InjectionKey<ReturnType<typeof useTheme>> = Symbol('theme')
 
 export const DEFAULT_BACKGROUND_MUSIC_NAME = 'Acoustic Fury.mp3'
-const DEFAULT_BACKGROUND_MUSIC_SEEDED_KEY = 'frostDefaultMusicSeeded'
 
 function safeDecodeURIComponent(value: string): string {
   try {
@@ -62,11 +61,19 @@ export function syncDefaultBackgroundMusic(theme: UIThemeDataV1): boolean {
     theme.backgroundMusic = []
     changed = true
   }
+  let hasDefault = false
   for (const track of theme.backgroundMusic) {
-    if (track && isDefaultBackgroundMusicUrl(track.url) && track.url !== defaultBgMusicUrl) {
-      track.url = defaultBgMusicUrl
-      changed = true
+    if (track && isDefaultBackgroundMusicUrl(track.url)) {
+      hasDefault = true
+      if (track.url !== defaultBgMusicUrl) {
+        track.url = defaultBgMusicUrl
+        changed = true
+      }
     }
+  }
+  if (!hasDefault) {
+    theme.backgroundMusic.unshift(getDefaultBackgroundMusic())
+    changed = true
   }
   return changed
 }
@@ -680,6 +687,10 @@ export function useThemeWritter(
   async function removeMusic(index: number) {
     const theme = currentTheme.value
     if (!theme) return
+    const target = theme.backgroundMusic[index]
+    if (!target || isDefaultBackgroundMusicUrl(target.url)) {
+      return
+    }
     const [removed] = theme.backgroundMusic.splice(index, 1)
     if (removed?.url?.startsWith('http://launcher/')) {
       await _removeMedia(removed.url).catch(() => {})
@@ -827,6 +838,7 @@ export function useThemeWritter(
       const themeV1 = deserialize(data)
       Object.assign(currentTheme.value, themeV1)
     }
+    syncDefaultBackgroundMusic(currentTheme.value)
   }
 
   return {
@@ -959,19 +971,7 @@ export function useTheme(
     }
 
     normalizeThemeColors(theme)
-    let needsSave = syncDefaultBackgroundMusic(theme)
-
-    const hasStorage = typeof localStorage !== 'undefined'
-    const seeded = hasStorage && localStorage.getItem(DEFAULT_BACKGROUND_MUSIC_SEEDED_KEY) === '1'
-    if (!seeded) {
-      if (theme.backgroundMusic.length === 0) {
-        theme.backgroundMusic.push(getDefaultBackgroundMusic())
-        needsSave = true
-      }
-      if (hasStorage) {
-        localStorage.setItem(DEFAULT_BACKGROUND_MUSIC_SEEDED_KEY, '1')
-      }
-    }
+    const needsSave = syncDefaultBackgroundMusic(theme)
 
     currentTheme.value = theme
 

@@ -59,7 +59,11 @@ export function useInstanceTheme(instancePath: Ref<string>) {
     await setInstanceTheme(instancePath.value, cloneable)
     invalidateInstanceBackgroundCache(instancePath.value)
     const savedTheme = await getInstanceTheme(instancePath.value)
-    instanceTheme.value = savedTheme ? deserialize(savedTheme) : undefined
+    const loaded = savedTheme ? deserialize(savedTheme) : undefined
+    if (loaded) {
+      syncDefaultBackgroundMusic(loaded)
+    }
+    instanceTheme.value = loaded
   }
 
   function clearTheme() {

@@ -2220,6 +2220,7 @@ setting:
   backgroundImageUrl: Image URL
   backgroundImageUrlPlaceholder: Enter HTTP/HTTPS URL for image
   backgroundMusic: Theme Background Music
+  defaultBackgroundMusic: Default
   backgroundMusicUrl: Music URL
   backgroundMusicUrlPlaceholder: Enter HTTP/HTTPS URL for music
   backgroundType: Background Type
@@ -3008,3 +3009,44 @@ frostClient:
   updatingProgress: Replacing previous client with the latest version...
   updateNow: Update Now
   updatePill: Update Client (v{target})
+friends:
+  title: Friends
+  online: Online
+  offline: Offline
+  showProfileCode: Show profile code
+  backToProfile: Back to profile
+  yourProfileCode: Your Profile Code
+  profileCodeHint: Share this code so friends can find your profile and invite you.
+  copied: Copied!
+  copy: Copy
+  friendsTab: Friends
+  inviteTab: Invite New Friend
+  conversations: Direct Messages
+  signInTitle: Sign in to use Friends
+  signInHint: Sign in with your Frost account to view your Profile Code, invite friends, and send direct messages.
+  inviteTitle: Invite New Friend
+  inviteSubtitle: Find a friend by typing their Profile Code, name, or email address.
+  searchPlaceholder: 'Enter Profile Code (e.g. ABCD1234), name, or email...'
+  findProfile: Find Profile
+  searchResults: Found Profiles
+  messageBtn: Message
+  acceptInvite: Accept Request
+  cancelInvite: Cancel
+  sendInvite: Invite Friend
+  noSearchMatches: 'No Frost profile matched "{query}". Double-check their Profile Code or ask them to sign in once.'
+  incomingInvites: 'Incoming Invites ({count})'
+  accept: Accept
+  decline: Decline
+  sentInvites: 'Sent Invites ({count})'
+  pendingWithCode: 'Pending acceptance · Code: {code}'
+  emptyTitle: No friends added yet
+  emptyHint: Share your Profile Code ({code}) or invite a new friend using their code to start messaging.
+  confirmRemove: Remove?
+  removeFriend: Remove friend
+  sayHiHint: 'No messages with {name} yet. Send a message to say hi!'
+  dailyResetNotice: 'Chats clear daily at 12:00 AM IST'
+  dailyResetTitle: 'Old chats automatically delete from Firebase every day at 12:00 AM IST (+05:30).'
+  deleteMessage: Delete message
+  messagePlaceholder: 'Message {name}...'
+  send: Send
+

@@ -109,6 +109,54 @@ export function resolveInstanceBackgroundUrl(url?: string): string | undefined {
   return preset ? preset.url : url
 }
 
+export interface AppBackgroundResolutionInput {
+  isAndroid: boolean
+  effectiveShell: boolean
+  perInstanceBgEnabled: boolean
+  customBackgroundVideo?: string
+  backgroundType: string
+  backgroundImage?: { url?: string; type?: string }
+  activeInstance?: Parameters<typeof getDefaultPresetForInstance>[0]
+  defaultVideoUrl?: string
+}
+
+export interface AppBackgroundResolution {
+  displayImageUrl: string
+  effectiveVideo: string
+}
+
+const EFFECT_BACKGROUND_TYPES = new Set(['particle', 'halo', 'aurora'])
+
+/**
+ * Resolve which wallpaper image or background video `AppBackground` should render.
+ * In the OneClient shell, an instance theme normalized to `none` keeps the automatic
+ * per-version preset artwork (or default Frost video when Per-Version Art is off).
+ */
+export function resolveAppBackgroundMedia(input: AppBackgroundResolutionInput): AppBackgroundResolution {
+  if (!input.isAndroid && input.customBackgroundVideo) {
+    return { displayImageUrl: '', effectiveVideo: input.customBackgroundVideo }
+  }
+  if (input.backgroundType === 'image' && input.backgroundImage?.type === 'image') {
+    const explicitImageUrl = resolveInstanceBackgroundUrl(input.backgroundImage.url)
+    if (explicitImageUrl) {
+      return { displayImageUrl: explicitImageUrl, effectiveVideo: '' }
+    }
+  }
+  if (!input.isAndroid && input.backgroundType === 'video' && input.backgroundImage?.type === 'video' && input.backgroundImage.url) {
+    return { displayImageUrl: '', effectiveVideo: input.backgroundImage.url }
+  }
+  if (EFFECT_BACKGROUND_TYPES.has(input.backgroundType) || (!input.effectiveShell && input.backgroundType === 'none')) {
+    return { displayImageUrl: '', effectiveVideo: '' }
+  }
+  if (input.effectiveShell && input.perInstanceBgEnabled && input.activeInstance) {
+    return { displayImageUrl: getDefaultPresetForInstance(input.activeInstance).url, effectiveVideo: '' }
+  }
+  if (!input.isAndroid) {
+    return { displayImageUrl: '', effectiveVideo: input.defaultVideoUrl || '' }
+  }
+  return { displayImageUrl: '', effectiveVideo: '' }
+}
+
 export function createPresetMediaData(presetId: string) {
   return {
     url: `${PRESET_URI_PREFIX}${presetId}`,

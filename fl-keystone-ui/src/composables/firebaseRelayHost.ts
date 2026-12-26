@@ -16,8 +16,8 @@ import type {
   FirebaseRelayRendererCommand,
   FirebaseRelayStatus,
 } from '../../../fl-electron-app/multiplayerFirebaseRelay'
-import { getFrostRealtimeDb } from './frostAuth'
-import { useFrostFriends } from './frostFriends'
+import { acquireFrostRealtimeDb, getFrostRealtimeDb, releaseFrostRealtimeDb } from './frostAuth'
+import { acquireTogetherRoomsSync, releaseTogetherRoomsSync, useFrostFriends } from './frostFriends'
 
 const RELAY_FALLBACK_DELAY_MS = 5_000
 const DELETE_FLUSH_MS = 250
@@ -64,6 +64,19 @@ export function useFirebaseRelayHost() {
   const streamUnsubs = new Map<string, () => void>()
   const activeTunnelRooms = new Set<string>()
   const activeGuestStreamRooms = new Map<string, string>()
+
+  function updateRelayRtdbLease() {
+    if (
+      requestUnsubs.size > 0 ||
+      streamUnsubs.size > 0 ||
+      activeTunnelRooms.size > 0 ||
+      activeGuestStreamRooms.size > 0
+    ) {
+      acquireFrostRealtimeDb('firebase-relay-host')
+    } else {
+      releaseFrostRealtimeDb('firebase-relay-host')
+    }
+  }
 
   function stopStreamWatch(streamKey: string) {
     const dispose = streamUnsubs.get(streamKey)
@@ -138,7 +151,7 @@ export function useFirebaseRelayHost() {
   }
 
   function handleCommand(cmd: FirebaseRelayRendererCommand) {
-    const rtdb = getFrostRealtimeDb()
+    const rtdb = acquireFrostRealtimeDb('firebase-relay-host')
 
     if (cmd.type === 'watch-requests') {
       if (requestUnsubs.has(cmd.roomId)) return
@@ -176,6 +189,7 @@ export function useFirebaseRelayHost() {
         },
       )
       requestUnsubs.set(cmd.roomId, unsub)
+      updateRelayRtdbLease()
       return
     }
 
@@ -193,6 +207,7 @@ export function useFirebaseRelayHost() {
         void onDisconnect(dbRef(rtdb, `togetherRoomTunnels/${cmd.roomId}`)).cancel().catch(() => {})
         void remove(dbRef(rtdb, `togetherRoomTunnels/${cmd.roomId}`)).catch(() => {})
       }
+      updateRelayRtdbLease()
       return
     }
 
@@ -203,6 +218,7 @@ export function useFirebaseRelayHost() {
       void onDisconnect(streamRoot).remove().catch(() => {})
       void onDisconnect(reqItemRef).remove().catch(() => {})
       watchStream(cmd.roomId, cmd.streamId, 's2c')
+      updateRelayRtdbLease()
       void set(reqItemRef, {
         streamId: cmd.streamId,
         fromPeerId: cmd.fromPeerId,
@@ -222,6 +238,7 @@ export function useFirebaseRelayHost() {
 
     if (cmd.type === 'watch-stream') {
       watchStream(cmd.roomId, cmd.streamId, cmd.direction)
+      updateRelayRtdbLease()
       return
     }
 
@@ -251,6 +268,7 @@ export function useFirebaseRelayHost() {
         void remove(dbRef(rtdb, `togetherRoomTunnels/${cmd.roomId}/streams/${cmd.streamId}`)).catch(() => {})
         void remove(dbRef(rtdb, `togetherRoomTunnels/${cmd.roomId}/requests/${cmd.streamId}`)).catch(() => {})
       }
+      updateRelayRtdbLease()
     }
   }
 
@@ -264,6 +282,7 @@ export function useFirebaseRelayHost() {
   const disposeCommands = multiplayerFirebaseRelay.onCommand(handleCommand)
 
   const cleanupOnUnload = () => {
+    if (activeTunnelRooms.size === 0 && activeGuestStreamRooms.size === 0) return
     try {
       const rtdb = getFrostRealtimeDb()
       for (const roomId of activeTunnelRooms) {
@@ -293,6 +312,7 @@ export function useFirebaseRelayHost() {
     for (const unsub of requestUnsubs.values()) unsub()
     requestUnsubs.clear()
     for (const key of Array.from(streamUnsubs.keys())) stopStreamWatch(key)
+    releaseFrostRealtimeDb('firebase-relay-host')
   })
 }
 
@@ -442,7 +462,20 @@ export function useFirebaseRelayCoordinator(peerState: PeerRelayContext) {
     { immediate: true, deep: true },
   )
 
+  watch(
+    () => peerState.group.value,
+    (roomId) => {
+      if (roomId) {
+        acquireTogetherRoomsSync('together-group')
+      } else {
+        releaseTogetherRoomsSync('together-group')
+      }
+    },
+    { immediate: true },
+  )
+
   onScopeDispose(() => {
+    releaseTogetherRoomsSync('together-group')
     clearFallbackTimer()
     unsubServerState?.()
   })

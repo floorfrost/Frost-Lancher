@@ -1,7 +1,7 @@
 import type { InstanceFile } from '@xmcl/instance'
 
 export const FROST_CLIENT_REPO = 'floorfrost/Frost-Launcher-Client'
-export const FROST_CLIENT_VERSION = '2.7.14'
+export const FROST_CLIENT_VERSION = '2.7.15'
 export const FROST_CLIENT_RELEASE_TAG = `v${FROST_CLIENT_VERSION}`
 export const FROST_CLIENT_MANIFEST_URL =
   `https://raw.githubusercontent.com/${FROST_CLIENT_REPO}/main/frost-client-manifest.json`
@@ -82,10 +82,10 @@ export const DEFAULT_FROST_CLIENT_MANIFEST: FrostClientManifest = {
       fabricLoader: '0.20.1',
       mods: [
         {
-          fileName: 'polyplus-2.7.14+26.4.jar',
+          fileName: 'polyplus-2.7.15+26.4.jar',
           url: githubClientModUrl('26.4'),
-          sha1: 'ce103539b518d34a352e1f5272301c6e8c9e3e59',
-          size: 92851155,
+          sha1: 'd5dbe5f361a099adebc6df872bddf06528fcc74c',
+          size: 92861832,
         },
         {
           fileName: 'OneConfig-26.4-fabric-1.12.1.jar',
@@ -114,10 +114,10 @@ export const DEFAULT_FROST_CLIENT_MANIFEST: FrostClientManifest = {
       fabricLoader: '0.20.1',
       mods: [
         {
-          fileName: 'polyplus-2.7.14+26.3.jar',
+          fileName: 'polyplus-2.7.15+26.3.jar',
           url: githubClientModUrl('26.3'),
-          sha1: '058642e0f3d624e1e5ec757124488d6f98e76d4f',
-          size: 92921089,
+          sha1: 'f741fd4d60ced8623c9d47cd81296def30cbbd52',
+          size: 92931765,
         },
         {
           fileName: 'OneConfig-26.3-fabric-1.12.1.jar',
@@ -146,10 +146,10 @@ export const DEFAULT_FROST_CLIENT_MANIFEST: FrostClientManifest = {
       fabricLoader: '0.20.1',
       mods: [
         {
-          fileName: 'polyplus-2.7.14+26.2.jar',
+          fileName: 'polyplus-2.7.15+26.2.jar',
           url: githubClientModUrl('26.2'),
-          sha1: '759224faa84c893c08329754362ee180068b0913',
-          size: 92914569,
+          sha1: 'd6e3cdbe0e69af2820f8894ef056c4dd02d2bc42',
+          size: 92925245,
         },
         {
           fileName: 'OneConfig-26.2-fabric-1.12.1.jar',
@@ -178,10 +178,10 @@ export const DEFAULT_FROST_CLIENT_MANIFEST: FrostClientManifest = {
       fabricLoader: '0.20.1',
       mods: [
         {
-          fileName: 'polyplus-2.7.14+26.1.jar',
+          fileName: 'polyplus-2.7.15+26.1.jar',
           url: githubClientModUrl('26.1'),
-          sha1: '31546866deecc500820658d7242b6100e7a73bbd',
-          size: 92903976,
+          sha1: 'bc7841cfc7d0e3f0f43c3c97da006079ba3dfab3',
+          size: 92914651,
         },
         {
           fileName: 'OneConfig-26.1-fabric-1.12.1.jar',
@@ -210,10 +210,10 @@ export const DEFAULT_FROST_CLIENT_MANIFEST: FrostClientManifest = {
       fabricLoader: '0.20.1',
       mods: [
         {
-          fileName: 'polyplus-2.7.14+1.21.11.jar',
+          fileName: 'polyplus-2.7.15+1.21.11.jar',
           url: githubClientModUrl('1.21.11'),
-          sha1: '9b1a70bf5ce22a9e49d9b2a4ed838fed6b06b298',
-          size: 93412154,
+          sha1: 'fc7fcc5a18860af8b2914fc4f057ca5dadda3ded',
+          size: 93423472,
         },
         {
           fileName: 'OneConfig-1.21.11-fabric-1.12.1.jar',
@@ -242,10 +242,10 @@ export const DEFAULT_FROST_CLIENT_MANIFEST: FrostClientManifest = {
       fabricLoader: '0.20.1',
       mods: [
         {
-          fileName: 'polyplus-2.7.14+1.21.1.jar',
+          fileName: 'polyplus-2.7.15+1.21.1.jar',
           url: githubClientModUrl('1.21.1'),
-          sha1: 'c1f125e7fb998924ba057e9fef294ca0f10481ec',
-          size: 93360757,
+          sha1: '8c58ea31f03f5fef8f36e9247f10317540cab562',
+          size: 93372075,
         },
         {
           fileName: 'OneConfig-1.21.1-fabric-1.12.1.jar',
@@ -275,10 +275,10 @@ export const DEFAULT_FROST_CLIENT_MANIFEST: FrostClientManifest = {
       requiredJavaMajor: 25,
       mods: [
         {
-          fileName: 'polyplus-2.7.14+1.8.9.jar',
+          fileName: 'polyplus-2.7.15+1.8.9.jar',
           url: githubClientModUrl('1.8.9'),
-          sha1: '74b1ec6a395ff042cbcd0c72ae38b58326891aea',
-          size: 93040451,
+          sha1: '319b3952c15e04eb80bfe7e67c48fc746a5c5533',
+          size: 93051758,
         },
         {
           fileName: 'OneConfig-1.8.9-ornithe-1.12.1.jar',

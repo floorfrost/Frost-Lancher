@@ -1,14 +1,13 @@
 <template>
   <header
     data-testid="oneclient-navbar"
-    class="oc-navbar moveable relative z-30 flex h-[80px] xl:h-[88px] w-full shrink-0 items-center px-3 md:px-6 xl:px-8 select-none"
+    class="oc-navbar moveable relative z-30 flex h-[80px] xl:h-[88px] w-full shrink-0 items-center gap-2 px-2.5 md:px-5 xl:px-7 select-none"
     :class="{ 'is-over-art': overArt }"
     role="banner"
   >
-    <!-- Left: Brand logo + wordmark (wordmark hides below 1100px like OneLauncher) -->
+    <!-- Left: Brand logo + wordmark -->
     <div
-      class="oc-navbar__left flex items-center gap-2 min-w-0"
-      :class="{ 'flex-1': showWordmark, 'mr-2 shrink-0': !showWordmark }"
+      class="oc-navbar__left flex items-center gap-2 min-w-0 shrink-0"
     >
       <button
         v-if="shouldShiftBackControl"
@@ -26,13 +25,13 @@
         <img
           :src="isDark ? frostLogoDark : frostLogoLight"
           alt="Frost Launcher"
-          class="h-[46px] sm:h-[52px] md:h-[58px] xl:h-[64px] w-auto object-contain shrink-0 select-none"
+          class="oc-brand-logo h-[30px] sm:h-[34px] md:h-[50px] xl:h-[64px] w-auto object-contain shrink-0 select-none"
         >
       </button>
 
       <div
         v-if="!noDebug"
-        class="oc-audio-wrap non-moveable ml-1 hidden min-[1440px]:flex min-w-0 items-center overflow-hidden"
+        class="oc-audio-wrap non-moveable ml-1 hidden min-[1024px]:flex min-w-0 items-center overflow-hidden"
         :style="{ color: primaryFg }"
       >
         <AppAudioPlayer class="min-w-0" />
@@ -42,8 +41,7 @@
     <!-- Center: Navigation links -->
     <nav
       aria-label="Primary navigation"
-      class="non-moveable flex flex-1 items-center gap-1"
-      :class="showWordmark ? 'justify-center' : 'justify-start'"
+      class="oc-navbar__nav non-moveable flex flex-1 min-w-0 items-center justify-center gap-0.5 md:gap-1 overflow-x-auto"
     >
       <button
         type="button"
@@ -114,7 +112,9 @@
     </nav>
 
     <!-- Right: Utility icons + Control Center + Window controls -->
-    <div class="non-moveable flex flex-1 items-center justify-end gap-1.5">
+    <div
+      class="oc-navbar__right non-moveable flex shrink-0 items-center justify-end gap-0.5 md:gap-1"
+    >
       <button
         v-if="gamepadConnected"
         type="button"
@@ -203,6 +203,26 @@
         />
       </button>
 
+      <button
+        type="button"
+        data-testid="nav-friends"
+        v-shared-tooltip.bottom="() => t('friends.title')"
+        class="oc-icon-btn relative"
+        :class="{ 'is-active': friendsDrawerOpen }"
+        :style="{ color: primaryFg }"
+        :aria-label="t('friends.title')"
+        :aria-expanded="friendsDrawerOpen"
+        @click="toggleFriendsDrawer()"
+      >
+        <v-icon size="20">group</v-icon>
+        <span
+          v-if="friendsNavBadgeCount > 0"
+          class="oc-badge bg-[var(--oc-brand)] text-white"
+        >
+          {{ friendsNavBadgeCount > 9 ? '9+' : friendsNavBadgeCount }}
+        </span>
+      </button>
+
       <!-- Control Center Trigger (Avatar + Gear Badge matching OneLauncher) -->
       <v-menu
         v-model="controlCenterOpen"
@@ -272,6 +292,14 @@
             >
               <v-icon size="18">person</v-icon>
               <span>{{ t('myStuff') }}</span>
+            </button>
+            <button
+              type="button"
+              class="oc-panel-row"
+              @click="openFriendsFromPanel"
+            >
+              <v-icon size="18">group</v-icon>
+              <span>{{ t('friends.friendsTab') }}</span>
             </button>
             <button
               type="button"
@@ -401,7 +429,7 @@
       <!-- Window Controls -->
       <div
         v-if="!hideWindowControl"
-        class="ml-2 flex items-center gap-0.5"
+        class="oc-navbar__wincontrols ml-2 flex items-center gap-0.5"
         role="group"
         aria-label="Window controls"
       >
@@ -448,6 +476,9 @@ import { useCommandPaletteVisible } from '@/composables/commandPalette'
 import { useDialog } from '@/composables/dialog'
 import { useGamepad } from '@/composables/gamepad'
 import { AddInstanceDialogKey } from '@/composables/instanceTemplates'
+import { useFriendsDrawer } from '@/composables/friendsDrawer'
+import { useFrostDirectMessages } from '@/composables/frostDirectMessages'
+import { useFrostFriends } from '@/composables/frostFriends'
 import { kMultiplayerEntry } from '@/composables/multiplayerEntry'
 import { useOneClientLayout } from '@/composables/oneClientLayout'
 import { IS_ANDROID } from '@/composables/platformTarget'
@@ -465,7 +496,6 @@ import { injection } from '@/util/inject'
 import { getExpectedSize } from '@/util/size'
 import { formatShortcutDisplay } from '@/util/shortcut'
 import { AUTHORITY_MICROSOFT } from '@xmcl/runtime-api'
-import { useWindowSize } from '@vueuse/core'
 import frostLogoDark from '@/assets/frost-logo-dark.png'
 import frostLogoLight from '@/assets/frost-logo-light.png'
 import AppSideBarAccountMenu from './AppSideBarAccountMenu.vue'
@@ -476,8 +506,6 @@ const emit = defineEmits<{ (e: 'toggle-overlay'): void }>()
 const { t } = useI18n()
 const router = useRouter()
 const route = useRoute()
-const { width: windowWidth } = useWindowSize()
-const showWordmark = computed(() => windowWidth.value > 1100)
 
 const { homeDrawerView, controlCenterOpen, openHero, openVersions, openWorkspace } = useOneClientLayout()
 const { perInstanceBackground } = useInjectSidebarSettings()
@@ -543,6 +571,11 @@ function navLinkStyle(active: boolean) {
   }
 }
 
+const { friends, incomingRequests } = useFrostFriends()
+const { totalUnreadCount } = useFrostDirectMessages(friends)
+const { isOpen: friendsDrawerOpen, openDrawer: openFriendsDrawer, toggleDrawer: toggleFriendsDrawer } = useFriendsDrawer()
+const friendsNavBadgeCount = computed(() => incomingRequests.value.length + totalUnreadCount.value)
+
 const isHomeActive = computed(() => route.path === '/' && homeDrawerView.value === 'hero')
 const isVersionsActive = computed(() => route.path === '/' && homeDrawerView.value === 'versions')
 const isStoreActive = computed(() => route.path.startsWith('/store'))
@@ -586,6 +619,10 @@ function openAccountSwitcher(event: MouseEvent) {
 function navigateFromPanel(path: string) {
   controlCenterOpen.value = false
   void router.push(path)
+}
+function openFriendsFromPanel() {
+  controlCenterOpen.value = false
+  openFriendsDrawer()
 }
 function openWorkspaceFromPanel() {
   controlCenterOpen.value = false
@@ -662,19 +699,80 @@ function startTutorialFromPanel() {
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
-@media (max-width: 1120px) {
+.oc-navbar__nav {
+  scrollbar-width: none;
+}
+
+.oc-navbar__nav::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 1320px) {
+  .oc-navbar {
+    gap: 6px;
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .oc-brand-logo {
+    height: 40px;
+  }
+
+  .oc-navbar__right {
+    gap: 2px;
+  }
+
   .oc-nav-link {
     height: 32px;
-    padding: 0 9px;
+    padding: 0 8px;
     font-size: 13px;
   }
 }
 
 @media (max-width: 900px) {
+  .oc-navbar {
+    height: 56px;
+    gap: 4px;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .oc-brand-logo {
+    height: 28px;
+  }
+
+  .oc-navbar__nav {
+    gap: 1px;
+  }
+
+  .oc-navbar__right {
+    gap: 1px;
+  }
+
+  .oc-navbar__wincontrols {
+    margin-left: 2px;
+  }
+
   .oc-nav-link {
-    height: 30px;
-    padding: 0 7px;
-    font-size: 12px;
+    height: 26px;
+    padding: 0 4px;
+    font-size: 10.5px;
+  }
+
+  .oc-icon-btn,
+  .oc-win-btn {
+    width: 24px;
+    height: 24px;
+  }
+
+  .oc-icon-btn :deep(.v-icon) {
+    font-size: 17px !important;
+  }
+
+  .oc-avatar-trigger {
+    width: 28px;
+    height: 28px;
+    margin-left: 2px;
   }
 }
 
@@ -712,12 +810,19 @@ function startTutorialFromPanel() {
   cursor: pointer;
 }
 
-.oc-icon-btn:hover {
+.oc-icon-btn:hover,
+.oc-icon-btn.is-active {
   background: var(--oc-ghost-hover);
 }
 
-.oc-navbar:not(.is-over-art) .oc-icon-btn:hover {
+.oc-navbar:not(.is-over-art) .oc-icon-btn:hover,
+.oc-navbar:not(.is-over-art) .oc-icon-btn.is-active {
   background: var(--oc-ghost-hover);
+}
+
+.oc-icon-btn.is-active {
+  box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.45);
+  background: var(--oc-brand-soft) !important;
 }
 
 .oc-badge {

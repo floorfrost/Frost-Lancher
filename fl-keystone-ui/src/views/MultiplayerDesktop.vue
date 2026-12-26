@@ -850,16 +850,26 @@
                 Find Frost Launcher players by display name, email, or Friend Code.
               </div>
             </div>
-            <button
-              v-if="myFriendCode"
-              type="button"
-              class="oc-addr-chip is-brand cursor-pointer"
-              @click="copyFriendCode"
-            >
-              <v-icon size="14">tag</v-icon>
-              <span>Your Code: {{ myFriendCode }}</span>
-              <v-icon size="13">{{ copiedCode ? 'check' : 'content_copy' }}</v-icon>
-            </button>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                class="oc-btn-secondary h-7 px-2.5 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                @click="openFriendsDrawer({ tab: 'friends' })"
+              >
+                <v-icon size="14">chat</v-icon>
+                <span>{{ t('friends.conversations') }}</span>
+              </button>
+              <button
+                v-if="myFriendCode"
+                type="button"
+                class="oc-addr-chip is-brand cursor-pointer"
+                @click="copyFriendCode"
+              >
+                <v-icon size="14">tag</v-icon>
+                <span>Your Code: {{ myFriendCode }}</span>
+                <v-icon size="13">{{ copiedCode ? 'check' : 'content_copy' }}</v-icon>
+              </button>
+            </div>
           </div>
 
           <div v-if="friendsError" class="oc-banner is-danger mt-3">
@@ -1032,6 +1042,14 @@
                     {{ friend.email ? `${friend.email} · ` : '' }}Code: {{ friend.friendCode }}
                   </div>
                 </div>
+                <button
+                  type="button"
+                  class="oc-btn-secondary h-8 px-2.5 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                  @click="openFriendsDrawer({ tab: 'friends', friendUid: friend.uid })"
+                >
+                  <v-icon size="14">chat</v-icon>
+                  <span>{{ t('friends.messageBtn') }}</span>
+                </button>
                 <button
                   v-if="group"
                   type="button"
@@ -1697,8 +1715,11 @@ import {
   setNextFirebaseJoinCreateIfMissing,
 } from '@/composables/firebaseRoomHost'
 import { useFirebaseRelayState } from '@/composables/firebaseRelayHost'
+import { useFriendsDrawer } from '@/composables/friendsDrawer'
 import { useFrostAuth } from '@/composables/frostAuth'
 import {
+  acquireTogetherRoomsSync,
+  releaseTogetherRoomsSync,
   useFrostFriends,
   type FrostFriendSummary,
   type FrostGroupInvite,
@@ -1730,6 +1751,7 @@ import { useSimpleDialog } from '../composables/dialog'
 
 const section = ref<'connections' | 'friends' | 'settings'>('connections')
 const { t } = useI18n()
+const { openDrawer: openFriendsDrawer } = useFriendsDrawer()
 const { multiplayerTransport } = useSettings()
 const { instances, selectedInstance } = injection(kInstances)
 const { isRunning, launch } = injection(kInstanceLaunchCoordinator)
@@ -2599,11 +2621,13 @@ function requestInstanceUpdate(instanceName: string) {
   })
 }
 onScopeDispose(() => {
+  releaseTogetherRoomsSync('multiplayer-page')
   resolveInstanceUpdate?.(false)
   resolveInstanceUpdate = undefined
 })
 
 onMounted(() => {
+  acquireTogetherRoomsSync('multiplayer-page')
   void refreshNatType()
 })
 

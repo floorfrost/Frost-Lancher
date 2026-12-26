@@ -13,7 +13,12 @@ import {
 } from 'firebase/database'
 import { onScopeDispose } from 'vue'
 import type { MultiplayerRoomAdmission, MultiplayerRoomMember } from '@xmcl/runtime-api'
-import { getFrostFirebaseApp, getFrostRealtimeDb } from './frostAuth'
+import {
+  acquireFrostRealtimeDb,
+  getFrostFirebaseApp,
+  getFrostRealtimeDb,
+  releaseFrostRealtimeDb,
+} from './frostAuth'
 import type { FirebaseRoomRequest } from '../../../fl-electron-app/multiplayerFirebaseRoom'
 
 const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -105,6 +110,33 @@ export function useFirebaseRoomHost() {
 
   const sockets = new Map<string, ActiveVirtualSocket>()
   const ownedRoomIds = new Set<string>()
+  let roomOpReleaseTimer: ReturnType<typeof setTimeout> | undefined
+
+  function retainRoomOpLease(): void {
+    if (roomOpReleaseTimer !== undefined) {
+      clearTimeout(roomOpReleaseTimer)
+      roomOpReleaseTimer = undefined
+    }
+    acquireFrostRealtimeDb('firebase-room-op')
+  }
+
+  function scheduleRoomOpRelease(): void {
+    if (roomOpReleaseTimer !== undefined) {
+      clearTimeout(roomOpReleaseTimer)
+    }
+    roomOpReleaseTimer = setTimeout(() => {
+      roomOpReleaseTimer = undefined
+      releaseFrostRealtimeDb('firebase-room-op')
+    }, 1_500)
+  }
+
+  function updateRoomSocketsRtdbLease(): void {
+    if (sockets.size > 0) {
+      acquireFrostRealtimeDb('firebase-room-sockets')
+    } else {
+      releaseFrostRealtimeDb('firebase-room-sockets')
+    }
+  }
 
   function armMasterDisconnectDelete(rtdb: ReturnType<typeof getFrostRealtimeDb>, roomId: string) {
     ownedRoomIds.add(roomId)
@@ -141,6 +173,7 @@ export function useFirebaseRoomHost() {
   }
 
   async function createRoom(displayName: string, maxPeers: number): Promise<MultiplayerRoomAdmission> {
+    retainRoomOpLease()
     const rtdb = getFrostRealtimeDb()
     const account = getCurrentAccount()
     const setup = nextGroupSetup
@@ -184,9 +217,11 @@ export function useFirebaseRoomHost() {
         updatedAt: now,
       })
     } catch (error) {
+      scheduleRoomOpRelease()
       throw formatRealtimeRoomError(error)
     }
 
+    scheduleRoomOpRelease()
     return {
       roomId,
       roomSessionId,
@@ -204,6 +239,7 @@ export function useFirebaseRoomHost() {
     displayName: string,
     createIfMissing: boolean,
   ): Promise<MultiplayerRoomAdmission> {
+    retainRoomOpLease()
     const rtdb = getFrostRealtimeDb()
     const account = getCurrentAccount()
     const roomId = normalizeFirebaseRoomId(rawRoomId)
@@ -216,6 +252,7 @@ export function useFirebaseRoomHost() {
     try {
       roomSnap = await get(roomRef)
     } catch (error) {
+      scheduleRoomOpRelease()
       throw formatRealtimeRoomError(error)
     }
     const now = Date.now()
@@ -365,19 +402,30 @@ export function useFirebaseRoomHost() {
         maxPeers,
       }
     } catch (error) {
+      scheduleRoomOpRelease()
       throw formatRealtimeRoomError(error)
+    } finally {
+      scheduleRoomOpRelease()
     }
   }
 
   async function closeRoom(rawRoomId: string): Promise<void> {
+    retainRoomOpLease()
     const rtdb = getFrostRealtimeDb()
     const roomId = normalizeFirebaseRoomId(rawRoomId)
-    if (!roomId) return
-    disarmMasterDisconnectDelete(rtdb, roomId)
-    await remove(dbRef(rtdb, `togetherRooms/${roomId}`)).catch(() => {})
-    await remove(dbRef(rtdb, `togetherRoomMembers/${roomId}`)).catch(() => {})
-    await remove(dbRef(rtdb, `togetherRoomSignals/${roomId}`)).catch(() => {})
-    await remove(dbRef(rtdb, `togetherRoomTunnels/${roomId}`)).catch(() => {})
+    if (!roomId) {
+      scheduleRoomOpRelease()
+      return
+    }
+    try {
+      disarmMasterDisconnectDelete(rtdb, roomId)
+      await remove(dbRef(rtdb, `togetherRooms/${roomId}`)).catch(() => {})
+      await remove(dbRef(rtdb, `togetherRoomMembers/${roomId}`)).catch(() => {})
+      await remove(dbRef(rtdb, `togetherRoomSignals/${roomId}`)).catch(() => {})
+      await remove(dbRef(rtdb, `togetherRoomTunnels/${roomId}`)).catch(() => {})
+    } finally {
+      scheduleRoomOpRelease()
+    }
   }
 
   function emitRoomState(session: ActiveVirtualSocket) {
@@ -420,6 +468,7 @@ export function useFirebaseRoomHost() {
         reason,
       })
     }
+    updateRoomSocketsRtdbLease()
   }
 
   async function openVirtualSocket(socketId: string, rawUrl: string): Promise<void> {
@@ -431,7 +480,7 @@ export function useFirebaseRoomHost() {
       throw new Error('multiplayer_room_invalid_socket_url')
     }
 
-    const rtdb = getFrostRealtimeDb()
+    const rtdb = acquireFrostRealtimeDb('firebase-room-sockets')
     const session: ActiveVirtualSocket = {
       socketId,
       roomId,
@@ -660,5 +709,11 @@ export function useFirebaseRoomHost() {
     for (const socketId of Array.from(sockets.keys())) {
       closeVirtualSocket(socketId, 1001, 'Renderer disposed', false)
     }
+    if (roomOpReleaseTimer !== undefined) {
+      clearTimeout(roomOpReleaseTimer)
+      roomOpReleaseTimer = undefined
+    }
+    releaseFrostRealtimeDb('firebase-room-op')
+    releaseFrostRealtimeDb('firebase-room-sockets')
   })
 }

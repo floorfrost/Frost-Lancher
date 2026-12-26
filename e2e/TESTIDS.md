@@ -6,7 +6,7 @@ This file is the contract between the launcher UI in `xmcl-keystone-ui/` and the
 
 If the anchor you need is not here, add a `data-testid="…"` attribute to the corresponding Vue component, then re-run `pnpm gen:testids`.
 
-**Total anchors:** 535 (in 351 Vue files)
+**Total anchors:** 567 (in 352 Vue files)
 
 | Test ID | Defined in |
 |---|---|
@@ -116,6 +116,8 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `appearance-row-animations` | [`fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L307`](../fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L307)<br>[`fl-keystone-ui/src/views/Setting.vue#L423`](../fl-keystone-ui/src/views/Setting.vue#L423) |
 | `appearance-row-language` | [`fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L347`](../fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L347) |
 | `appearance-row-parallax` | [`fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L271`](../fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L271)<br>[`fl-keystone-ui/src/views/Setting.vue#L414`](../fl-keystone-ui/src/views/Setting.vue#L414) |
+| `audio-play-toggle` | [`fl-keystone-ui/src/components/AppAudioPlayer.vue#L28`](../fl-keystone-ui/src/components/AppAudioPlayer.vue#L28) |
+| `audio-player` | [`fl-keystone-ui/src/components/AppAudioPlayer.vue#L2`](../fl-keystone-ui/src/components/AppAudioPlayer.vue#L2) |
 | `auto-backup-delete` | [`fl-keystone-ui/src/views/SettingBackup.vue#L503`](../fl-keystone-ui/src/views/SettingBackup.vue#L503) |
 | `auto-backup-enable-switch` | [`fl-keystone-ui/src/views/SettingBackup.vue#L134`](../fl-keystone-ui/src/views/SettingBackup.vue#L134) |
 | `auto-backup-history-row` | [`fl-keystone-ui/src/views/SettingBackup.vue#L464`](../fl-keystone-ui/src/views/SettingBackup.vue#L464) |
@@ -205,9 +207,38 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `create-instance` | [`fl-keystone-ui/src/views/HomeOneClientHero.vue#L21`](../fl-keystone-ui/src/views/HomeOneClientHero.vue#L21)<br>[`fl-keystone-ui/src/views/HomeOneClientVersions.vue#L29`](../fl-keystone-ui/src/views/HomeOneClientVersions.vue#L29) |
 | `custom-cape-dropzone` | [`fl-keystone-ui/src/components/UserSkinLibraryDialog.vue#L434`](../fl-keystone-ui/src/components/UserSkinLibraryDialog.vue#L434)<br>[`fl-keystone-ui/src/views/MeOneClientWardrobe.vue#L356`](../fl-keystone-ui/src/views/MeOneClientWardrobe.vue#L356) |
 | `custom-css-editor-textarea` | [`fl-keystone-ui/src/components/CustomCssEditor.vue#L26`](../fl-keystone-ui/src/components/CustomCssEditor.vue#L26) |
-| `custom-css-global-toggle` | [`fl-keystone-ui/src/components/AppearanceItems.vue#L269`](../fl-keystone-ui/src/components/AppearanceItems.vue#L269) |
+| `custom-css-global-toggle` | [`fl-keystone-ui/src/components/AppearanceItems.vue#L278`](../fl-keystone-ui/src/components/AppearanceItems.vue#L278) |
+| `default-music-badge` | [`fl-keystone-ui/src/components/AppearanceItems.vue#L163`](../fl-keystone-ui/src/components/AppearanceItems.vue#L163) |
 | `developer-mode` | [`fl-keystone-ui/src/views/Setting.vue#L483`](../fl-keystone-ui/src/views/Setting.vue#L483)<br>[`fl-keystone-ui/src/views/SettingGeneral.vue#L125`](../fl-keystone-ui/src/views/SettingGeneral.vue#L125) |
 | `enter-big-picture-btn` | [`fl-keystone-ui/src/views/SettingGeneral.vue#L153`](../fl-keystone-ui/src/views/SettingGeneral.vue#L153) |
+| `friends-chat-panel` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L440`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L440) |
+| `friends-dm-form` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L647`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L647) |
+| `friends-dm-input` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L654`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L654) |
+| `friends-dm-message` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L623`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L623) |
+| `friends-dm-messages` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L609`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L609) |
+| `friends-dm-reset-timer` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L593`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L593) |
+| `friends-dm-send` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L664`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L664) |
+| `friends-drawer` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L20`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L20) |
+| `friends-drawer-backdrop` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L13`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L13) |
+| `friends-drawer-close` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L80`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L80) |
+| `friends-empty-state` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L446`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L446) |
+| `friends-error-banner` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L207`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L207) |
+| `friends-incoming-list` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L359`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L359) |
+| `friends-invite-input` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L246`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L246) |
+| `friends-invite-panel` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L222`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L222) |
+| `friends-invite-search-form` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L238`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L238) |
+| `friends-invite-submit` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L263`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L263) |
+| `friends-left-list` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L488`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L488) |
+| `friends-my-code` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L145`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L145) |
+| `friends-my-profile` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L119`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L119) |
+| `friends-my-profile-back` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L168`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L168) |
+| `friends-outgoing-list` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L403`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L403) |
+| `friends-profile-flip-btn` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L156`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L156) |
+| `friends-profile-unflip-btn` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L177`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L177) |
+| `friends-search-result` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L282`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L282) |
+| `friends-send-invite-btn` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L340`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L340) |
+| `friends-tab-friends` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L49`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L49) |
+| `friends-tab-invite` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L64`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L64) |
 | `frost-auth-email` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L90`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L90) |
 | `frost-auth-password` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L103`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L103) |
 | `frost-auth-screen` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L50`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L50) |
@@ -358,17 +389,18 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `multiplayer-group-id` | [`fl-keystone-ui/src/views/Multiplayer.vue#L87`](../fl-keystone-ui/src/views/Multiplayer.vue#L87)<br>[`fl-keystone-ui/src/views/MultiplayerDesktop.vue#L189`](../fl-keystone-ui/src/views/MultiplayerDesktop.vue#L189) |
 | `multiplayer-join` | [`fl-keystone-ui/src/views/Multiplayer.vue#L98`](../fl-keystone-ui/src/views/Multiplayer.vue#L98)<br>[`fl-keystone-ui/src/views/MultiplayerDesktop.vue#L198`](../fl-keystone-ui/src/views/MultiplayerDesktop.vue#L198) |
 | `multiplayer-page` | [`fl-keystone-ui/src/views/Multiplayer.vue#L3`](../fl-keystone-ui/src/views/Multiplayer.vue#L3)<br>[`fl-keystone-ui/src/views/MultiplayerDesktop.vue#L3`](../fl-keystone-ui/src/views/MultiplayerDesktop.vue#L3) |
-| `nav-accounts` | [`fl-keystone-ui/src/views/AppOneClientNavbar.vue#L219`](../fl-keystone-ui/src/views/AppOneClientNavbar.vue#L219) |
-| `nav-add-instance` | [`fl-keystone-ui/src/views/AppOneClientNavbar.vue#L286`](../fl-keystone-ui/src/views/AppOneClientNavbar.vue#L286) |
+| `nav-accounts` | [`fl-keystone-ui/src/views/AppOneClientNavbar.vue#L239`](../fl-keystone-ui/src/views/AppOneClientNavbar.vue#L239) |
+| `nav-add-instance` | [`fl-keystone-ui/src/views/AppOneClientNavbar.vue#L314`](../fl-keystone-ui/src/views/AppOneClientNavbar.vue#L314) |
 | `nav-agent` | [`fl-keystone-ui/src/views/AppOneClientNavbar.vue#L172`](../fl-keystone-ui/src/views/AppOneClientNavbar.vue#L172) |
-| `nav-home` | [`fl-keystone-ui/src/views/AppOneClientNavbar.vue#L50`](../fl-keystone-ui/src/views/AppOneClientNavbar.vue#L50) |
-| `nav-multiplayer` | [`fl-keystone-ui/src/views/AppOneClientNavbar.vue#L95`](../fl-keystone-ui/src/views/AppOneClientNavbar.vue#L95) |
-| `nav-profile` | [`fl-keystone-ui/src/views/AppOneClientNavbar.vue#L106`](../fl-keystone-ui/src/views/AppOneClientNavbar.vue#L106) |
-| `nav-servers` | [`fl-keystone-ui/src/views/AppOneClientNavbar.vue#L83`](../fl-keystone-ui/src/views/AppOneClientNavbar.vue#L83) |
-| `nav-settings` | [`fl-keystone-ui/src/views/AppOneClientNavbar.vue#L321`](../fl-keystone-ui/src/views/AppOneClientNavbar.vue#L321) |
-| `nav-store` | [`fl-keystone-ui/src/views/AppOneClientNavbar.vue#L72`](../fl-keystone-ui/src/views/AppOneClientNavbar.vue#L72) |
+| `nav-friends` | [`fl-keystone-ui/src/views/AppOneClientNavbar.vue#L208`](../fl-keystone-ui/src/views/AppOneClientNavbar.vue#L208) |
+| `nav-home` | [`fl-keystone-ui/src/views/AppOneClientNavbar.vue#L48`](../fl-keystone-ui/src/views/AppOneClientNavbar.vue#L48) |
+| `nav-multiplayer` | [`fl-keystone-ui/src/views/AppOneClientNavbar.vue#L93`](../fl-keystone-ui/src/views/AppOneClientNavbar.vue#L93) |
+| `nav-profile` | [`fl-keystone-ui/src/views/AppOneClientNavbar.vue#L104`](../fl-keystone-ui/src/views/AppOneClientNavbar.vue#L104) |
+| `nav-servers` | [`fl-keystone-ui/src/views/AppOneClientNavbar.vue#L81`](../fl-keystone-ui/src/views/AppOneClientNavbar.vue#L81) |
+| `nav-settings` | [`fl-keystone-ui/src/views/AppOneClientNavbar.vue#L349`](../fl-keystone-ui/src/views/AppOneClientNavbar.vue#L349) |
+| `nav-store` | [`fl-keystone-ui/src/views/AppOneClientNavbar.vue#L70`](../fl-keystone-ui/src/views/AppOneClientNavbar.vue#L70) |
 | `nav-update-notes` | [`fl-keystone-ui/src/views/AppOneClientNavbar.vue#L192`](../fl-keystone-ui/src/views/AppOneClientNavbar.vue#L192) |
-| `nav-versions` | [`fl-keystone-ui/src/views/AppOneClientNavbar.vue#L61`](../fl-keystone-ui/src/views/AppOneClientNavbar.vue#L61) |
+| `nav-versions` | [`fl-keystone-ui/src/views/AppOneClientNavbar.vue#L59`](../fl-keystone-ui/src/views/AppOneClientNavbar.vue#L59) |
 | `onboarding-account-add` | [`fl-keystone-ui/src/components/OneClientOnboarding.vue#L285`](../fl-keystone-ui/src/components/OneClientOnboarding.vue#L285) |
 | `onboarding-animations-toggle` | [`fl-keystone-ui/src/components/OneClientOnboarding.vue#L380`](../fl-keystone-ui/src/components/OneClientOnboarding.vue#L380) |
 | `onboarding-back` | [`fl-keystone-ui/src/components/OneClientOnboarding.vue#L478`](../fl-keystone-ui/src/components/OneClientOnboarding.vue#L478) |

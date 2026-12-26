@@ -1,21 +1,26 @@
 import { getApps } from 'firebase/app'
 import {
   get as dbGet,
-  onValue,
   ref as dbRef,
   remove as dbRemove,
   set as dbSet,
-  type Unsubscribe,
 } from 'firebase/database'
 import type { Unsubscribe as FirestoreUnsubscribe } from 'firebase/firestore'
 import { computed, readonly, ref, watch } from 'vue'
 import type { DialogKey } from './dialog'
 import {
+  acquireFrostRealtimeDb,
   getFrostFirestoreDb,
-  getFrostRealtimeDb,
   isFrostAdminEmail,
+  releaseFrostRealtimeDb,
   useFrostAuth,
 } from './frostAuth'
+import {
+  FROST_FIRESTORE_WRITE_TIMEOUT_MS,
+  isPermissionDeniedError,
+  resolveFirestoreActionError,
+  withFirestoreTimeout,
+} from './frostFirestoreSync'
 
 export const ShareOwnerUpdateDialogKey: DialogKey<void> = 'share-owner-update'
 
@@ -212,7 +217,6 @@ const publishing = ref(false)
 const publishError = ref('')
 
 let watcherInitialized = false
-let unsubRtdb: Unsubscribe | undefined
 let unsubFirestore: FirestoreUnsubscribe | undefined
 let subscriptionEpoch = 0
 let expiryTimer: ReturnType<typeof setTimeout> | undefined
@@ -232,8 +236,6 @@ function clearExpiryTimer() {
 function stopSubscriptions() {
   subscriptionEpoch += 1
   clearExpiryTimer()
-  unsubRtdb?.()
-  unsubRtdb = undefined
   unsubFirestore?.()
   unsubFirestore = undefined
 }
@@ -248,23 +250,44 @@ async function deleteExpiredOwnerUpdate(expired: FrostOwnerUpdate): Promise<void
     if (getApps().length === 0) return
 
     try {
-      const rtdb = getFrostRealtimeDb()
-      const currentLatestSnap = await dbGet(dbRef(rtdb, OWNER_UPDATES_RTDB_LATEST_PATH)).catch(() => undefined)
-      const currentLatest = normalizeOwnerUpdate(currentLatestSnap?.val())
-      if (!currentLatest || currentLatest.id === expired.id || isOwnerUpdateExpired(currentLatest)) {
-        await dbRemove(dbRef(rtdb, OWNER_UPDATES_RTDB_LATEST_PATH)).catch(() => {})
+      const [db, { deleteDoc, doc, getDoc }] = await Promise.all([getFrostFirestoreDb(), loadFirestore()])
+      const latestSnap = await withFirestoreTimeout(
+        getDoc(doc(db, OWNER_UPDATES_FIRESTORE_COLLECTION, OWNER_UPDATES_FIRESTORE_LATEST_DOC)),
+        FROST_FIRESTORE_WRITE_TIMEOUT_MS,
+        'Timed out reading latest owner update.',
+      ).catch(() => undefined)
+      const latestDocData = latestSnap?.exists() ? normalizeOwnerUpdate(latestSnap.data()) : undefined
+      if (!latestDocData || latestDocData.id === expired.id || isOwnerUpdateExpired(latestDocData)) {
+        await withFirestoreTimeout(
+          deleteDoc(doc(db, OWNER_UPDATES_FIRESTORE_COLLECTION, OWNER_UPDATES_FIRESTORE_LATEST_DOC)),
+          FROST_FIRESTORE_WRITE_TIMEOUT_MS,
+          'Timed out deleting expired owner update.',
+        ).catch(() => {})
       }
-      await dbRemove(dbRef(rtdb, `${OWNER_UPDATES_RTDB_HISTORY_PATH}/${expired.id}`)).catch(() => {})
-    } catch {
-      // Non-fatal if RTDB path is restricted or offline
-    }
-
-    try {
-      const [db, { deleteDoc, doc }] = await Promise.all([getFrostFirestoreDb(), loadFirestore()])
-      void deleteDoc(doc(db, OWNER_UPDATES_FIRESTORE_COLLECTION, OWNER_UPDATES_FIRESTORE_LATEST_DOC)).catch(() => {})
-      void deleteDoc(doc(db, OWNER_UPDATES_FIRESTORE_COLLECTION, expired.id)).catch(() => {})
+      await withFirestoreTimeout(
+        deleteDoc(doc(db, OWNER_UPDATES_FIRESTORE_COLLECTION, expired.id)),
+        FROST_FIRESTORE_WRITE_TIMEOUT_MS,
+        'Timed out deleting expired owner update history.',
+      ).catch(() => {})
     } catch {
       // Non-fatal if Firestore unavailable
+    }
+
+    if (isFrostAdminEmail(useFrostAuth().frostUser.value?.email)) {
+      const consumerId = `owner-update-cleanup:${expired.id}`
+      try {
+        const rtdb = acquireFrostRealtimeDb(consumerId)
+        const currentLatestSnap = await dbGet(dbRef(rtdb, OWNER_UPDATES_RTDB_LATEST_PATH)).catch(() => undefined)
+        const currentLatest = normalizeOwnerUpdate(currentLatestSnap?.val())
+        if (!currentLatest || currentLatest.id === expired.id || isOwnerUpdateExpired(currentLatest)) {
+          await dbRemove(dbRef(rtdb, OWNER_UPDATES_RTDB_LATEST_PATH)).catch(() => {})
+        }
+        await dbRemove(dbRef(rtdb, `${OWNER_UPDATES_RTDB_HISTORY_PATH}/${expired.id}`)).catch(() => {})
+      } catch {
+        // Non-fatal if RTDB path is restricted or offline
+      } finally {
+        releaseFrostRealtimeDb(consumerId)
+      }
     }
   } finally {
     cleaningIds.delete(expired.id)
@@ -274,23 +297,17 @@ async function deleteExpiredOwnerUpdate(expired: FrostOwnerUpdate): Promise<void
 async function pruneExpiredOwnerUpdateHistory(): Promise<void> {
   if (getApps().length === 0) return
   try {
-    const rtdb = getFrostRealtimeDb()
-    const snap = await dbGet(dbRef(rtdb, OWNER_UPDATES_RTDB_HISTORY_PATH)).catch(() => undefined)
-    const history = snap?.val() as Record<string, unknown> | null | undefined
-    if (!history || typeof history !== 'object') return
+    const [db, { collection, deleteDoc, doc, getDocs }] = await Promise.all([getFrostFirestoreDb(), loadFirestore()])
+    const snap = await getDocs(collection(db, OWNER_UPDATES_FIRESTORE_COLLECTION)).catch(() => undefined)
+    if (!snap) return
 
     const now = Date.now()
     const deletes: Promise<unknown>[] = []
-    for (const [key, raw] of Object.entries(history)) {
-      const item = normalizeOwnerUpdate(raw, key)
+    for (const entry of snap.docs) {
+      if (entry.id === OWNER_UPDATES_FIRESTORE_LATEST_DOC) continue
+      const item = normalizeOwnerUpdate(entry.data(), entry.id)
       if (!item || isOwnerUpdateExpired(item, now)) {
-        deletes.push(dbRemove(dbRef(rtdb, `${OWNER_UPDATES_RTDB_HISTORY_PATH}/${key}`)).catch(() => {}))
-        try {
-          const [db, { deleteDoc, doc }] = await Promise.all([getFrostFirestoreDb(), loadFirestore()])
-          void deleteDoc(doc(db, OWNER_UPDATES_FIRESTORE_COLLECTION, key)).catch(() => {})
-        } catch {
-          // Non-fatal if Firestore unavailable
-        }
+        deletes.push(deleteDoc(doc(db, OWNER_UPDATES_FIRESTORE_COLLECTION, entry.id)).catch(() => {}))
       }
     }
     if (deletes.length > 0) {
@@ -342,27 +359,7 @@ function applyIncomingUpdate(candidate: FrostOwnerUpdate | undefined) {
   }
 }
 
-function isPermissionDeniedError(err: unknown): boolean {
-  const msg = err instanceof Error ? err.message : String(err)
-  const lower = msg.toLowerCase()
-  return lower.includes('permission_denied') || lower.includes('permission denied') || lower.includes('missing or insufficient permissions')
-}
-
-function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(message)), timeoutMs)
-    promise.then(
-      (value) => {
-        clearTimeout(timer)
-        resolve(value)
-      },
-      (err) => {
-        clearTimeout(timer)
-        reject(err)
-      },
-    )
-  })
-}
+// Shared timeout and permission helpers imported from ./frostFirestoreSync.
 
 export function useOwnerUpdates() {
   const { frostUser, isAdmin } = useFrostAuth()
@@ -384,23 +381,8 @@ export function useOwnerUpdates() {
 
         if (getApps().length === 0) return
 
-        void pruneExpiredOwnerUpdateHistory()
-
-        try {
-          const rtdb = getFrostRealtimeDb()
-          unsubRtdb = onValue(
-            dbRef(rtdb, OWNER_UPDATES_RTDB_LATEST_PATH),
-            (snapshot) => {
-              const val = snapshot.val()
-              if (val === null || val === undefined) return
-              applyIncomingUpdate(normalizeOwnerUpdate(val))
-            },
-            () => {
-              // Non-fatal if RTDB path is restricted or offline
-            },
-          )
-        } catch {
-          // Non-fatal if RTDB unavailable
+        if (isFrostAdminEmail(user.email)) {
+          void pruneExpiredOwnerUpdateHistory()
         }
 
         const epoch = subscriptionEpoch
@@ -502,40 +484,49 @@ export function useOwnerUpdates() {
       let firestoreError: unknown
       let savedSomewhere = false
 
-      const rtdbWrite = (async () => {
-        const rtdb = getFrostRealtimeDb()
-        await dbSet(dbRef(rtdb, OWNER_UPDATES_RTDB_LATEST_PATH), payload)
-        await dbSet(dbRef(rtdb, `${OWNER_UPDATES_RTDB_HISTORY_PATH}/${id}`), payload).catch(() => {})
-      })()
-
       const firestoreWrite = (async () => {
         const [db, { doc, setDoc }] = await Promise.all([getFrostFirestoreDb(), loadFirestore()])
         await setDoc(doc(db, OWNER_UPDATES_FIRESTORE_COLLECTION, OWNER_UPDATES_FIRESTORE_LATEST_DOC), payload)
         await setDoc(doc(db, OWNER_UPDATES_FIRESTORE_COLLECTION, id), payload).catch(() => {})
       })()
 
+      const rtdbWrite = (async () => {
+        const consumerId = `owner-update-publish:${id}`
+        const rtdb = acquireFrostRealtimeDb(consumerId)
+        try {
+          await dbSet(dbRef(rtdb, OWNER_UPDATES_RTDB_LATEST_PATH), payload)
+          await dbSet(dbRef(rtdb, `${OWNER_UPDATES_RTDB_HISTORY_PATH}/${id}`), payload).catch(() => {})
+        } finally {
+          releaseFrostRealtimeDb(consumerId)
+        }
+      })()
+
       // Prevent unhandled rejections if mirrored asynchronously or during fallback.
-      firestoreWrite.catch(() => {})
+      rtdbWrite.catch(() => {})
 
       try {
-        await withTimeout(rtdbWrite, 8000, 'Timed out writing owner update to Firebase Realtime Database.')
+        await withFirestoreTimeout(firestoreWrite, FROST_FIRESTORE_WRITE_TIMEOUT_MS, 'Timed out writing owner update to Cloud Firestore.')
         savedSomewhere = true
       } catch (e) {
-        rtdbError = e
+        firestoreError = e
       }
 
       if (!savedSomewhere) {
         try {
-          await withTimeout(firestoreWrite, 8000, 'Timed out writing owner update to Cloud Firestore.')
+          await withFirestoreTimeout(rtdbWrite, FROST_FIRESTORE_WRITE_TIMEOUT_MS, 'Timed out writing owner update to Firebase Realtime Database.')
           savedSomewhere = true
         } catch (e) {
-          firestoreError = e
+          rtdbError = e
         }
       }
 
       if (!savedSomewhere) {
         latestUpdate.value = previousLatest
-        const err = rtdbError || firestoreError
+        const err = firestoreError || rtdbError
+        const diagnostic = await resolveFirestoreActionError('ownerUpdates', err)
+        if (diagnostic && diagnostic !== (err instanceof Error ? err.message : '')) {
+          throw new Error(diagnostic)
+        }
         if (isPermissionDeniedError(err)) {
           throw new Error(
             'Firebase permission denied on ownerUpdates. Allow read/write on ownerUpdates (write restricted to floorfrost@gmail.com) in Firebase Console.',

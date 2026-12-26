@@ -95,7 +95,7 @@ import { kTheme, BackgroundType } from '@/composables/theme'
 import { useRenderPause } from '@/composables/renderPause'
 import { kCustomCss } from '@/composables/customCss'
 import { kInstance } from '@/composables/instance'
-import { getDefaultPresetForInstance, resolveInstanceBackgroundUrl } from '@/composables/instanceBackgroundPresets'
+import { resolveAppBackgroundMedia } from '@/composables/instanceBackgroundPresets'
 import { useOneClientLayout } from '@/composables/oneClientLayout'
 import { useOneClientTheme } from '@/composables/oneClientTheme'
 import { kSidebarSettings } from '@/composables/sidebarSettings'
@@ -118,31 +118,6 @@ const effectiveShell = computed(() => !IS_ANDROID && (sidebarSettings?.style.val
 const perInstanceBgEnabled = computed(() => sidebarSettings?.perInstanceBackground.value ?? true)
 const activeInstance = inject(kInstance, undefined)
 
-const resolvedExplicitImageUrl = computed(() =>
-  backgroundImage.value?.type === 'image' && backgroundType.value === BackgroundType.IMAGE
-    ? resolveInstanceBackgroundUrl(backgroundImage.value.url)
-    : undefined,
-)
-
-const autoOneClientPresetUrl = computed(() => {
-  if (!effectiveShell.value || !perInstanceBgEnabled.value) return ''
-  if (customBackgroundVideo.value) return ''
-  if (backgroundImage.value?.url) return ''
-  if (
-    backgroundType.value === BackgroundType.PARTICLE ||
-    backgroundType.value === BackgroundType.HALO ||
-    backgroundType.value === BackgroundType.AURORA ||
-    backgroundType.value === BackgroundType.NONE
-  ) {
-    return ''
-  }
-  const inst = activeInstance?.instance.value
-  if (!inst) return ''
-  return getDefaultPresetForInstance(inst).url
-})
-
-const displayImageUrl = computed(() => resolvedExplicitImageUrl.value || autoOneClientPresetUrl.value || '')
-
 const defaultBgVideo = ref('')
 if (!IS_ANDROID) {
   void import('@/assets/bg1.mp4').then((m) => {
@@ -150,26 +125,21 @@ if (!IS_ANDROID) {
   })
 }
 
-const effectiveVideo = computed(() => {
-  if (IS_ANDROID) return ''
-  if (displayImageUrl.value) return ''
-  if (customBackgroundVideo.value) return customBackgroundVideo.value
-  if (backgroundImage.value?.type === 'image' && backgroundType.value === BackgroundType.IMAGE) {
-    return ''
-  }
-  if (
-    backgroundType.value === BackgroundType.PARTICLE ||
-    backgroundType.value === BackgroundType.HALO ||
-    backgroundType.value === BackgroundType.AURORA ||
-    backgroundType.value === BackgroundType.NONE
-  ) {
-    return ''
-  }
-  if (backgroundType.value === BackgroundType.VIDEO && backgroundImage.value?.type === 'video' && backgroundImage.value.url) {
-    return backgroundImage.value.url
-  }
-  return defaultBgVideo.value
-})
+const resolvedBackground = computed(() =>
+  resolveAppBackgroundMedia({
+    isAndroid: IS_ANDROID,
+    effectiveShell: effectiveShell.value,
+    perInstanceBgEnabled: perInstanceBgEnabled.value,
+    customBackgroundVideo: customBackgroundVideo.value,
+    backgroundType: backgroundType.value,
+    backgroundImage: backgroundImage.value,
+    activeInstance: activeInstance?.instance.value,
+    defaultVideoUrl: defaultBgVideo.value,
+  }),
+)
+
+const displayImageUrl = computed(() => resolvedBackground.value.displayImageUrl)
+const effectiveVideo = computed(() => resolvedBackground.value.effectiveVideo)
 
 function syncVideoPlayback() {
   const el = videoRef.value

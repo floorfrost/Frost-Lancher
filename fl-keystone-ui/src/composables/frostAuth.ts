@@ -13,13 +13,9 @@ import {
 } from 'firebase/auth'
 import {
   getDatabase,
-  onDisconnect,
-  onValue,
-  ref as dbRef,
-  serverTimestamp,
-  update as dbUpdate,
+  goOffline,
+  goOnline,
   type Database,
-  type Unsubscribe,
 } from 'firebase/database'
 import type { Firestore } from 'firebase/firestore'
 import { computed, ref, readonly, triggerRef } from 'vue'
@@ -56,11 +52,45 @@ export function getFrostFirebaseApp(): FirebaseApp {
   return firebaseApp
 }
 
+const activeRtdbConsumers = new Set<string>()
+
 export function getFrostRealtimeDb(): Database {
   if (!firebaseRtdb) {
     firebaseRtdb = getDatabase(getFrostFirebaseApp(), firebaseConfig.databaseURL)
   }
   return firebaseRtdb
+}
+
+/**
+ * Acquire a ref-counted Firebase Realtime Database session (used strictly by Minecraft Together
+ * and one-time legacy migration) so idle launcher instances do not occupy Spark RTDB sockets.
+ */
+export function acquireFrostRealtimeDb(consumerId: string): Database {
+  const rtdb = getFrostRealtimeDb()
+  const wasIdle = activeRtdbConsumers.size === 0
+  activeRtdbConsumers.add(consumerId)
+  if (wasIdle) {
+    try {
+      goOnline(rtdb)
+    } catch {
+      // Ignore if database already online or in test environment
+    }
+  }
+  return rtdb
+}
+
+/**
+ * Release an active RTDB consumer; closes the underlying WebSocket once no consumer remains.
+ */
+export function releaseFrostRealtimeDb(consumerId: string): void {
+  if (!activeRtdbConsumers.delete(consumerId)) return
+  if (activeRtdbConsumers.size === 0 && firebaseRtdb) {
+    try {
+      goOffline(firebaseRtdb)
+    } catch {
+      // Ignore offline transition errors on teardown
+    }
+  }
 }
 
 export async function getFrostFirestoreDb(): Promise<Firestore> {
@@ -85,29 +115,84 @@ function getFrostFirebaseAuth(): Auth {
   return firebaseAuth
 }
 
+export const FROST_USERS_FIRESTORE_COLLECTION = 'frostUsers'
+export const FROST_PRESENCE_HEARTBEAT_MS = 4 * 60_000
+export const FROST_PRESENCE_FOCUS_THROTTLE_MS = 60_000
+
+let firestoreModulePromise: Promise<typeof import('firebase/firestore')> | undefined
+
+function loadFirestoreModule() {
+  if (!firestoreModulePromise) {
+    firestoreModulePromise = import('firebase/firestore')
+  }
+  return firestoreModulePromise
+}
+
 export function deriveFrostFriendCode(uid: string): string {
   return uid.slice(0, 8).toUpperCase()
 }
 
-export async function syncFrostUserDirectory(user: User | null): Promise<void> {
+export function buildFirestoreOfflinePatchRequest(
+  uid: string,
+  idToken: string,
+  lastSeen = Date.now(),
+): {
+  url: string
+  init: RequestInit
+} {
+  const encodedUid = encodeURIComponent(uid)
+  const url =
+    `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}` +
+    `/databases/(default)/documents/${FROST_USERS_FIRESTORE_COLLECTION}/${encodedUid}` +
+    '?updateMask.fieldPaths=online&updateMask.fieldPaths=lastSeen'
+  return {
+    url,
+    init: {
+      method: 'PATCH',
+      keepalive: true,
+      headers: {
+        Authorization: `Bearer ${idToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        fields: {
+          online: { booleanValue: false },
+          lastSeen: { integerValue: String(Math.trunc(lastSeen)) },
+        },
+      }),
+    },
+  }
+}
+
+export async function syncFrostUserDirectory(
+  user: User | null,
+  presencePatch?: { online?: boolean; lastSeen?: number },
+): Promise<void> {
   if (!user?.uid) return
   try {
-    const rtdb = getFrostRealtimeDb()
+    const [db, { doc, setDoc }] = await Promise.all([getFrostFirestoreDb(), loadFirestoreModule()])
     const fallbackName = user.email?.split('@')[0]?.trim() || 'Player'
     const displayName = user.displayName?.trim() || fallbackName
     const email = user.email?.trim() || ''
-    await dbUpdate(dbRef(rtdb, `frostUsers/${user.uid}`), {
-      uid: user.uid,
-      displayName,
-      displayNameLower: displayName.toLowerCase(),
-      email,
-      emailLower: email.toLowerCase(),
-      friendCode: deriveFrostFriendCode(user.uid),
-      photoURL: user.photoURL || '',
-      updatedAt: Date.now(),
-    })
+    const now = Date.now()
+    await setDoc(
+      doc(db, FROST_USERS_FIRESTORE_COLLECTION, user.uid),
+      {
+        uid: user.uid,
+        displayName,
+        displayNameLower: displayName.toLowerCase(),
+        email,
+        emailLower: email.toLowerCase(),
+        friendCode: deriveFrostFriendCode(user.uid),
+        photoURL: user.photoURL || '',
+        updatedAt: now,
+        ...(presencePatch?.online !== undefined ? { online: presencePatch.online } : {}),
+        ...(presencePatch?.lastSeen !== undefined ? { lastSeen: presencePatch.lastSeen } : {}),
+      },
+      { merge: true },
+    )
   } catch {
-    // Non-fatal if offline or Realtime Database rules disallow profile directory writes
+    // Non-fatal if offline or Firestore rules disallow profile directory writes
   }
 }
 
@@ -115,90 +200,105 @@ const frostUser = ref<User | null>(null)
 const frostAuthReady = ref(false)
 let authListenerInitialized = false
 let activePresenceUid = ''
-let unsubPresenceConnected: Unsubscribe | undefined
-let removePresenceUnload: (() => void) | undefined
-let cancelPendingDisconnect: (() => Promise<void>) | undefined
+let latestPresenceToken = ''
+let lastPresenceWriteAt = 0
+let presenceHeartbeatTimer: ReturnType<typeof setInterval> | undefined
+let removePresenceListeners: (() => void) | undefined
 
-async function markFrostPresenceOffline(uid: string, cancelDisconnect = false): Promise<void> {
+async function refreshPresenceToken(user: User): Promise<void> {
+  try {
+    latestPresenceToken = await user.getIdToken()
+  } catch {
+    // Non-fatal if token refresh fails offline
+  }
+}
+
+async function writeFirestorePresence(uid: string, online: boolean): Promise<void> {
+  if (!uid) return
+  const now = Date.now()
+  lastPresenceWriteAt = now
+  const [db, { doc, setDoc }] = await Promise.all([getFrostFirestoreDb(), loadFirestoreModule()])
+  await setDoc(
+    doc(db, FROST_USERS_FIRESTORE_COLLECTION, uid),
+    {
+      uid,
+      online,
+      lastSeen: now,
+    },
+    { merge: true },
+  )
+}
+
+function sendKeepaliveOffline(uid: string): void {
+  if (!uid || !latestPresenceToken || typeof fetch !== 'function') return
+  const req = buildFirestoreOfflinePatchRequest(uid, latestPresenceToken, Date.now())
+  void fetch(req.url, req.init).catch(() => {})
+}
+
+async function markFrostPresenceOffline(uid: string): Promise<void> {
   if (!uid) return
   try {
-    const rtdb = getFrostRealtimeDb()
-    const userRef = dbRef(rtdb, `frostUsers/${uid}`)
-    if (cancelDisconnect && cancelPendingDisconnect) {
-      const cancel = cancelPendingDisconnect
-      cancelPendingDisconnect = undefined
-      await cancel()
-    }
-    await dbUpdate(userRef, {
-      online: false,
-      lastSeen: serverTimestamp(),
-    })
+    await Promise.race([
+      writeFirestorePresence(uid, false),
+      new Promise<void>((resolve) => {
+        setTimeout(resolve, 2_500)
+      }),
+    ])
   } catch {
-    // Non-fatal if offline or database rules disallow presence updates
+    // Non-fatal if offline or Firestore rules disallow presence updates
   }
 }
 
 function stopFrostPresence(markOffline = false): void {
   const prevUid = activePresenceUid
   activePresenceUid = ''
-  unsubPresenceConnected?.()
-  unsubPresenceConnected = undefined
-  removePresenceUnload?.()
-  removePresenceUnload = undefined
+  if (presenceHeartbeatTimer !== undefined) {
+    clearInterval(presenceHeartbeatTimer)
+    presenceHeartbeatTimer = undefined
+  }
+  removePresenceListeners?.()
+  removePresenceListeners = undefined
   if (markOffline && prevUid) {
-    void markFrostPresenceOffline(prevUid, true)
-  } else {
-    cancelPendingDisconnect = undefined
+    void markFrostPresenceOffline(prevUid)
   }
 }
 
 function startFrostPresence(user: User): void {
   if (!user?.uid) return
-  if (activePresenceUid === user.uid && unsubPresenceConnected) return
+  if (activePresenceUid === user.uid && presenceHeartbeatTimer !== undefined) return
   const switchingUser = Boolean(activePresenceUid && activePresenceUid !== user.uid)
   stopFrostPresence(switchingUser)
 
   const uid = user.uid
   activePresenceUid = uid
-  try {
-    const rtdb = getFrostRealtimeDb()
-    const userRef = dbRef(rtdb, `frostUsers/${uid}`)
-    const connectedRef = dbRef(rtdb, '.info/connected')
+  void refreshPresenceToken(user)
 
-    unsubPresenceConnected = onValue(connectedRef, async (snapshot) => {
-      if (snapshot.val() !== true || activePresenceUid !== uid) return
-      try {
-        const od = onDisconnect(userRef)
-        cancelPendingDisconnect = () => od.cancel().catch(() => {})
-        await od.update({
-          online: false,
-          lastSeen: serverTimestamp(),
-        })
-        if (activePresenceUid !== uid) return
-        await dbUpdate(userRef, {
-          online: true,
-          lastSeen: serverTimestamp(),
-        })
-      } catch {
-        // Non-fatal if offline or database rules disallow presence updates
-      }
-    })
+  presenceHeartbeatTimer = setInterval(() => {
+    if (activePresenceUid !== uid) return
+    void refreshPresenceToken(user)
+    void writeFirestorePresence(uid, true).catch(() => {})
+  }, FROST_PRESENCE_HEARTBEAT_MS)
 
-    if (typeof window !== 'undefined') {
-      const handleUnload = () => {
-        if (activePresenceUid !== uid) return
-        void dbUpdate(userRef, {
-          online: false,
-          lastSeen: serverTimestamp(),
-        }).catch(() => {})
-      }
-      window.addEventListener('beforeunload', handleUnload)
-      removePresenceUnload = () => {
-        window.removeEventListener('beforeunload', handleUnload)
-      }
+  if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+    const handleVisibilityChange = () => {
+      if (activePresenceUid !== uid || document.visibilityState !== 'visible') return
+      if (Date.now() - lastPresenceWriteAt < FROST_PRESENCE_FOCUS_THROTTLE_MS) return
+      void refreshPresenceToken(user)
+      void writeFirestorePresence(uid, true).catch(() => {})
     }
-  } catch {
-    // Non-fatal if Realtime Database is unavailable
+    const handleUnload = () => {
+      if (activePresenceUid !== uid) return
+      sendKeepaliveOffline(uid)
+      void markFrostPresenceOffline(uid)
+    }
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    window.addEventListener('pagehide', handleUnload)
+    window.addEventListener('beforeunload', handleUnload)
+    removePresenceListeners = () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      window.removeEventListener('pagehide', handleUnload)
+      window.removeEventListener('beforeunload', handleUnload)
+    }
   }
 }
 
@@ -221,9 +321,11 @@ function ensureAuthListener() {
     frostUser.value = user
     frostAuthReady.value = true
     if (user) {
-      void syncFrostUserDirectory(user)
+      lastPresenceWriteAt = Date.now()
+      void syncFrostUserDirectory(user, { online: true, lastSeen: lastPresenceWriteAt })
       startFrostPresence(user)
     } else {
+      latestPresenceToken = ''
       stopFrostPresence(false)
     }
   })
@@ -354,7 +456,10 @@ export function useFrostAuth() {
         frostUser.value = getFrostFirebaseAuth().currentUser ?? cred.user
         triggerRef(frostUser)
       }
-      void syncFrostUserDirectory(getFrostFirebaseAuth().currentUser ?? cred.user)
+      void syncFrostUserDirectory(getFrostFirebaseAuth().currentUser ?? cred.user, {
+        online: true,
+        lastSeen: Date.now(),
+      })
       return true
     } catch (e) {
       error.value = formatFirebaseAuthError(e)
@@ -382,7 +487,8 @@ export function useFrostAuth() {
   async function signOutFrost(): Promise<void> {
     const uid = frostUser.value?.uid || activePresenceUid
     stopFrostPresence(false)
-    await markFrostPresenceOffline(uid, true)
+    await markFrostPresenceOffline(uid)
+    latestPresenceToken = ''
     await signOut(getFrostFirebaseAuth())
   }
 

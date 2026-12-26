@@ -26,6 +26,7 @@
     <AppNotifier />
     <AppOwnerUpdateDialog />
     <AppFrostClientUpdateDialog />
+    <AppFriendsDrawer v-if="!IS_ANDROID && !isBigPicture" />
     <AppInGameOverlay v-if="inGameOverlayShown" v-model="inGameOverlayShown" />
     <AppGameExitDialog />
     <AppUnauthenticatedWarningDialog />
@@ -141,6 +142,7 @@ import { UserSkinRenderPaused } from '@/composables/userSkin'
 import AppGamepadPrompt from '@/views/AppGamepadPrompt.vue'
 import AppOwnerUpdateDialog from '@/views/AppOwnerUpdateDialog.vue'
 import AppFrostClientUpdateDialog from '@/views/AppFrostClientUpdateDialog.vue'
+const AppFriendsDrawer = defineAsyncComponent(() => import('@/components/AppFriendsDrawer.vue'))
 import { useFrostClientUpdateWatcher } from '@/composables/frostClientUpdate'
 const AppInGameOverlay = defineAsyncComponent(() => import('@/views/AppInGameOverlay.vue'))
 import { kBigPicture, useBigPicture } from '@/composables/bigPicture'

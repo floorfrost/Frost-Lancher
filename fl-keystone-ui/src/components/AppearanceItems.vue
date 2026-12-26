@@ -158,7 +158,16 @@
               <v-list-item-title>{{ getBackgroundMusicDisplayName(m.url) }}</v-list-item-title>
               <v-list-item-subtitle>{{ m.mimeType }}</v-list-item-subtitle>
               <template #append>
-                <v-btn icon variant="outlined" @click.stop="removeMusic(i)">
+                <v-chip
+                  v-if="isDefaultBackgroundMusicUrl(m.url)"
+                  data-testid="default-music-badge"
+                  size="x-small"
+                  color="primary"
+                  variant="tonal"
+                >
+                  {{ t('setting.defaultBackgroundMusic') }}
+                </v-chip>
+                <v-btn v-else icon variant="outlined" @click.stop="removeMusic(i)">
                   <v-icon color="error">delete</v-icon>
                 </v-btn>
               </template>
@@ -433,7 +442,7 @@ import { kEnvironment } from '@/composables/environment'
 import { kInstanceTheme } from '@/composables/instanceTheme'
 import { useService } from '@/composables/service'
 import { kSettingsState } from '@/composables/setting'
-import { BackgroundType, UIThemeDataV1, getBackgroundMusicDisplayName, useThemeWritter } from '@/composables/theme'
+import { BackgroundType, UIThemeDataV1, getBackgroundMusicDisplayName, isDefaultBackgroundMusicUrl, useThemeWritter } from '@/composables/theme'
 import { injection } from '@/util/inject'
 import { ThemeServiceKey } from '@xmcl/runtime-api'
 import SettingAppearanceColor from '@/components/SettingAppearanceColor.vue'
@@ -734,6 +743,7 @@ function selectMusic() {
 
 const { showMediaItemInFolder } = useService(ThemeServiceKey)
 function viewMusic(m: string) {
+  if (isDefaultBackgroundMusicUrl(m)) return
   showMediaItemInFolder(m)
 }
 

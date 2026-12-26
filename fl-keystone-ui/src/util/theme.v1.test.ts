@@ -95,6 +95,17 @@ describe('theme.v1 round-trip', () => {
     expect(syncDefaultBackgroundMusic(theme)).toBe(true)
     expect(theme.backgroundMusic[0].url).toBe(defaultTrack.url)
     expect(theme.backgroundMusic[1].url).toBe('http://launcher/theme-media/Custom.mp3')
+
+    const customOnly = getDefaultTheme()
+    customOnly.backgroundMusic = [
+      { url: 'http://launcher/theme-media/Custom.mp3', type: 'audio', mimeType: 'audio/mpeg' },
+    ]
+    expect(syncDefaultBackgroundMusic(customOnly)).toBe(true)
+    expect(customOnly.backgroundMusic.map((m) => m.url)).toEqual([
+      defaultTrack.url,
+      'http://launcher/theme-media/Custom.mp3',
+    ])
+    expect(syncDefaultBackgroundMusic(customOnly)).toBe(false)
   })
 
   test('upgrades untouched legacy dark-navy light-mode defaults to bright daylight colors without overwriting custom colors', () => {

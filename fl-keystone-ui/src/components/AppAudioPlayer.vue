@@ -1,7 +1,7 @@
 <template>
-  <div v-if="currentUrl" class="non-moveable flex flex-grow-0 items-center gap-0.5">
+  <div v-if="currentUrl" data-testid="audio-player" class="oc-audio-player non-moveable flex flex-grow-0 items-center gap-0">
     <div
-      class="frost-audio-eq mr-1.5"
+      class="frost-audio-eq mr-1 shrink-0"
       :class="{ 'is-playing': playing }"
       aria-hidden="true"
     >
@@ -10,33 +10,48 @@
       <span class="frost-audio-eq__bar b3" />
       <span class="frost-audio-eq__bar b4" />
     </div>
-    <span class="max-w-40 overflow-hidden overflow-ellipsis whitespace-nowrap">
+    <span class="oc-audio-title max-w-[82px] xl:max-w-[116px] 2xl:max-w-40 overflow-hidden whitespace-nowrap text-xs font-medium">
       <Transition name="frost-status-swap" mode="out-in">
         <span :key="displayTitle" class="bar_content frost-ambient-anim" :class="{ 'bar_content--paused': !playing }">
           {{ displayTitle }}
         </span>
       </Transition>
     </span>
-    <v-btn icon variant="text" size="x-small" @click="prev">
-      <v-icon class="mr-0"> skip_previous </v-icon>
+    <v-btn icon variant="text" size="x-small" density="compact" aria-label="Previous track" @click="prev">
+      <v-icon size="16" class="mr-0"> skip_previous </v-icon>
     </v-btn>
-    <v-btn icon variant="text" size="x-small" @click="play">
-      <v-icon class="mr-0">
+    <v-btn
+      icon
+      variant="text"
+      size="x-small"
+      density="compact"
+      data-testid="audio-play-toggle"
+      :aria-label="playing ? 'Pause music' : 'Play music'"
+      @click="play"
+    >
+      <v-icon size="16" class="mr-0">
         {{ playing ? 'pause' : 'play_arrow' }}
       </v-icon>
     </v-btn>
-    <v-btn icon variant="text" size="x-small" @click="next">
-      <v-icon class="mr-0"> skip_next </v-icon>
+    <v-btn icon variant="text" size="x-small" density="compact" aria-label="Next track" @click="next">
+      <v-icon size="16" class="mr-0"> skip_next </v-icon>
     </v-btn>
-    <v-btn icon variant="text" size="x-small" @click="shuffle = !shuffle">
-      <v-icon class="mr-0">
+    <v-btn
+      icon
+      variant="text"
+      size="x-small"
+      density="compact"
+      :aria-label="shuffle ? 'Shuffle on' : 'Repeat mode'"
+      @click="shuffle = !shuffle"
+    >
+      <v-icon size="15" class="mr-0">
         {{ shuffle ? 'shuffle' : 'repeat' }}
       </v-icon>
     </v-btn>
     <v-menu location="top">
       <template #activator="{ props }">
-        <v-btn icon variant="text" size="x-small" v-bind="props" @wheel="onWheel">
-          <v-icon class="mr-0"> volume_up </v-icon>
+        <v-btn icon variant="text" size="x-small" density="compact" aria-label="Volume" v-bind="props" @wheel="onWheel">
+          <v-icon size="15" class="mr-0"> volume_up </v-icon>
         </v-btn>
       </template>
       <v-slider
@@ -74,8 +89,8 @@ const audio = ref<HTMLAudioElement | null>(null)
 const { playing, volume, ended } = useMediaControls(audio)
 
 const shuffle = useLocalStorage('audioShuffle', false)
-const storedPlaying = localStorage.getItem('audioPlaying')
-const userWantsPlaying = ref(storedPlaying === null ? true : storedPlaying === 'true')
+// Always start paused/OFF on launcher startup until user explicitly presses Play.
+const userWantsPlaying = ref(false)
 
 let unlockListenerAttached = false
 function detachUnlockListeners() {
@@ -165,7 +180,6 @@ watch(volume, (v) => {
 const play = () => {
   const nextPlaying = !playing.value
   userWantsPlaying.value = nextPlaying
-  localStorage.setItem('audioPlaying', nextPlaying.toString())
   if (nextPlaying) {
     tryPlay()
   } else {
@@ -174,9 +188,10 @@ const play = () => {
   }
 }
 const next = async () => {
+  if (currentBackgroundMusics.value.length === 0) return
   audio.value?.pause()
   // play next
-  if (!shuffle.value) {
+  if (!shuffle.value || currentBackgroundMusics.value.length <= 1) {
     index.value = (index.value + 1) % currentBackgroundMusics.value.length
   } else {
     // should not play the same music
@@ -228,7 +243,12 @@ const onWheel = (e: WheelEvent) => {
   animation: move 20s linear infinite /* infinite make reapeat the animation indefinitely */;
 }
 .bar_content--paused {
-  animation-play-state: paused;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translateX(0);
+  animation: none;
 }
 /* Create the animation */
 @keyframes move {

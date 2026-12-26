@@ -8,6 +8,7 @@ import {
   getInstanceBackgroundPresetById,
   getInstanceBackgroundPresetByUri,
   getThumbnailBackgroundUrl,
+  resolveAppBackgroundMedia,
   resolveInstanceBackgroundUrl,
 } from './instanceBackgroundPresets'
 
@@ -56,5 +57,66 @@ describe('instanceBackgroundPresets', () => {
     expect(getThumbnailBackgroundUrl('http://launcher/theme-media/custom.png')).toBe(
       'http://launcher/theme-media/custom.png',
     )
+  })
+
+  test('keeps OneClient preset artwork and default video when an instance theme uses backgroundType none', () => {
+    const inst = { name: 'Frost cilent 1.21.11', runtime: { minecraft: '1.21.11' } }
+    const expectedPreset = getDefaultPresetForInstance(inst).url
+
+    expect(
+      resolveAppBackgroundMedia({
+        isAndroid: false,
+        effectiveShell: true,
+        perInstanceBgEnabled: true,
+        backgroundType: 'none',
+        activeInstance: inst,
+        defaultVideoUrl: 'bg1.mp4',
+      }),
+    ).toEqual({
+      displayImageUrl: expectedPreset,
+      effectiveVideo: '',
+    })
+
+    expect(
+      resolveAppBackgroundMedia({
+        isAndroid: false,
+        effectiveShell: true,
+        perInstanceBgEnabled: false,
+        backgroundType: 'none',
+        activeInstance: inst,
+        defaultVideoUrl: 'bg1.mp4',
+      }),
+    ).toEqual({
+      displayImageUrl: '',
+      effectiveVideo: 'bg1.mp4',
+    })
+
+    expect(
+      resolveAppBackgroundMedia({
+        isAndroid: false,
+        effectiveShell: false,
+        perInstanceBgEnabled: false,
+        backgroundType: 'none',
+        activeInstance: inst,
+        defaultVideoUrl: 'bg1.mp4',
+      }),
+    ).toEqual({
+      displayImageUrl: '',
+      effectiveVideo: '',
+    })
+
+    expect(
+      resolveAppBackgroundMedia({
+        isAndroid: false,
+        effectiveShell: true,
+        perInstanceBgEnabled: true,
+        backgroundType: 'particle',
+        activeInstance: inst,
+        defaultVideoUrl: 'bg1.mp4',
+      }),
+    ).toEqual({
+      displayImageUrl: '',
+      effectiveVideo: '',
+    })
   })
 })
