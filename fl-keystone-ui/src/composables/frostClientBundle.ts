@@ -1,7 +1,8 @@
 import type { InstanceFile } from '@xmcl/instance'
 
 export const FROST_CLIENT_REPO = 'floorfrost/Frost-Launcher-Client'
-export const FROST_CLIENT_VERSION = '2.7.16'
+export const FROST_CLIENT_JAR_PREFIX = 'frostlauncherclient'
+export const FROST_CLIENT_VERSION = '2.7.19'
 export const FROST_CLIENT_RELEASE_TAG = `v${FROST_CLIENT_VERSION}`
 export const FROST_CLIENT_MANIFEST_URL =
   `https://raw.githubusercontent.com/${FROST_CLIENT_REPO}/main/frost-client-manifest.json`
@@ -68,7 +69,7 @@ function githubClientModUrl(
   tag = FROST_CLIENT_RELEASE_TAG,
   clientVersion = FROST_CLIENT_VERSION,
 ): string {
-  return `https://github.com/${FROST_CLIENT_REPO}/releases/download/${tag}/polyplus-${clientVersion}%2B${mcVersion}.jar`
+  return `https://github.com/${FROST_CLIENT_REPO}/releases/download/${tag}/${FROST_CLIENT_JAR_PREFIX}-${clientVersion}%2B${mcVersion}.jar`
 }
 
 export const DEFAULT_FROST_CLIENT_MANIFEST: FrostClientManifest = {
@@ -82,10 +83,10 @@ export const DEFAULT_FROST_CLIENT_MANIFEST: FrostClientManifest = {
       fabricLoader: '0.20.1',
       mods: [
         {
-          fileName: 'polyplus-2.7.16+26.4.jar',
+          fileName: 'frostlauncherclient-2.7.19+26.4.jar',
           url: githubClientModUrl('26.4'),
-          sha1: '67316abc2a4b4abdf881fb83b52f0c6a74aa6a1d',
-          size: 92871959,
+          sha1: '7b10f14e9e4bcb0c4ea1d9d8f638b9f002795adc',
+          size: 92893309,
         },
         {
           fileName: 'OneConfig-26.4-fabric-1.12.1.jar',
@@ -114,10 +115,10 @@ export const DEFAULT_FROST_CLIENT_MANIFEST: FrostClientManifest = {
       fabricLoader: '0.20.1',
       mods: [
         {
-          fileName: 'polyplus-2.7.16+26.3.jar',
+          fileName: 'frostlauncherclient-2.7.19+26.3.jar',
           url: githubClientModUrl('26.3'),
-          sha1: '683e9b172d47f827c5907a3ae4ecdf4c025b6127',
-          size: 92941883,
+          sha1: '651ce9485ecfcef2acaf839aa1204d76c58cefd6',
+          size: 92963355,
         },
         {
           fileName: 'OneConfig-26.3-fabric-1.12.1.jar',
@@ -146,10 +147,10 @@ export const DEFAULT_FROST_CLIENT_MANIFEST: FrostClientManifest = {
       fabricLoader: '0.20.1',
       mods: [
         {
-          fileName: 'polyplus-2.7.16+26.2.jar',
+          fileName: 'frostlauncherclient-2.7.19+26.2.jar',
           url: githubClientModUrl('26.2'),
-          sha1: 'ca356f1075ed4a04c421e7194c3a25cf05eb4d14',
-          size: 92935363,
+          sha1: 'e7a6e05a45183f54a85a633ca574265852ad0af6',
+          size: 92956823,
         },
         {
           fileName: 'OneConfig-26.2-fabric-1.12.1.jar',
@@ -178,10 +179,10 @@ export const DEFAULT_FROST_CLIENT_MANIFEST: FrostClientManifest = {
       fabricLoader: '0.20.1',
       mods: [
         {
-          fileName: 'polyplus-2.7.16+26.1.jar',
+          fileName: 'frostlauncherclient-2.7.19+26.1.jar',
           url: githubClientModUrl('26.1'),
-          sha1: '43257c6323d52e0b13565261f862229f0349a150',
-          size: 92924769,
+          sha1: '9ccfa5982643f372a0adc50906aa2b1e680b81d1',
+          size: 92946222,
         },
         {
           fileName: 'OneConfig-26.1-fabric-1.12.1.jar',
@@ -210,10 +211,10 @@ export const DEFAULT_FROST_CLIENT_MANIFEST: FrostClientManifest = {
       fabricLoader: '0.20.1',
       mods: [
         {
-          fileName: 'polyplus-2.7.16+1.21.11.jar',
+          fileName: 'frostlauncherclient-2.7.19+1.21.11.jar',
           url: githubClientModUrl('1.21.11'),
-          sha1: 'e568d4eac3cb4608a1a53db10e65bd7869e48c6f',
-          size: 93433734,
+          sha1: '0e1e0d8e3487175178c0b36ea002b7dc1e16f197',
+          size: 93454096,
         },
         {
           fileName: 'OneConfig-1.21.11-fabric-1.12.1.jar',
@@ -242,10 +243,10 @@ export const DEFAULT_FROST_CLIENT_MANIFEST: FrostClientManifest = {
       fabricLoader: '0.20.1',
       mods: [
         {
-          fileName: 'polyplus-2.7.16+1.21.1.jar',
+          fileName: 'frostlauncherclient-2.7.19+1.21.1.jar',
           url: githubClientModUrl('1.21.1'),
-          sha1: '2e28da274c6608ee9a0ff0f8e1ebbe8ffe9f9e80',
-          size: 93382335,
+          sha1: '4e159c43180cbeb1105acbd421b68d27adb5092c',
+          size: 93402679,
         },
         {
           fileName: 'OneConfig-1.21.1-fabric-1.12.1.jar',
@@ -275,10 +276,10 @@ export const DEFAULT_FROST_CLIENT_MANIFEST: FrostClientManifest = {
       requiredJavaMajor: 25,
       mods: [
         {
-          fileName: 'polyplus-2.7.16+1.8.9.jar',
+          fileName: 'frostlauncherclient-2.7.19+1.8.9.jar',
           url: githubClientModUrl('1.8.9'),
-          sha1: '3bdbfdf7760cc6ff7d8a9ea6dea0703556d652b3',
-          size: 93062057,
+          sha1: 'ce7433be9d586771466ffaa83052d3817c036ea3',
+          size: 93081931,
         },
         {
           fileName: 'OneConfig-1.8.9-ornithe-1.12.1.jar',
@@ -347,13 +348,13 @@ function fileBaseName(filePath: string): string {
 
 export function isInstalledFrostClientModFile(mod: Pick<FrostClientInstalledModInfo, 'modId' | 'fileName' | 'path'>): boolean {
   const name = mod.fileName || fileBaseName(mod.path)
-  if (/^polyplus-.+\.jar(\.disabled)?$/i.test(name)) return true
-  return mod.modId === 'polyplus'
+  if (/^(?:frostlauncherclient|frostlancherclient|polyplus)-.+\.jar(\.disabled)?$/i.test(name)) return true
+  return mod.modId === 'polyplus' || mod.modId === 'frostlauncherclient'
 }
 
 export function findFrostClientMainModAsset(bundle: FrostClientVersionBundle | undefined): FrostClientModAsset | undefined {
   if (!bundle) return undefined
-  return bundle.mods.find((mod) => /^polyplus-.+\.jar$/i.test(mod.fileName))
+  return bundle.mods.find((mod) => /^(?:frostlauncherclient|frostlancherclient|polyplus)-.+\.jar$/i.test(mod.fileName))
 }
 
 function modAssetPrefix(fileName: string): string {
@@ -368,7 +369,7 @@ function extractInstalledFrostVersion(mod: FrostClientInstalledModInfo): string 
     return explicit.replace(/\+.*$/, '')
   }
   const name = (mod.fileName || fileBaseName(mod.path)).replace(/\.jar(\.disabled)?$/i, '')
-  const match = /^polyplus-([^+]+)/i.exec(name)
+  const match = /^(?:frostlauncherclient|frostlancherclient|polyplus)-([^+]+)/i.exec(name)
   return match?.[1] || 'Installed'
 }
 

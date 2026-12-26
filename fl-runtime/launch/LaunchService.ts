@@ -1,7 +1,7 @@
 import { recoverRestore } from '~/infra/recoverRestore'
 import { getRestoreGate } from '~/infra/restoreGate'
 import { MinecraftFolder, type LaunchOption as ResolvedLaunchOptions, type ResolvedVersion, type ServerOptions, type ResolvedServerVersion, createMinecraftProcessWatcher, generateArguments, generateArgumentsServer, launch, launchServer } from '@xmcl/core'
-import { AUTHORITY_DEV, AUTHORITY_MICROSOFT, type CreateLaunchShortcutOptions, type GameProcess, type LaunchService as ILaunchService, LaunchException, type LaunchOptions, LaunchServiceKey } from '@xmcl/runtime-api'
+import { AUTHORITY_DEV, AUTHORITY_MICROSOFT, type CreateLaunchShortcutOptions, type FrostLaunchPartnerServersPayload, type GameProcess, type LaunchService as ILaunchService, LaunchException, type LaunchOptions, LaunchServiceKey } from '@xmcl/runtime-api'
 import { offline } from '@xmcl/user'
 import { ChildProcess, spawn } from 'child_process'
 import createDesktopShortcut, { type ShortcutOptions } from 'create-desktop-shortcuts'
@@ -9,7 +9,7 @@ import vbTextContent from 'create-desktop-shortcuts/src/windows.vbs'
 import { randomUUID } from 'crypto'
 import { EventEmitter } from 'events'
 import { constants, existsSync } from 'fs'
-import { access, stat, writeFile } from 'fs-extra'
+import { access, readdir, readJson, stat, writeFile } from 'fs-extra'
 import { EOL } from 'os'
 import { basename, dirname, join } from 'path'
 import { Readable } from 'stream'
@@ -218,6 +218,7 @@ export class LaunchService extends AbstractService implements ILaunchService {
 
     const launcherName = `FL (${this.app.version})`
     const frostEnv = await this.#prepareFrostAuthEnv(options.frostAuth, minecraftFolder.root)
+    const partnerServersEnv = await this.#prepareFrostPartnerServersEnv(options.frostPartnerServers, minecraftFolder.root)
     const javawPath = join(dirname(javaPath), process.platform === 'win32' ? 'javaw.exe' : 'javaw')
     const validJavaPath = await this.#isValidAndExeucatable(javawPath) ? javawPath : javaPath
     const prepend = normalizeCommandLine(options.prependCommand)
@@ -244,7 +245,7 @@ export class LaunchService extends AbstractService implements ILaunchService {
         shell: prepend && prepend.length > 0,
         detached: true,
         cwd: minecraftFolder.root,
-        env: { ...process.env, ...options.env, ...frostEnv },
+        env: { ...process.env, ...options.env, ...frostEnv, ...partnerServersEnv },
       },
       extraJVMArgs: jvmConfig.extraJVMArgs,
       extraMCArgs: options.mcOptions?.filter(v => !!v),
@@ -949,6 +950,100 @@ export class LaunchService extends AbstractService implements ILaunchService {
       FROST_AUTH_ID_TOKEN: frostAuth.idToken,
       FROST_AUTH_REFRESH_TOKEN: frostAuth.refreshToken,
       FROST_AUTH_EXPIRES_AT: String(frostAuth.expiresAtMs),
+    }
+  }
+
+  async syncFrostPartnerServers(payload: FrostLaunchPartnerServersPayload): Promise<void> {
+    const serialized = JSON.stringify({
+      configured: Boolean(payload?.configured),
+      updatedAt: typeof payload?.updatedAt === 'number' ? payload.updatedAt : Date.now(),
+      servers: Array.isArray(payload?.servers) ? payload.servers : [],
+    }, null, 2)
+
+    const targets = new Set<string>([
+      join(this.app.appDataPath, 'frost_partner_servers.json'),
+      join(this.getPath(), 'frost_partner_servers.json'),
+    ])
+
+    for (const proc of Object.values(this.processes)) {
+      if (proc.options.gameDirectory) {
+        targets.add(join(proc.options.gameDirectory, 'Frost Launcher', 'frost_partner_servers.json'))
+      }
+    }
+
+    const instancesDir = this.getPath('instances')
+    try {
+      if (existsSync(instancesDir)) {
+        const entries = await readdir(instancesDir, { withFileTypes: true })
+        for (const entry of entries) {
+          if (entry.isDirectory()) {
+            targets.add(join(instancesDir, entry.name, 'Frost Launcher', 'frost_partner_servers.json'))
+          }
+        }
+      }
+    } catch {
+      // Non-fatal if instances directory cannot be enumerated
+    }
+
+    try {
+      const instancesCfg = await readJson(join(this.app.appDataPath, 'instances.json')).catch(() => undefined)
+      const list = Array.isArray(instancesCfg?.instances) ? instancesCfg.instances : []
+      for (const instPath of list) {
+        if (typeof instPath === 'string' && instPath.trim()) {
+          targets.add(join(instPath, 'Frost Launcher', 'frost_partner_servers.json'))
+        }
+      }
+    } catch {
+      // Non-fatal if instances.json is unavailable
+    }
+
+    await Promise.all([...targets].map(async (target) => {
+      try {
+        await ensureDir(dirname(target))
+        await writeFile(target, serialized, 'utf-8')
+      } catch {
+        // Non-fatal write failure for individual instance targets
+      }
+    }))
+  }
+
+  async #prepareFrostPartnerServersEnv(
+    payload: LaunchOptions['frostPartnerServers'],
+    gameDir: string,
+  ): Promise<Record<string, string>> {
+    let resolved = payload
+    if (!resolved) {
+      const cached = await readJson(join(this.app.appDataPath, 'frost_partner_servers.json')).catch(() => undefined)
+      if (cached && typeof cached === 'object' && Array.isArray(cached.servers)) {
+        resolved = cached as FrostLaunchPartnerServersPayload
+      }
+    }
+    if (!resolved) return {}
+
+    const serialized = JSON.stringify({
+      configured: Boolean(resolved.configured),
+      updatedAt: typeof resolved.updatedAt === 'number' ? resolved.updatedAt : Date.now(),
+      servers: Array.isArray(resolved.servers) ? resolved.servers : [],
+    }, null, 2)
+
+    const instanceTarget = join(gameDir, 'Frost Launcher', 'frost_partner_servers.json')
+    const targets = [
+      join(this.app.appDataPath, 'frost_partner_servers.json'),
+      join(this.getPath(), 'frost_partner_servers.json'),
+      instanceTarget,
+    ]
+    await Promise.all(targets.map(async (target) => {
+      try {
+        await ensureDir(dirname(target))
+        await writeFile(target, serialized, 'utf-8')
+      } catch {
+        // Non-fatal: env variables still carry partner servers to the launched process
+      }
+    }))
+
+    return {
+      FROST_PARTNER_SERVERS_JSON: JSON.stringify(resolved),
+      FROST_PARTNER_SERVERS_FILE: instanceTarget,
     }
   }
 }

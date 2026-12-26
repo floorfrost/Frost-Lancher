@@ -100,6 +100,11 @@ export interface LaunchOptions {
    */
   frostAuth?: FrostLaunchAuth
   /**
+   * Optional active Frost Launcher Partner Servers snapshot forwarded to
+   * launched Frost Launcher Client instances.
+   */
+  frostPartnerServers?: FrostLaunchPartnerServersPayload
+  /**
    * Hide launcher after game started
    */
   hideLauncher?: boolean
@@ -168,6 +173,21 @@ export interface FrostLaunchAuth {
   expiresAtMs: number
 }
 
+export interface FrostLaunchPartnerServer {
+  id: string
+  name: string
+  host: string
+  port: number
+  description?: string
+  partnerBenefits?: string
+}
+
+export interface FrostLaunchPartnerServersPayload {
+  configured: boolean
+  updatedAt: number
+  servers: FrostLaunchPartnerServer[]
+}
+
 export interface GameProcess {
   pid: number
   launchId: string
@@ -214,6 +234,10 @@ export interface LaunchService extends GenericEventEmitter<LaunchServiceEventMap
    * Create a launch shortcut
    */
   createLaunchShortcut(options: CreateLaunchShortcutOptions): Promise<void>
+  /**
+   * Persist the latest Frost Launcher Partner Servers list for Frost Client instances.
+   */
+  syncFrostPartnerServers(payload: FrostLaunchPartnerServersPayload): Promise<void>
 }
 
 export type LaunchExceptions = {

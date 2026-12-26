@@ -49,6 +49,32 @@
           </v-btn>
         </template>
       </SettingItem>
+
+      <v-divider class="my-3" />
+      <SettingItem
+        id="setting-partner-servers"
+        data-testid="setting-partner-servers"
+        :description="partnerServersSummary"
+      >
+        <template #title>
+          <v-icon start size="small" color="amber">workspace_premium</v-icon>
+          Add Partner Servers
+          <v-chip size="x-small" color="primary" variant="tonal" class="ml-2 font-weight-bold">
+            Admin
+          </v-chip>
+        </template>
+        <template #action>
+          <v-btn
+            data-testid="setting-partner-servers-btn"
+            color="primary"
+            variant="tonal"
+            @click="showPartnerServersDialog()"
+          >
+            <v-icon start size="small">dns</v-icon>
+            Add Partner Servers
+          </v-btn>
+        </template>
+      </SettingItem>
     </template>
 
     <v-divider class="my-3" />
@@ -288,9 +314,26 @@ import { useBigPicture } from '@/composables/bigPicture'
 import { useGamepad } from '@/composables/gamepad'
 import { useFrostAuth } from '@/composables/frostAuth'
 import { ShareOwnerUpdateDialogKey } from '@/composables/ownerUpdates'
+import {
+  PartnerServersDialogKey,
+  formatPartnerServerAddress,
+  usePartnerServers,
+} from '@/composables/partnerServers'
 
 const { frostUser, isAdmin, signOutFrost } = useFrostAuth()
 const { show: showShareUpdateDialog } = useDialog(ShareOwnerUpdateDialogKey)
+const { show: showPartnerServersDialog } = useDialog(PartnerServersDialogKey)
+const { activePartnerServers } = usePartnerServers()
+
+const partnerServersSummary = computed(() => {
+  const active = activePartnerServers.value
+  if (active.length === 0) {
+    return 'Add and manage Partner Minecraft servers synced to the Servers page and Frost Client'
+  }
+  const preview = active.slice(0, 2).map((s) => `${s.name} (${formatPartnerServerAddress(s)})`).join(', ')
+  const extra = active.length > 2 ? ` +${active.length - 2} more` : ''
+  return `Synced to Servers & Frost Client: ${preview}${extra}`
+})
 
 const {
   enterBigPicture,

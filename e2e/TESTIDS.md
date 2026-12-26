@@ -6,7 +6,7 @@ This file is the contract between the launcher UI in `xmcl-keystone-ui/` and the
 
 If the anchor you need is not here, add a `data-testid="…"` attribute to the corresponding Vue component, then re-run `pnpm gen:testids`.
 
-**Total anchors:** 567 (in 352 Vue files)
+**Total anchors:** 579 (in 353 Vue files)
 
 | Test ID | Defined in |
 |---|---|
@@ -40,8 +40,8 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `add-instance-profile-quality` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L199`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L199) |
 | `add-server-button` | [`fl-keystone-ui/src/views/BaseSettingServer.vue#L64`](../fl-keystone-ui/src/views/BaseSettingServer.vue#L64) |
 | `agent-abort` | [`fl-keystone-ui/src/views/AppAgentChat.vue#L252`](../fl-keystone-ui/src/views/AppAgentChat.vue#L252) |
-| `agent-api-key` | [`fl-keystone-ui/src/views/SettingGeneral.vue#L213`](../fl-keystone-ui/src/views/SettingGeneral.vue#L213) |
-| `agent-api-key-clear` | [`fl-keystone-ui/src/views/SettingGeneral.vue#L236`](../fl-keystone-ui/src/views/SettingGeneral.vue#L236) |
+| `agent-api-key` | [`fl-keystone-ui/src/views/SettingGeneral.vue#L239`](../fl-keystone-ui/src/views/SettingGeneral.vue#L239) |
+| `agent-api-key-clear` | [`fl-keystone-ui/src/views/SettingGeneral.vue#L262`](../fl-keystone-ui/src/views/SettingGeneral.vue#L262) |
 | `agent-confirm-accept` | [`fl-keystone-ui/src/views/AppAgentChat.vue#L210`](../fl-keystone-ui/src/views/AppAgentChat.vue#L210) |
 | `agent-confirm-allow-all` | [`fl-keystone-ui/src/views/AppAgentChat.vue#L209`](../fl-keystone-ui/src/views/AppAgentChat.vue#L209) |
 | `agent-confirm-cancel` | [`fl-keystone-ui/src/views/AppAgentChat.vue#L208`](../fl-keystone-ui/src/views/AppAgentChat.vue#L208) |
@@ -112,10 +112,10 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `android-updates-search` | [`fl-keystone-ui/src/views/android/AndroidUpdateLogsView.vue#L32`](../fl-keystone-ui/src/views/android/AndroidUpdateLogsView.vue#L32) |
 | `android-version-list-add-btn` | [`fl-keystone-ui/src/views/android/AndroidHomeView.vue#L267`](../fl-keystone-ui/src/views/android/AndroidHomeView.vue#L267) |
 | `android-version-sheet` | [`fl-keystone-ui/src/views/android/AndroidHomeView.vue#L190`](../fl-keystone-ui/src/views/android/AndroidHomeView.vue#L190) |
-| `appearance-row-accent` | [`fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L235`](../fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L235)<br>[`fl-keystone-ui/src/views/Setting.vue#L405`](../fl-keystone-ui/src/views/Setting.vue#L405) |
-| `appearance-row-animations` | [`fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L307`](../fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L307)<br>[`fl-keystone-ui/src/views/Setting.vue#L423`](../fl-keystone-ui/src/views/Setting.vue#L423) |
+| `appearance-row-accent` | [`fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L235`](../fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L235)<br>[`fl-keystone-ui/src/views/Setting.vue#L407`](../fl-keystone-ui/src/views/Setting.vue#L407) |
+| `appearance-row-animations` | [`fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L307`](../fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L307)<br>[`fl-keystone-ui/src/views/Setting.vue#L425`](../fl-keystone-ui/src/views/Setting.vue#L425) |
 | `appearance-row-language` | [`fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L347`](../fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L347) |
-| `appearance-row-parallax` | [`fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L271`](../fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L271)<br>[`fl-keystone-ui/src/views/Setting.vue#L414`](../fl-keystone-ui/src/views/Setting.vue#L414) |
+| `appearance-row-parallax` | [`fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L271`](../fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L271)<br>[`fl-keystone-ui/src/views/Setting.vue#L416`](../fl-keystone-ui/src/views/Setting.vue#L416) |
 | `audio-play-toggle` | [`fl-keystone-ui/src/components/AppAudioPlayer.vue#L28`](../fl-keystone-ui/src/components/AppAudioPlayer.vue#L28) |
 | `audio-player` | [`fl-keystone-ui/src/components/AppAudioPlayer.vue#L2`](../fl-keystone-ui/src/components/AppAudioPlayer.vue#L2) |
 | `auto-backup-delete` | [`fl-keystone-ui/src/views/SettingBackup.vue#L503`](../fl-keystone-ui/src/views/SettingBackup.vue#L503) |
@@ -203,14 +203,14 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `command-palette-instance-duplicate` | [`fl-keystone-ui/src/views/AppCommandPalette.vue#L191`](../fl-keystone-ui/src/views/AppCommandPalette.vue#L191) |
 | `command-palette-instance-launch` | [`fl-keystone-ui/src/views/AppCommandPalette.vue#L176`](../fl-keystone-ui/src/views/AppCommandPalette.vue#L176) |
 | `command-palette-instance-select` | [`fl-keystone-ui/src/views/AppCommandPalette.vue#L161`](../fl-keystone-ui/src/views/AppCommandPalette.vue#L161) |
-| `create-backup-btn` | [`fl-keystone-ui/src/views/Setting.vue#L559`](../fl-keystone-ui/src/views/Setting.vue#L559)<br>[`fl-keystone-ui/src/views/SettingBackup.vue#L18`](../fl-keystone-ui/src/views/SettingBackup.vue#L18) |
+| `create-backup-btn` | [`fl-keystone-ui/src/views/Setting.vue#L574`](../fl-keystone-ui/src/views/Setting.vue#L574)<br>[`fl-keystone-ui/src/views/SettingBackup.vue#L18`](../fl-keystone-ui/src/views/SettingBackup.vue#L18) |
 | `create-instance` | [`fl-keystone-ui/src/views/HomeOneClientHero.vue#L21`](../fl-keystone-ui/src/views/HomeOneClientHero.vue#L21)<br>[`fl-keystone-ui/src/views/HomeOneClientVersions.vue#L29`](../fl-keystone-ui/src/views/HomeOneClientVersions.vue#L29) |
 | `custom-cape-dropzone` | [`fl-keystone-ui/src/components/UserSkinLibraryDialog.vue#L434`](../fl-keystone-ui/src/components/UserSkinLibraryDialog.vue#L434)<br>[`fl-keystone-ui/src/views/MeOneClientWardrobe.vue#L356`](../fl-keystone-ui/src/views/MeOneClientWardrobe.vue#L356) |
 | `custom-css-editor-textarea` | [`fl-keystone-ui/src/components/CustomCssEditor.vue#L26`](../fl-keystone-ui/src/components/CustomCssEditor.vue#L26) |
 | `custom-css-global-toggle` | [`fl-keystone-ui/src/components/AppearanceItems.vue#L278`](../fl-keystone-ui/src/components/AppearanceItems.vue#L278) |
 | `default-music-badge` | [`fl-keystone-ui/src/components/AppearanceItems.vue#L163`](../fl-keystone-ui/src/components/AppearanceItems.vue#L163) |
-| `developer-mode` | [`fl-keystone-ui/src/views/Setting.vue#L483`](../fl-keystone-ui/src/views/Setting.vue#L483)<br>[`fl-keystone-ui/src/views/SettingGeneral.vue#L125`](../fl-keystone-ui/src/views/SettingGeneral.vue#L125) |
-| `enter-big-picture-btn` | [`fl-keystone-ui/src/views/SettingGeneral.vue#L153`](../fl-keystone-ui/src/views/SettingGeneral.vue#L153) |
+| `developer-mode` | [`fl-keystone-ui/src/views/Setting.vue#L498`](../fl-keystone-ui/src/views/Setting.vue#L498)<br>[`fl-keystone-ui/src/views/SettingGeneral.vue#L151`](../fl-keystone-ui/src/views/SettingGeneral.vue#L151) |
+| `enter-big-picture-btn` | [`fl-keystone-ui/src/views/SettingGeneral.vue#L179`](../fl-keystone-ui/src/views/SettingGeneral.vue#L179) |
 | `friends-chat-panel` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L440`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L440) |
 | `friends-dm-form` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L647`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L647) |
 | `friends-dm-input` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L654`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L654) |
@@ -254,7 +254,7 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `gamepad-hints-card` | [`fl-keystone-ui/src/views/AppGamepadQuickMenu.vue#L7`](../fl-keystone-ui/src/views/AppGamepadQuickMenu.vue#L7) |
 | `gamepad-key-guide` | [`fl-keystone-ui/src/views/AppGamepadQuickMenu.vue#L13`](../fl-keystone-ui/src/views/AppGamepadQuickMenu.vue#L13) |
 | `gamepad-toggle-card` | [`fl-keystone-ui/src/views/AppGamepadQuickMenu.vue#L37`](../fl-keystone-ui/src/views/AppGamepadQuickMenu.vue#L37) |
-| `global-fullscreen-switch` | [`fl-keystone-ui/src/views/Setting.vue#L533`](../fl-keystone-ui/src/views/Setting.vue#L533)<br>[`fl-keystone-ui/src/views/SettingGlobal.vue#L157`](../fl-keystone-ui/src/views/SettingGlobal.vue#L157) |
+| `global-fullscreen-switch` | [`fl-keystone-ui/src/views/Setting.vue#L548`](../fl-keystone-ui/src/views/Setting.vue#L548)<br>[`fl-keystone-ui/src/views/SettingGlobal.vue#L157`](../fl-keystone-ui/src/views/SettingGlobal.vue#L157) |
 | `global-monitor-select` | [`fl-keystone-ui/src/views/SettingGlobal.vue#L160`](../fl-keystone-ui/src/views/SettingGlobal.vue#L160) |
 | `hero-frost-client-update` | [`fl-keystone-ui/src/views/HomeOneClientHero.vue#L157`](../fl-keystone-ui/src/views/HomeOneClientHero.vue#L157) |
 | `home-background-action` | [`fl-keystone-ui/src/views/HomeOneClientHero.vue#L197`](../fl-keystone-ui/src/views/HomeOneClientHero.vue#L197) |
@@ -419,8 +419,8 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `oneclient-cluster-shell` | [`fl-keystone-ui/src/views/HomeLayout.vue#L11`](../fl-keystone-ui/src/views/HomeLayout.vue#L11) |
 | `oneclient-home-hero` | [`fl-keystone-ui/src/views/HomeOneClientHero.vue#L4`](../fl-keystone-ui/src/views/HomeOneClientHero.vue#L4) |
 | `oneclient-import-theme-btn` | [`fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L53`](../fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L53) |
-| `oneclient-language` | [`fl-keystone-ui/src/components/SettingOneClientLanguage.vue#L2`](../fl-keystone-ui/src/components/SettingOneClientLanguage.vue#L2)<br>[`fl-keystone-ui/src/views/Setting.vue#L441`](../fl-keystone-ui/src/views/Setting.vue#L441) |
-| `oneclient-more-appearance-toggle` | [`fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L374`](../fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L374)<br>[`fl-keystone-ui/src/views/Setting.vue#L432`](../fl-keystone-ui/src/views/Setting.vue#L432) |
+| `oneclient-language` | [`fl-keystone-ui/src/components/SettingOneClientLanguage.vue#L2`](../fl-keystone-ui/src/components/SettingOneClientLanguage.vue#L2)<br>[`fl-keystone-ui/src/views/Setting.vue#L443`](../fl-keystone-ui/src/views/Setting.vue#L443) |
+| `oneclient-more-appearance-toggle` | [`fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L374`](../fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L374)<br>[`fl-keystone-ui/src/views/Setting.vue#L434`](../fl-keystone-ui/src/views/Setting.vue#L434) |
 | `oneclient-navbar` | [`fl-keystone-ui/src/views/AppOneClientNavbar.vue#L3`](../fl-keystone-ui/src/views/AppOneClientNavbar.vue#L3) |
 | `oneclient-new-theme-btn` | [`fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L44`](../fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L44) |
 | `oneclient-onboarding` | [`fl-keystone-ui/src/components/OneClientOnboarding.vue#L3`](../fl-keystone-ui/src/components/OneClientOnboarding.vue#L3) |
@@ -428,7 +428,7 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `oneclient-splash-curtain` | [`fl-keystone-ui/src/components/OneClientSplashCurtain.vue#L4`](../fl-keystone-ui/src/components/OneClientSplashCurtain.vue#L4) |
 | `oneclient-startup-splash` | [`fl-keystone-ui/src/components/OneClientStartupSplash.vue#L3`](../fl-keystone-ui/src/components/OneClientStartupSplash.vue#L3) |
 | `oneclient-theme-editor` | [`fl-keystone-ui/src/components/SettingOneClientThemeEditor.vue#L2`](../fl-keystone-ui/src/components/SettingOneClientThemeEditor.vue#L2) |
-| `oneclient-theme-mode-picker` | [`fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L18`](../fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L18)<br>[`fl-keystone-ui/src/views/Setting.vue#L396`](../fl-keystone-ui/src/views/Setting.vue#L396) |
+| `oneclient-theme-mode-picker` | [`fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L18`](../fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L18)<br>[`fl-keystone-ui/src/views/Setting.vue#L398`](../fl-keystone-ui/src/views/Setting.vue#L398) |
 | `oneclient-versions-view` | [`fl-keystone-ui/src/views/HomeOneClientVersions.vue#L3`](../fl-keystone-ui/src/views/HomeOneClientVersions.vue#L3) |
 | `oneclient-wardrobe` | [`fl-keystone-ui/src/views/MeOneClientWardrobe.vue#L3`](../fl-keystone-ui/src/views/MeOneClientWardrobe.vue#L3) |
 | `open-local-closet-btn` | [`fl-keystone-ui/src/views/MeProfilePanel.vue#L54`](../fl-keystone-ui/src/views/MeProfilePanel.vue#L54) |
@@ -450,7 +450,17 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `p2p-login-provider-google` | [`fl-keystone-ui/src/views/AppMultiplayerLoginDialog.vue#L108`](../fl-keystone-ui/src/views/AppMultiplayerLoginDialog.vue#L108) |
 | `p2p-login-provider-microsoft` | [`fl-keystone-ui/src/views/AppMultiplayerLoginDialog.vue#L62`](../fl-keystone-ui/src/views/AppMultiplayerLoginDialog.vue#L62) |
 | `p2p-login-provider-modrinth` | [`fl-keystone-ui/src/views/AppMultiplayerLoginDialog.vue#L85`](../fl-keystone-ui/src/views/AppMultiplayerLoginDialog.vue#L85) |
+| `partner-server-add-submit` | [`fl-keystone-ui/src/views/SettingPartnerServersDialog.vue#L109`](../fl-keystone-ui/src/views/SettingPartnerServersDialog.vue#L109) |
+| `partner-server-desc-input` | [`fl-keystone-ui/src/views/SettingPartnerServersDialog.vue#L96`](../fl-keystone-ui/src/views/SettingPartnerServersDialog.vue#L96) |
+| `partner-server-edit-ip` | [`fl-keystone-ui/src/views/SettingPartnerServersDialog.vue#L170`](../fl-keystone-ui/src/views/SettingPartnerServersDialog.vue#L170) |
+| `partner-server-edit-name` | [`fl-keystone-ui/src/views/SettingPartnerServersDialog.vue#L160`](../fl-keystone-ui/src/views/SettingPartnerServersDialog.vue#L160) |
+| `partner-server-edit-save` | [`fl-keystone-ui/src/views/SettingPartnerServersDialog.vue#L198`](../fl-keystone-ui/src/views/SettingPartnerServersDialog.vue#L198) |
+| `partner-server-ip-input` | [`fl-keystone-ui/src/views/SettingPartnerServersDialog.vue#L82`](../fl-keystone-ui/src/views/SettingPartnerServersDialog.vue#L82) |
+| `partner-server-manage-row` | [`fl-keystone-ui/src/views/SettingPartnerServersDialog.vue#L152`](../fl-keystone-ui/src/views/SettingPartnerServersDialog.vue#L152) |
+| `partner-server-name-input` | [`fl-keystone-ui/src/views/SettingPartnerServersDialog.vue#L70`](../fl-keystone-ui/src/views/SettingPartnerServersDialog.vue#L70) |
 | `partner-servers-banner` | [`fl-keystone-ui/src/views/Servers.vue#L357`](../fl-keystone-ui/src/views/Servers.vue#L357) |
+| `partner-servers-dialog` | [`fl-keystone-ui/src/views/SettingPartnerServersDialog.vue#L5`](../fl-keystone-ui/src/views/SettingPartnerServersDialog.vue#L5) |
+| `partner-servers-empty` | [`fl-keystone-ui/src/views/SettingPartnerServersDialog.vue#L142`](../fl-keystone-ui/src/views/SettingPartnerServersDialog.vue#L142) |
 | `refresh-all-servers` | [`fl-keystone-ui/src/views/BaseSettingServer.vue#L54`](../fl-keystone-ui/src/views/BaseSettingServer.vue#L54) |
 | `remote-server-connection-advanced` | [`fl-keystone-ui/src/views/BaseSettingServerRemote.vue#L35`](../fl-keystone-ui/src/views/BaseSettingServerRemote.vue#L35) |
 | `remote-server-deploy` | [`fl-keystone-ui/src/views/BaseSettingServerRemote.vue#L195`](../fl-keystone-ui/src/views/BaseSettingServerRemote.vue#L195) |
@@ -509,13 +519,15 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `servers-partner-tab` | [`fl-keystone-ui/src/views/Servers.vue#L61`](../fl-keystone-ui/src/views/Servers.vue#L61) |
 | `servers-refresh-all-button` | [`fl-keystone-ui/src/views/Servers.vue#L103`](../fl-keystone-ui/src/views/Servers.vue#L103) |
 | `servers-search-input` | [`fl-keystone-ui/src/views/Servers.vue#L225`](../fl-keystone-ui/src/views/Servers.vue#L225) |
-| `setting-frost-account` | [`fl-keystone-ui/src/views/Setting.vue#L450`](../fl-keystone-ui/src/views/Setting.vue#L450)<br>[`fl-keystone-ui/src/views/SettingGeneral.vue#L5`](../fl-keystone-ui/src/views/SettingGeneral.vue#L5) |
+| `setting-frost-account` | [`fl-keystone-ui/src/views/Setting.vue#L452`](../fl-keystone-ui/src/views/Setting.vue#L452)<br>[`fl-keystone-ui/src/views/SettingGeneral.vue#L5`](../fl-keystone-ui/src/views/SettingGeneral.vue#L5) |
 | `setting-frost-signout` | [`fl-keystone-ui/src/views/SettingGeneral.vue#L15`](../fl-keystone-ui/src/views/SettingGeneral.vue#L15) |
+| `setting-partner-servers` | [`fl-keystone-ui/src/views/SettingGeneral.vue#L56`](../fl-keystone-ui/src/views/SettingGeneral.vue#L56) |
+| `setting-partner-servers-btn` | [`fl-keystone-ui/src/views/SettingGeneral.vue#L68`](../fl-keystone-ui/src/views/SettingGeneral.vue#L68) |
 | `setting-share-updates` | [`fl-keystone-ui/src/views/SettingGeneral.vue#L30`](../fl-keystone-ui/src/views/SettingGeneral.vue#L30) |
 | `setting-share-updates-btn` | [`fl-keystone-ui/src/views/SettingGeneral.vue#L42`](../fl-keystone-ui/src/views/SettingGeneral.vue#L42) |
 | `settings-check-update` | [`fl-keystone-ui/src/views/SettingUpdate.vue#L28`](../fl-keystone-ui/src/views/SettingUpdate.vue#L28) |
 | `settings-page` | [`fl-keystone-ui/src/views/Setting.vue#L3`](../fl-keystone-ui/src/views/Setting.vue#L3) |
-| `settings-proxy-host` | [`fl-keystone-ui/src/views/Setting.vue#L550`](../fl-keystone-ui/src/views/Setting.vue#L550)<br>[`fl-keystone-ui/src/views/SettingNetwork.vue#L37`](../fl-keystone-ui/src/views/SettingNetwork.vue#L37) |
+| `settings-proxy-host` | [`fl-keystone-ui/src/views/Setting.vue#L565`](../fl-keystone-ui/src/views/Setting.vue#L565)<br>[`fl-keystone-ui/src/views/SettingNetwork.vue#L37`](../fl-keystone-ui/src/views/SettingNetwork.vue#L37) |
 | `settings-search-input` | [`fl-keystone-ui/src/views/Setting.vue#L97`](../fl-keystone-ui/src/views/Setting.vue#L97) |
 | `setup-account` | [`fl-keystone-ui/src/views/SetupAccount.vue#L3`](../fl-keystone-ui/src/views/SetupAccount.vue#L3) |
 | `setup-account-add` | [`fl-keystone-ui/src/views/SetupAccount.vue#L22`](../fl-keystone-ui/src/views/SetupAccount.vue#L22) |

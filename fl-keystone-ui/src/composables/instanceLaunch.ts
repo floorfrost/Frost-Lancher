@@ -16,6 +16,7 @@ import useSWRV from 'swrv'
 import { InjectionKey, Ref } from 'vue'
 import { useGlobalSettings, useSettingsState } from './setting'
 import { getFrostAuthHandoff } from './frostAuth'
+import { buildPartnerServersLaunchPayload } from './partnerServers'
 import { useFrostCosmetics } from './frostCosmetics'
 import { toStaticCapePngDataUrl } from './animatedCape'
 import {
@@ -194,6 +195,13 @@ export function useInstanceLaunch(
       const authHandoff = await getFrostAuthHandoff()
       if (authHandoff) {
         resolvedOverrides = { ...resolvedOverrides, frostAuth: authHandoff }
+      }
+    }
+
+    if (!dry && side === 'client' && !overrides?.frostPartnerServers) {
+      resolvedOverrides = {
+        ...resolvedOverrides,
+        frostPartnerServers: buildPartnerServersLaunchPayload(),
       }
     }
 

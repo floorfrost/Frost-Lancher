@@ -1,7 +1,8 @@
 import { useService } from '@/composables'
 import { ServerStatusServiceKey, ServerStatus } from '@xmcl/runtime-api'
 import { useLocalStorage } from '@vueuse/core'
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
+import { DEFAULT_PARTNER_BENEFITS, type PartnerServerEntry, usePartnerServers } from './partnerServers'
 
 export interface PublicServer {
   id: string
@@ -441,7 +442,33 @@ export const DEFAULT_SERVERS: PublicServer[] = [
   },
 ]
 
+export function partnerEntryToPublicServer(entry: PartnerServerEntry): PublicServer {
+  const builtin = DEFAULT_SERVERS.find(
+    (s) => s.partner && (s.id === entry.id || (s.host.toLowerCase() === entry.host.toLowerCase() && (s.port ?? 25565) === (entry.port || 25565))),
+  )
+  return {
+    id: entry.id,
+    name: entry.name,
+    host: entry.host,
+    port: entry.port || 25565,
+    version: entry.version ?? builtin?.version ?? '1.20.x - 1.21.x',
+    category: builtin?.category ?? 'survival',
+    tags: entry.tags?.length ? entry.tags : (builtin?.tags ?? ['Partner', 'Free Frost Title', 'SMP', 'Cracked & Premium']),
+    description:
+      entry.description?.trim() ||
+      builtin?.description ||
+      `Official Frost Launcher Partner server (${entry.name}). Partner Benefits: ${entry.partnerBenefits || DEFAULT_PARTNER_BENEFITS}`,
+    partnerBenefits: entry.partnerBenefits?.trim() || builtin?.partnerBenefits || DEFAULT_PARTNER_BENEFITS,
+    featured: true,
+    partner: true,
+    region: entry.region ?? builtin?.region ?? 'Global',
+    accountType: entry.accountType ?? builtin?.accountType ?? 'cracked',
+    ...(entry.isIndian !== undefined ? { isIndian: entry.isIndian } : {}),
+  }
+}
+
 export function usePublicServers() {
+  const { activePartnerServers } = usePartnerServers()
   const customServers = useLocalStorage<PublicServer[]>('frost_custom_servers', [])
   const favoriteServerIds = useLocalStorage<string[]>('frost_server_favorites', [])
   const cachedStatuses = useLocalStorage<Record<string, {
@@ -456,17 +483,22 @@ export function usePublicServers() {
   }>>('frost_public_servers_cache', {})
 
   const allServers = computed<PublicServer[]>(() => {
-    const partnerServers = DEFAULT_SERVERS.filter(s => s.partner)
-    const regularDefaultServers = DEFAULT_SERVERS.filter(s => !s.partner)
+    const partnerServers = activePartnerServers.value.map(partnerEntryToPublicServer)
+    const partnerAddresses = new Set(
+      partnerServers.map((s) => `${s.host.toLowerCase()}:${s.port ?? 25565}`),
+    )
+    const regularDefaultServers = DEFAULT_SERVERS.filter(
+      (s) => !s.partner && !partnerAddresses.has(`${s.host.toLowerCase()}:${s.port ?? 25565}`),
+    )
     return [...partnerServers, ...customServers.value, ...regularDefaultServers]
   })
 
   // Live statuses map
   const statusMap = ref<Record<string, PublicServerStatus>>({})
 
-  // Initialize statusMap from cache
-  for (const s of allServers.value) {
+  function ensureServerStatusEntry(s: PublicServer) {
     const key = `${s.host}:${s.port ?? 25565}`
+    if (statusMap.value[key]) return
     const cached = cachedStatuses.value[key]
     if (cached) {
       statusMap.value[key] = {
@@ -492,8 +524,23 @@ export function usePublicServers() {
     }
   }
 
+  for (const s of allServers.value) {
+    ensureServerStatusEntry(s)
+  }
+
   const { pingServer } = useService(ServerStatusServiceKey)
   const isRefreshingAll = ref(false)
+
+  watch(
+    activePartnerServers,
+    (list) => {
+      for (const entry of list) {
+        const pub = partnerEntryToPublicServer(entry)
+        ensureServerStatusEntry(pub)
+        void pingSingleServer(pub, false)
+      }
+    },
+  )
 
   async function pingSingleServer(server: PublicServer, force = false): Promise<void> {
     const key = `${server.host}:${server.port ?? 25565}`

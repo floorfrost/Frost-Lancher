@@ -1942,10 +1942,19 @@ const avgPing = computed(() => {
 
 // Server Detail Dialog
 const detailDialogVisible = ref(false)
-const selectedDetailServer = ref<PublicServer | null>(null)
+const selectedDetailServerId = ref<string | null>(null)
+const selectedDetailSnapshot = ref<PublicServer | null>(null)
+const selectedDetailServer = computed<PublicServer | null>(() => {
+  if (selectedDetailServerId.value) {
+    const live = allServers.value.find(s => s.id === selectedDetailServerId.value)
+    if (live) return live
+  }
+  return selectedDetailSnapshot.value
+})
 
 function openServerDetails(server: PublicServer) {
-  selectedDetailServer.value = server
+  selectedDetailServerId.value = server.id
+  selectedDetailSnapshot.value = server
   detailDialogVisible.value = true
 }
 

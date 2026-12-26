@@ -220,6 +220,7 @@
 
       <SettingUpdateInfoDialog />
       <SettingShareUpdateDialog v-if="isAdmin" />
+      <SettingPartnerServersDialog v-if="isAdmin" />
       <SettingMigrationDialog />
       <BackupCreateDialog />
       <BackupRestoreDialog />
@@ -251,6 +252,7 @@ import SettingGlobal from './SettingGlobal.vue'
 import SettingGlobalUI from './SettingGlobalUI.vue'
 import SettingMigrationDialog from './SettingMigrationDialog.vue'
 import SettingNetwork from './SettingNetwork.vue'
+import SettingPartnerServersDialog from './SettingPartnerServersDialog.vue'
 import SettingShareUpdateDialog from './SettingShareUpdateDialog.vue'
 import SettingUpdate from './SettingUpdate.vue'
 import SettingUpdateInfoDialog from './SettingUpdateInfoDialog.vue'
@@ -449,6 +451,19 @@ const searchIndex = computed<SearchIndexEntry[]>(() => [
     keywords: 'frost account sign out login email',
     selector: '[data-testid="setting-frost-account"]',
   },
+  ...(isAdmin.value
+    ? [
+        {
+          id: 'general.partnerServers',
+          tab: 'general' as SettingsTabId,
+          icon: 'workspace_premium',
+          title: 'Add Partner Servers',
+          description: 'Add and manage Partner Minecraft servers synced to the Servers page and Frost Client.',
+          keywords: 'partner servers ip address dark smp frost client manage',
+          selector: '#setting-partner-servers',
+        },
+      ]
+    : []),
   {
     id: 'general.folder',
     tab: 'general',

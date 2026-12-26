@@ -33,7 +33,7 @@ describe('frostClientBundle', () => {
       expect(isFrostClientSupportedVersion(ver)).toBe(true)
       const files = resolveFrostClientBundleFiles(ver)
       expect(files.length).toBeGreaterThanOrEqual(5)
-      expect(files[0].path).toBe(`mods/polyplus-2.7.16+${ver}.jar`)
+      expect(files[0].path).toBe(`mods/frostlauncherclient-2.7.19+${ver}.jar`)
       expect(files[0].downloads?.[0]).toContain('https://github.com/floorfrost/Frost-Launcher-Client/releases/download/')
     }
     expect(isFrostClientSupportedVersion('1.20.1')).toBe(false)
@@ -49,7 +49,7 @@ describe('frostClientBundle', () => {
   test('resolves Ornithe dependencies for 1.8.9', () => {
     const files = resolveFrostClientBundleFiles('1.8.9')
     const names = files.map((f) => f.path)
-    expect(names).toContain('mods/polyplus-2.7.16+1.8.9.jar')
+    expect(names).toContain('mods/frostlauncherclient-2.7.19+1.8.9.jar')
     expect(names).toContain('mods/OneConfig-1.8.9-ornithe-1.12.1.jar')
     expect(names).toContain('mods/polycompose-1.8.9-ornithe-3.2.2.jar')
     expect(names).toContain('mods/ornithe-standard-libraries-0.28.0.jar')
@@ -220,5 +220,48 @@ describe('frostClientBundle', () => {
       ],
       manifest,
     })).toBeUndefined()
+
+    // Seamlessly upgrades legacy polyplus-*.jar to renamed frostlauncherclient-*.jar
+    const renamedManifest = {
+      version: '2.7.18',
+      repository: 'floorfrost/Frost-Launcher-Client',
+      tag: 'v2.7.18',
+      bundles: {
+        '26.4': {
+          minecraft: '26.4' as const,
+          loader: 'fabric' as const,
+          fabricLoader: '0.20.1',
+          mods: [
+            {
+              fileName: 'frostlauncherclient-2.7.18+26.4.jar',
+              url: 'https://github.com/floorfrost/Frost-Launcher-Client/releases/download/v2.7.18/frostlauncherclient-2.7.18%2B26.4.jar',
+              sha1: 'newsha2718',
+              size: 93000000,
+            },
+          ],
+        },
+      },
+    }
+    const renamedUpgrade = computeFrostClientInstanceUpdate({
+      instancePath: 'C:/instances/Frost 26.4',
+      instanceName: 'Frost 26.4',
+      minecraftVersion: '26.4',
+      installedMods: [
+        {
+          modId: 'polyplus',
+          fileName: 'polyplus-2.7.17+26.4.jar',
+          path: 'C:/instances/Frost 26.4/mods/polyplus-2.7.17+26.4.jar',
+          version: '2.7.17+26.4',
+          hash: 'oldsha2717',
+          size: 92889679,
+          enabled: true,
+        },
+      ],
+      manifest: renamedManifest,
+    })
+    expect(renamedUpgrade?.currentVersion).toBe('2.7.17')
+    expect(renamedUpgrade?.targetVersion).toBe('2.7.18')
+    expect(renamedUpgrade?.oldModFiles[0]?.fileName).toBe('polyplus-2.7.17+26.4.jar')
+    expect(renamedUpgrade?.targetAsset.fileName).toBe('frostlauncherclient-2.7.18+26.4.jar')
   })
 })

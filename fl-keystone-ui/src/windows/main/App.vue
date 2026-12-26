@@ -116,7 +116,8 @@ import { kUserContext } from '@/composables/user'
 import { useService } from '@/composables/service'
 import { runOneTimeProfileResetMigration, useFrostAuth } from '@/composables/frostAuth'
 import { useFrostCosmetics } from '@/composables/frostCosmetics'
-import { BaseServiceKey, UserServiceKey } from '@xmcl/runtime-api'
+import { BaseServiceKey, LaunchServiceKey, UserServiceKey } from '@xmcl/runtime-api'
+import { registerPartnerServersRuntimeSync, usePartnerServers } from '@/composables/partnerServers'
 import { kInFocusMode } from '@/composables/uiLayout'
 import { kSidebarSettings, useInjectSidebarSettings, useSidebarSettings } from '@/composables/sidebarSettings'
 import { basename } from '@/util/basename'
@@ -341,6 +342,9 @@ const { notify } = useNotifier()
 useDefaultErrorHandler(notify)
 useAuthProfileImportNotification(notify)
 useFrostClientUpdateWatcher(launchCoordinator)
+usePartnerServers()
+const { syncFrostPartnerServers } = useService(LaunchServiceKey)
+registerPartnerServersRuntimeSync(syncFrostPartnerServers)
 
 const router = useRouter()
 

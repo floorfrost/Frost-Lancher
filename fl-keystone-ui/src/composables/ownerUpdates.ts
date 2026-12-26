@@ -46,6 +46,7 @@ export const OWNER_UPDATES_RTDB_LATEST_PATH = 'ownerUpdates/latest'
 export const OWNER_UPDATES_RTDB_HISTORY_PATH = 'ownerUpdates/history'
 export const OWNER_UPDATES_FIRESTORE_COLLECTION = 'ownerUpdates'
 export const OWNER_UPDATES_FIRESTORE_LATEST_DOC = 'latest'
+export const OWNER_UPDATES_FIRESTORE_PARTNER_SERVERS_DOC = 'partnerServers'
 export const OWNER_UPDATE_SEEN_STORAGE_PREFIX = 'frost_owner_update_seen_v1'
 export const OWNER_UPDATE_TTL_MS = 7 * 24 * 60 * 60 * 1000
 export const MAX_OWNER_UPDATE_IMAGE_CHARS = 900_000
@@ -304,7 +305,7 @@ async function pruneExpiredOwnerUpdateHistory(): Promise<void> {
     const now = Date.now()
     const deletes: Promise<unknown>[] = []
     for (const entry of snap.docs) {
-      if (entry.id === OWNER_UPDATES_FIRESTORE_LATEST_DOC) continue
+      if (entry.id === OWNER_UPDATES_FIRESTORE_LATEST_DOC || entry.id === OWNER_UPDATES_FIRESTORE_PARTNER_SERVERS_DOC) continue
       const item = normalizeOwnerUpdate(entry.data(), entry.id)
       if (!item || isOwnerUpdateExpired(item, now)) {
         deletes.push(deleteDoc(doc(db, OWNER_UPDATES_FIRESTORE_COLLECTION, entry.id)).catch(() => {}))
