@@ -1,9 +1,8 @@
-import { open, openEntryReadStream, readAllEntries } from '@xmcl/unzip'
+import { open, readAllEntries, readEntryBuffered } from '@xmcl/unzip'
 import { LaunchException } from '@xmcl/runtime-api'
 import { createHash } from 'crypto'
 import { copyFile, ensureDir, pathExists, readdir, readFile, remove, rename, stat, writeFile } from 'fs-extra'
 import { basename, join } from 'path'
-import type { Readable } from 'stream'
 
 export type GraphicsBackend = 'opengl' | 'vulkan'
 
@@ -12,10 +11,10 @@ const VULKAN_DISABLED_SUFFIX = '.disabled'
 const MODRINTH_VULKANMOD_VERSIONS_URL = 'https://api.modrinth.com/v2/project/JYQhtZtO/version'
 
 /**
- * Known OpenGL-only Fabric rendering / optimization mods that conflict with
- * VulkanMod or replace the same rendering hooks.
+ * Fabric mod IDs known to conflict with VulkanMod at Mixin bootstrap or
+ * OpenGL render passes (GL renderers, incompatible map/shader pipelines, etc.).
  */
-const OPENGL_RENDERER_MOD_IDS = new Set([
+const VULKAN_INCOMPATIBLE_MOD_IDS = new Set([
   'sodium',
   'sodium-extra',
   'iris',
@@ -28,10 +27,37 @@ const OPENGL_RENDERER_MOD_IDS = new Set([
   'optifabric',
   'canvas',
   'embeddium',
+  'distanthorizons',
+  'voxy',
+  'bobby',
+  'exordium',
+  'methane',
+  'potatoptimize',
+  'threatengl',
+  'xaerominimap',
+  'xaeroworldmap',
+  'xaeroplus',
+  'xaerolib',
+  'voxelmap',
+  'voxelmap-updated',
+  'enhancedblockentities',
+  'betterclouds',
+  'cubes-without-borders',
+  'dark-loading-screen',
+  'remove-reloading-screen',
+  'rrls',
+  'skinshuffle',
+  'satin',
+  'wakes',
+  'blur',
+  'betterblur',
+  'accessories',
+  'cpm',
+  'customizableplayermodels',
 ])
 
-const KNOWN_OPENGL_FILENAME_PATTERN =
-  /^(?:sodium|sodium-extra|iris|oculus|indium|nvidium|reeses[-_]sodium[-_]options|immediatelyfast|optifabric|canvas|embeddium)(?:[-_+.]|$)/i
+const KNOWN_VULKAN_INCOMPATIBLE_FILENAME_PATTERN =
+  /^(?:sodium|sodium-extra|iris|oculus|indium|nvidium|reeses[-_]sodium[-_]options|immediatelyfast|optifabric|canvas|embeddium|xaerominimap|xaeroworldmap|xaeroplus|xaerolib|voxelmap)(?:[-_+.]|$)/i
 
 export interface VulkanModAsset {
   versionId: string
@@ -84,6 +110,10 @@ export interface FabricModMetadata {
   breaks?: Record<string, unknown>
   conflicts?: Record<string, unknown>
   custom?: Record<string, unknown>
+  embeddedModIds?: string[]
+  embeddedBreaksVulkan?: boolean
+  embeddedConflictsVulkan?: boolean
+  declaresIncompatibleRenderTypeMixin?: boolean
 }
 
 export interface ScannedModFile {
@@ -121,25 +151,80 @@ export interface PrepareGraphicsBackendResult {
   vulkanModFile?: string
 }
 
-async function readStreamToBuffer(stream: Readable): Promise<Buffer> {
-  const chunks: Buffer[] = []
-  for await (const chunk of stream) {
-    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk))
+function hasIncompatibleRenderTypeMixin(mixinJsonText: string): boolean {
+  // XaeroLib and similar mods inject into RenderType.draw (`class_1921::method_60895`),
+  // which VulkanMod overwrites in `RenderTypeM`. Match exact mixin entry `"MixinRenderType"`.
+  return /["'.]MixinRenderType"/.test(mixinJsonText)
+}
+
+async function inspectFabricZipMetadata(zip: Awaited<ReturnType<typeof open>>, includeNestedJars: boolean): Promise<FabricModMetadata | undefined> {
+  const entries = await readAllEntries(zip)
+  const fabricEntry = entries.find((e) => e.fileName === 'fabric.mod.json')
+  if (!fabricEntry) return undefined
+
+  const buf = await readEntryBuffered(zip, fabricEntry)
+  const parsed = JSON.parse(buf.toString('utf-8')) as FabricModMetadata
+  if (!parsed || typeof parsed !== 'object') return undefined
+
+  let declaresIncompatibleRenderTypeMixin = false
+  for (const entry of entries) {
+    if (entry.fileName.endsWith('.json') && entry.fileName.includes('mixin') && entry.uncompressedSize <= 512 * 1024) {
+      try {
+        const txt = (await readEntryBuffered(zip, entry)).toString('utf-8')
+        if (hasIncompatibleRenderTypeMixin(txt)) {
+          declaresIncompatibleRenderTypeMixin = true
+        }
+      } catch {
+        // ignore unreadable mixin json
+      }
+    }
   }
-  return Buffer.concat(chunks)
+
+  const embeddedModIds: string[] = []
+  let embeddedBreaksVulkan = false
+  let embeddedConflictsVulkan = false
+
+  if (includeNestedJars) {
+    for (const entry of entries) {
+      if (!/^META-INF\/jars\/[^/]+\.jar$/i.test(entry.fileName)) continue
+      if (entry.uncompressedSize > 4 * 1024 * 1024) continue
+      let innerZip: Awaited<ReturnType<typeof open>> | undefined
+      try {
+        const jarBuf = await readEntryBuffered(zip, entry)
+        innerZip = await open(jarBuf)
+        const innerMeta = await inspectFabricZipMetadata(innerZip, false)
+        if (innerMeta?.id) embeddedModIds.push(innerMeta.id)
+        if (innerMeta?.breaks && 'vulkanmod' in innerMeta.breaks) embeddedBreaksVulkan = true
+        if (innerMeta?.conflicts && 'vulkanmod' in innerMeta.conflicts) embeddedConflictsVulkan = true
+        if (innerMeta?.declaresIncompatibleRenderTypeMixin) declaresIncompatibleRenderTypeMixin = true
+      } catch {
+        // ignore non-Fabric / native JIJ jars
+      } finally {
+        if (innerZip) {
+          try {
+            await Promise.resolve((innerZip as { close?: () => unknown }).close?.())
+          } catch {
+            // ignore close errors
+          }
+        }
+      }
+    }
+  }
+
+  return {
+    ...parsed,
+    ...(embeddedModIds.length > 0 ? { embeddedModIds } : {}),
+    ...(embeddedBreaksVulkan ? { embeddedBreaksVulkan: true } : {}),
+    ...(embeddedConflictsVulkan ? { embeddedConflictsVulkan: true } : {}),
+    ...(declaresIncompatibleRenderTypeMixin ? { declaresIncompatibleRenderTypeMixin: true } : {}),
+  }
 }
 
 export async function defaultReadFabricModMetadata(jarPath: string): Promise<FabricModMetadata | undefined> {
   const zip = await open(jarPath).catch(() => undefined)
   if (!zip) return undefined
   try {
-    const entries = await readAllEntries(zip)
-    const entry = entries.find((e) => e.fileName === 'fabric.mod.json')
-    if (!entry) return undefined
-    const stream = await openEntryReadStream(zip, entry)
-    const buf = await readStreamToBuffer(stream as Readable)
-    const parsed = JSON.parse(buf.toString('utf-8')) as FabricModMetadata
-    return parsed && typeof parsed === 'object' ? parsed : undefined
+    return await inspectFabricZipMetadata(zip, true)
   } catch {
     return undefined
   } finally {
@@ -229,16 +314,26 @@ function isCompatibleVulkanMod(mod: ScannedModFile, minecraftVersion: string): b
 export function selectIncompatibleModsForVulkan(scanned: ScannedModFile[]): ScannedModFile[] {
   const activeMods = scanned.filter((m) => !m.disabled && !isVulkanModEntry(m))
   const incompatibleActiveNames = new Set<string>()
-  const incompatibleModIds = new Set<string>(OPENGL_RENDERER_MOD_IDS)
+  const incompatibleModIds = new Set<string>(VULKAN_INCOMPATIBLE_MOD_IDS)
 
   for (const mod of activeMods) {
     const id = mod.meta?.id
-    const breaksVulkan = Boolean(mod.meta?.breaks && 'vulkanmod' in mod.meta.breaks)
-    const conflictsVulkan = Boolean(mod.meta?.conflicts && 'vulkanmod' in mod.meta.conflicts)
+    const breaksVulkan = Boolean((mod.meta?.breaks && 'vulkanmod' in mod.meta.breaks) || mod.meta?.embeddedBreaksVulkan)
+    const conflictsVulkan = Boolean((mod.meta?.conflicts && 'vulkanmod' in mod.meta.conflicts) || mod.meta?.embeddedConflictsVulkan)
+    const embeddedIncompatible = Boolean(mod.meta?.embeddedModIds?.some((eid) => incompatibleModIds.has(eid)))
+    const declaresRenderTypeMixin = Boolean(mod.meta?.declaresIncompatibleRenderTypeMixin)
     const providesGlRenderer = mod.meta?.custom?.['fabric-renderer-api-v1:contains_renderer'] === true
-    const filenameMatches = KNOWN_OPENGL_FILENAME_PATTERN.test(mod.activeName)
+    const filenameMatches = KNOWN_VULKAN_INCOMPATIBLE_FILENAME_PATTERN.test(mod.activeName)
 
-    if ((id && incompatibleModIds.has(id)) || breaksVulkan || conflictsVulkan || providesGlRenderer || (!id && filenameMatches)) {
+    if (
+      (id && incompatibleModIds.has(id)) ||
+      breaksVulkan ||
+      conflictsVulkan ||
+      embeddedIncompatible ||
+      declaresRenderTypeMixin ||
+      providesGlRenderer ||
+      (!id && filenameMatches)
+    ) {
       incompatibleActiveNames.add(mod.activeName)
       if (id) incompatibleModIds.add(id)
     }

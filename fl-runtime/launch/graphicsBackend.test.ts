@@ -29,6 +29,8 @@ describe('selectIncompatibleModsForVulkan', () => {
       fakeScanned('iris-fabric-1.10.8.jar', { id: 'iris', depends: { sodium: '*' } }),
       fakeScanned('custom-iris-addon.jar', { id: 'iris-addon', depends: { iris: '*' } }),
       fakeScanned('ImmediatelyFast-1.14.3.jar', { id: 'immediatelyfast' }),
+      fakeScanned('xaerominimap-fabric-26.6.2.jar', { id: 'xaerominimap', embeddedModIds: ['xaerolib'], declaresIncompatibleRenderTypeMixin: true }),
+      fakeScanned('custom-minimap.jar', { id: 'custommap', embeddedModIds: ['xaerolib'] }),
       fakeScanned('frostlauncherclient-2.7.20+1.21.11.jar', { id: 'polyplus', depends: { fabricloader: '>=0.16.0' } }),
       fakeScanned('lithium-0.21.4.jar', { id: 'lithium' }),
     ]
@@ -41,6 +43,8 @@ describe('selectIncompatibleModsForVulkan', () => {
       'iris-fabric-1.10.8.jar',
       'custom-iris-addon.jar',
       'ImmediatelyFast-1.14.3.jar',
+      'xaerominimap-fabric-26.6.2.jar',
+      'custom-minimap.jar',
     ])
   })
 })
