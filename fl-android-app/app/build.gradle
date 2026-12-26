@@ -10,8 +10,8 @@ android {
         applicationId 'com.floorfrost.launcher'
         minSdk 26
         targetSdk 34
-        versionCode 10000021
-        versionName '0.78.21-android'
+        versionCode 10000022
+        versionName '0.78.22-android'
         ndk {
             abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64'
         }

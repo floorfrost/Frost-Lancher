@@ -40,6 +40,17 @@ const VULKAN_INCOMPATIBLE_MOD_IDS = new Set([
   'xaerolib',
   'voxelmap',
   'voxelmap-updated',
+  'flashback',
+  'replaymod',
+  'axiom',
+  'fabricshot',
+  'flow',
+  'iceberg',
+  'modernui',
+  'motionblur',
+  'physicsmod',
+  'waterframes',
+  'watermedia',
   'enhancedblockentities',
   'betterclouds',
   'cubes-without-borders',
@@ -57,7 +68,7 @@ const VULKAN_INCOMPATIBLE_MOD_IDS = new Set([
 ])
 
 const KNOWN_VULKAN_INCOMPATIBLE_FILENAME_PATTERN =
-  /^(?:sodium|sodium-extra|iris|oculus|indium|nvidium|reeses[-_]sodium[-_]options|immediatelyfast|optifabric|canvas|embeddium|xaerominimap|xaeroworldmap|xaeroplus|xaerolib|voxelmap)(?:[-_+.]|$)/i
+  /^(?:sodium|sodium-extra|iris|oculus|indium|nvidium|reeses[-_]sodium[-_]options|immediatelyfast|optifabric|canvas|embeddium|xaerominimap|xaeroworldmap|xaeroplus|xaerolib|voxelmap|flashback|replaymod|axiom)(?:[-_+.]|$)/i
 
 export interface VulkanModAsset {
   versionId: string
