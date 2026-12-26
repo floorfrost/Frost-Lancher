@@ -12,6 +12,7 @@ export class Settings implements SettingSchema {
   globalDisableAuthlibInjector = false
   globalDisableElyByAuthlib = false
   globalSyncGameLanguage = false
+  globalGraphicsBackend: 'opengl' | 'vulkan' = 'opengl'
   globalMinMemory = 0
   globalMaxMemory = 0
   globalAssignMemory: 'auto' | boolean = false
@@ -117,6 +118,7 @@ export class Settings implements SettingSchema {
     this.globalShowLog = config.globalShowLog
     this.globalDisableElyByAuthlib = config.globalDisableElyByAuthlib
     this.globalSyncGameLanguage = config.globalSyncGameLanguage ?? false
+    this.globalGraphicsBackend = config.globalGraphicsBackend ?? 'opengl'
     this.globalDisableAuthlibInjector = config.globalDisableAuthlibInjector
     this.globalPreExecuteCommand = config.globalPreExecuteCommand
     this.globalEnv = config.globalEnv
@@ -290,6 +292,7 @@ export class Settings implements SettingSchema {
     globalDisableAuthlibInjector: boolean
     globalDisableElyByAuthlib: boolean
     globalSyncGameLanguage?: boolean
+    globalGraphicsBackend?: 'opengl' | 'vulkan'
     globalPrependCommand: string
     globalPreExecuteCommand: string
     globalEnv: Record<string, string>
@@ -308,6 +311,9 @@ export class Settings implements SettingSchema {
     this.globalDisableElyByAuthlib = settings.globalDisableElyByAuthlib
     if (typeof settings.globalSyncGameLanguage === 'boolean') {
       this.globalSyncGameLanguage = settings.globalSyncGameLanguage
+    }
+    if (settings.globalGraphicsBackend === 'opengl' || settings.globalGraphicsBackend === 'vulkan') {
+      this.globalGraphicsBackend = settings.globalGraphicsBackend
     }
     this.globalPrependCommand = settings.globalPrependCommand
     this.globalPreExecuteCommand = settings.globalPreExecuteCommand

@@ -156,6 +156,11 @@ export interface LaunchOptions {
 
   disableElyByAuthlib?: boolean
 
+  /**
+   * Selected graphics rendering backend for supported Java client instances.
+   */
+  graphicsBackend?: 'opengl' | 'vulkan'
+
   nogui?: boolean
 
   /**
@@ -279,6 +284,10 @@ export type LaunchExceptions = {
 } | {
   type: 'launchLinuxDisplayUnavailable'
   reason: 'no-graphical-session' | 'xwayland-missing' | 'xwayland-not-running' | 'environment-missing' | 'sandbox-denied'
+} | {
+  type: 'launchVulkanModDownloadFailed'
+  minecraft: string
+  reason: string
 }
 
 export class LaunchException extends Exception<LaunchExceptions> {

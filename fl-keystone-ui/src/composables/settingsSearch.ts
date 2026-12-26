@@ -94,6 +94,7 @@ export function useSettingsSearchItems() {
     globalShowLog,
     globalDisableAuthlibInjector,
     globalDisableElyByAuthlib,
+    globalGraphicsBackend,
     globalPrependCommand,
     globalPreExecuteCommand,
     globalEnv,
@@ -112,6 +113,7 @@ export function useSettingsSearchItems() {
     globalShowLog: boolean
     globalDisableAuthlibInjector: boolean
     globalDisableElyByAuthlib: boolean
+    globalGraphicsBackend: 'opengl' | 'vulkan'
   }>) => {
     setGlobalSettings({
       globalAssignMemory: globalAssignMemory.value,
@@ -125,6 +127,7 @@ export function useSettingsSearchItems() {
       globalShowLog: globalShowLog.value,
       globalDisableAuthlibInjector: globalDisableAuthlibInjector.value,
       globalDisableElyByAuthlib: globalDisableElyByAuthlib.value,
+      globalGraphicsBackend: globalGraphicsBackend.value,
       globalPrependCommand: globalPrependCommand.value,
       globalPreExecuteCommand: globalPreExecuteCommand.value,
       globalEnv: { ...globalEnv.value },
@@ -371,6 +374,27 @@ export function useSettingsSearchItems() {
       },
       set value(v: boolean) {
         patchGlobal({ globalDisableElyByAuthlib: v })
+      },
+    })
+
+    list.push({
+      kind: 'select',
+      id: 'globalInstance.graphicsBackend',
+      title: t('setting.graphicsBackendTitle'),
+      description: t('setting.graphicsBackendDescription'),
+      icon: 'desktop_windows',
+      group: globalGroup,
+      keywords: 'graphics renderer opengl vulkan vulkanmod gpu',
+      chip,
+      items: [
+        { text: t('setting.graphicsBackends.opengl'), value: 'opengl' },
+        { text: t('setting.graphicsBackends.vulkan'), value: 'vulkan' },
+      ],
+      get value() {
+        return globalGraphicsBackend.value
+      },
+      set value(v: string) {
+        patchGlobal({ globalGraphicsBackend: v === 'vulkan' ? 'vulkan' : 'opengl' })
       },
     })
 

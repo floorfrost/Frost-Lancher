@@ -859,6 +859,9 @@ launchBlocked:
   launchSpawnProcessFailed:
     description: Please check your java, or give more permissions to the launcher and retry. If this still doesn't work, please contact the developers.
     title: Fail to start game process
+  launchVulkanModDownloadFailed:
+    description: Failed to download VulkanMod for Minecraft {minecraft} ({reason}). Check your network connection or switch Graphics Backend back to OpenGL.
+    title: VulkanMod download failed
   unexpectedText: This is unexpected. You can restart the launcher to mitigate the issue. Please contact author if this issue happens again.
 launchFailed:
   crash: Game Crashed!!
@@ -2289,6 +2292,13 @@ setting:
   globalJavaHint: In auto mode this Java is tried first, and only falls back to auto-detection when it is not compatible with the game version.
   globalSetting: Global Instance Setting
   globalSettingHint: Instance will use these settings by default.
+  graphicsBackend: Graphics Backend
+  graphicsBackendDescription: Choose the rendering API for Java Edition. OpenGL is selected by default; Vulkan uses VulkanMod on supported Fabric instances.
+  graphicsBackendTitle: Graphics Renderer
+  graphicsBackendVulkanHint: Vulkan mode automatically installs/enables VulkanMod on supported Fabric versions and temporarily pauses conflicting OpenGL mods (such as Sodium and Iris). Switching back to OpenGL restores them automatically. Unsupported versions/loaders fall back to OpenGL.
+  graphicsBackends:
+    opengl: OpenGL
+    vulkan: Vulkan
   importSettings: Import Settings
   importSettingsHint: Load settings from a previously exported file
   instanceTheme:

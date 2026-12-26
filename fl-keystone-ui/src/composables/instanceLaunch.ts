@@ -68,6 +68,7 @@ export function useInstanceLaunch(
     globalShowLog,
     globalDisableAuthlibInjector,
     globalDisableElyByAuthlib,
+    globalGraphicsBackend,
     globalResolution,
   } = useGlobalSettings(globalState)
   const { getOrInstallAuthlibInjector } = useService(AuthlibInjectorServiceKey)
@@ -228,6 +229,7 @@ export function useInstanceLaunch(
         globalFastLaunch: globalFastLaunch.value,
         globalDisableAuthlibInjector: globalDisableAuthlibInjector.value,
         globalDisableElyByAuthlib: globalDisableElyByAuthlib.value,
+        globalGraphicsBackend: globalGraphicsBackend.value,
         globalPreExecuteCommand: globalPreExecuteCommand.value,
         globalResolution: globalResolution.value,
         modCount: mods.value.length,

@@ -6,7 +6,7 @@ This file is the contract between the launcher UI in `xmcl-keystone-ui/` and the
 
 If the anchor you need is not here, add a `data-testid="…"` attribute to the corresponding Vue component, then re-run `pnpm gen:testids`.
 
-**Total anchors:** 579 (in 353 Vue files)
+**Total anchors:** 582 (in 353 Vue files)
 
 | Test ID | Defined in |
 |---|---|
@@ -254,8 +254,11 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `gamepad-hints-card` | [`fl-keystone-ui/src/views/AppGamepadQuickMenu.vue#L7`](../fl-keystone-ui/src/views/AppGamepadQuickMenu.vue#L7) |
 | `gamepad-key-guide` | [`fl-keystone-ui/src/views/AppGamepadQuickMenu.vue#L13`](../fl-keystone-ui/src/views/AppGamepadQuickMenu.vue#L13) |
 | `gamepad-toggle-card` | [`fl-keystone-ui/src/views/AppGamepadQuickMenu.vue#L37`](../fl-keystone-ui/src/views/AppGamepadQuickMenu.vue#L37) |
-| `global-fullscreen-switch` | [`fl-keystone-ui/src/views/Setting.vue#L548`](../fl-keystone-ui/src/views/Setting.vue#L548)<br>[`fl-keystone-ui/src/views/SettingGlobal.vue#L157`](../fl-keystone-ui/src/views/SettingGlobal.vue#L157) |
-| `global-monitor-select` | [`fl-keystone-ui/src/views/SettingGlobal.vue#L160`](../fl-keystone-ui/src/views/SettingGlobal.vue#L160) |
+| `global-fullscreen-switch` | [`fl-keystone-ui/src/views/Setting.vue#L548`](../fl-keystone-ui/src/views/Setting.vue#L548)<br>[`fl-keystone-ui/src/views/SettingGlobal.vue#L192`](../fl-keystone-ui/src/views/SettingGlobal.vue#L192) |
+| `global-graphics-backend-opengl` | [`fl-keystone-ui/src/views/SettingGlobal.vue#L28`](../fl-keystone-ui/src/views/SettingGlobal.vue#L28) |
+| `global-graphics-backend-toggle` | [`fl-keystone-ui/src/views/SettingGlobal.vue#L25`](../fl-keystone-ui/src/views/SettingGlobal.vue#L25) |
+| `global-graphics-backend-vulkan` | [`fl-keystone-ui/src/views/SettingGlobal.vue#L32`](../fl-keystone-ui/src/views/SettingGlobal.vue#L32) |
+| `global-monitor-select` | [`fl-keystone-ui/src/views/SettingGlobal.vue#L195`](../fl-keystone-ui/src/views/SettingGlobal.vue#L195) |
 | `hero-frost-client-update` | [`fl-keystone-ui/src/views/HomeOneClientHero.vue#L157`](../fl-keystone-ui/src/views/HomeOneClientHero.vue#L157) |
 | `home-background-action` | [`fl-keystone-ui/src/views/HomeOneClientHero.vue#L197`](../fl-keystone-ui/src/views/HomeOneClientHero.vue#L197) |
 | `home-background-save` | [`fl-keystone-ui/src/views/HomeOneClientHero.vue#L315`](../fl-keystone-ui/src/views/HomeOneClientHero.vue#L315) |
@@ -549,7 +552,7 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `skin-library-dialog` | [`fl-keystone-ui/src/components/UserSkinLibraryDialog.vue#L9`](../fl-keystone-ui/src/components/UserSkinLibraryDialog.vue#L9) |
 | `store-install` | [`fl-keystone-ui/src/components/StoreProjectOneClient.vue#L101`](../fl-keystone-ui/src/components/StoreProjectOneClient.vue#L101) |
 | `store-page` | [`fl-keystone-ui/src/views/Store.vue#L3`](../fl-keystone-ui/src/views/Store.vue#L3) |
-| `store-project-card` | [`fl-keystone-ui/src/components/StoreExploreCardModern.vue#L5`](../fl-keystone-ui/src/components/StoreExploreCardModern.vue#L5)<br>[`fl-keystone-ui/src/views/StoreOneClientBrowser.vue#L307`](../fl-keystone-ui/src/views/StoreOneClientBrowser.vue#L307)<br>[`fl-keystone-ui/src/views/StoreOneClientBrowser.vue#L390`](../fl-keystone-ui/src/views/StoreOneClientBrowser.vue#L390) |
+| `store-project-card` | [`fl-keystone-ui/src/components/StoreExploreCardModern.vue#L5`](../fl-keystone-ui/src/components/StoreExploreCardModern.vue#L5)<br>[`fl-keystone-ui/src/views/StoreOneClientBrowser.vue#L307`](../fl-keystone-ui/src/views/StoreOneClientBrowser.vue#L307)<br>[`fl-keystone-ui/src/views/StoreOneClientBrowser.vue#L392`](../fl-keystone-ui/src/views/StoreOneClientBrowser.vue#L392) |
 | `store-search` | [`fl-keystone-ui/src/views/StoreOneClientBrowser.vue#L47`](../fl-keystone-ui/src/views/StoreOneClientBrowser.vue#L47)<br>[`fl-keystone-ui/src/views/StoreOneClientBrowser.vue#L53`](../fl-keystone-ui/src/views/StoreOneClientBrowser.vue#L53) |
 | `theme-editor-back` | [`fl-keystone-ui/src/components/SettingOneClientThemeEditor.vue#L8`](../fl-keystone-ui/src/components/SettingOneClientThemeEditor.vue#L8) |
 | `theme-editor-discard` | [`fl-keystone-ui/src/components/SettingOneClientThemeEditor.vue#L224`](../fl-keystone-ui/src/components/SettingOneClientThemeEditor.vue#L224) |
@@ -573,7 +576,7 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `version-input-minecraft` | [`fl-keystone-ui/src/components/ModloaderSelector.vue#L34`](../fl-keystone-ui/src/components/ModloaderSelector.vue#L34) |
 | `version-input-neoforge` | [`fl-keystone-ui/src/components/ModloaderSelector.vue#L50`](../fl-keystone-ui/src/components/ModloaderSelector.vue#L50) |
 | `version-input-quilt` | [`fl-keystone-ui/src/components/ModloaderSelector.vue#L77`](../fl-keystone-ui/src/components/ModloaderSelector.vue#L77) |
-| `versions-frost-client-update` | [`fl-keystone-ui/src/views/HomeOneClientVersions.vue#L333`](../fl-keystone-ui/src/views/HomeOneClientVersions.vue#L333) |
+| `versions-frost-client-update` | [`fl-keystone-ui/src/views/HomeOneClientVersions.vue#L335`](../fl-keystone-ui/src/views/HomeOneClientVersions.vue#L335) |
 | `wardrobe-add-cape` | [`fl-keystone-ui/src/views/MeOneClientWardrobe.vue#L55`](../fl-keystone-ui/src/views/MeOneClientWardrobe.vue#L55) |
 | `wardrobe-add-skin` | [`fl-keystone-ui/src/views/MeOneClientWardrobe.vue#L44`](../fl-keystone-ui/src/views/MeOneClientWardrobe.vue#L44) |
 | `wardrobe-no-cape` | [`fl-keystone-ui/src/views/MeOneClientWardrobe.vue#L396`](../fl-keystone-ui/src/views/MeOneClientWardrobe.vue#L396) |

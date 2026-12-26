@@ -182,6 +182,7 @@ export const launchInstanceCommand = defineCommand({
         globalFastLaunch: settings.globalFastLaunch,
         globalDisableAuthlibInjector: settings.globalDisableAuthlibInjector,
         globalDisableElyByAuthlib: settings.globalDisableElyByAuthlib,
+        globalGraphicsBackend: settings.globalGraphicsBackend,
         globalPreExecuteCommand: settings.globalPreExecuteCommand,
         globalResolution: undefined,
         modCount: input.modCount,

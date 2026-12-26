@@ -69,6 +69,7 @@ export function useGlobalSettings({ state } = injection(kSettingsState)) {
   const globalDisableAuthlibInjector = computed(() => state.value?.globalDisableAuthlibInjector ?? true)
   const globalDisableElyByAuthlib = computed(() => state.value?.globalDisableElyByAuthlib ?? false)
   const globalSyncGameLanguage = computed(() => state.value?.globalSyncGameLanguage ?? false)
+  const globalGraphicsBackend = computed(() => state.value?.globalGraphicsBackend ?? 'opengl')
   const globalPrependCommand = computed(() => state.value?.globalPrependCommand ?? '')
   const globalPreExecuteCommand = computed(() => state.value?.globalPreExecuteCommand ?? '')
   const globalEnv = computed(() => state.value?.globalEnv ?? {})
@@ -86,6 +87,7 @@ export function useGlobalSettings({ state } = injection(kSettingsState)) {
     globalDisableAuthlibInjector: boolean
     globalDisableElyByAuthlib: boolean
     globalSyncGameLanguage?: boolean
+    globalGraphicsBackend?: 'opengl' | 'vulkan'
     globalPrependCommand: string
     globalPreExecuteCommand: string
     globalEnv: Record<string, string>
@@ -107,6 +109,7 @@ export function useGlobalSettings({ state } = injection(kSettingsState)) {
     globalDisableAuthlibInjector,
     globalDisableElyByAuthlib,
     globalSyncGameLanguage,
+    globalGraphicsBackend,
     globalPrependCommand,
     globalPreExecuteCommand,
     globalEnv,

@@ -79,6 +79,8 @@ export const SettingSchema = z.object({
   globalDisableElyByAuthlib: z.boolean().catch(false),
   /** Global sync game language setting */
   globalSyncGameLanguage: z.boolean().catch(false),
+  /** Global graphics backend setting */
+  globalGraphicsBackend: z.enum(['opengl', 'vulkan']).catch('opengl'),
   /** Global prepend command */
   globalPrependCommand: z.string().catch(''),
   /** Global pre-execute command */

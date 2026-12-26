@@ -31,6 +31,7 @@ export interface GenerateLaunchOptions {
   globalDisableAuthlibInjector?: boolean
   globalDisableElyByAuthlib?: boolean
   globalSyncGameLanguage?: boolean
+  globalGraphicsBackend?: 'opengl' | 'vulkan'
   globalPreExecuteCommand?: string
   globalResolution?: { width?: number; height?: number; fullscreen?: boolean; monitor?: string }
   modCount: number
@@ -67,6 +68,7 @@ export async function generateLaunchOptionsWithGlobal(
     globalDisableAuthlibInjector,
     globalDisableElyByAuthlib,
     globalSyncGameLanguage,
+    globalGraphicsBackend = 'opengl',
     globalPreExecuteCommand,
     globalResolution,
     modCount,
@@ -162,6 +164,7 @@ export async function generateLaunchOptionsWithGlobal(
     mcOptions,
     yggdrasilAgent,
     disableElyByAuthlib,
+    graphicsBackend: globalGraphicsBackend,
     preExecuteCommand,
     prependCommand,
     side,

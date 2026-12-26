@@ -33,7 +33,7 @@ describe('frostClientBundle', () => {
       expect(isFrostClientSupportedVersion(ver)).toBe(true)
       const files = resolveFrostClientBundleFiles(ver)
       expect(files.length).toBeGreaterThanOrEqual(5)
-      expect(files[0].path).toBe(`mods/frostlauncherclient-2.7.19+${ver}.jar`)
+      expect(files[0].path).toBe(`mods/frostlauncherclient-2.7.20+${ver}.jar`)
       expect(files[0].downloads?.[0]).toContain('https://github.com/floorfrost/Frost-Launcher-Client/releases/download/')
     }
     expect(isFrostClientSupportedVersion('1.20.1')).toBe(false)
@@ -49,7 +49,7 @@ describe('frostClientBundle', () => {
   test('resolves Ornithe dependencies for 1.8.9', () => {
     const files = resolveFrostClientBundleFiles('1.8.9')
     const names = files.map((f) => f.path)
-    expect(names).toContain('mods/frostlauncherclient-2.7.19+1.8.9.jar')
+    expect(names).toContain('mods/frostlauncherclient-2.7.20+1.8.9.jar')
     expect(names).toContain('mods/OneConfig-1.8.9-ornithe-1.12.1.jar')
     expect(names).toContain('mods/polycompose-1.8.9-ornithe-3.2.2.jar')
     expect(names).toContain('mods/ornithe-standard-libraries-0.28.0.jar')

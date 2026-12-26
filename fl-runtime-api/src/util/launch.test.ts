@@ -109,3 +109,23 @@ describe('generateLaunchOptionsWithGlobal yggdrasilAgent with Frost capes', () =
     })
   })
 })
+
+describe('generateLaunchOptionsWithGlobal graphicsBackend', () => {
+  test('defaults graphicsBackend to opengl and forwards vulkan when selected', async () => {
+    const defaultOptions = await generateLaunchOptionsWithGlobal(
+      dummyInstance,
+      dummyUser,
+      '1.21.11',
+      createBaseArgs(),
+    )
+    expect(defaultOptions.graphicsBackend).toBe('opengl')
+
+    const vulkanOptions = await generateLaunchOptionsWithGlobal(
+      dummyInstance,
+      dummyUser,
+      '1.21.11',
+      createBaseArgs({ globalGraphicsBackend: 'vulkan' }),
+    )
+    expect(vulkanOptions.graphicsBackend).toBe('vulkan')
+  })
+})

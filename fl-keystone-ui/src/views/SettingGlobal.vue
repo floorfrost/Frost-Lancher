@@ -12,6 +12,41 @@
         :description="t('instanceSetting.showLogHint')" />
     </SettingCard>
 
+    <!-- Graphics Backend Card -->
+    <SettingCard :title="t('setting.graphicsBackend')" icon="desktop_windows">
+      <SettingItem :title="t('setting.graphicsBackendTitle')" :description="t('setting.graphicsBackendDescription')">
+        <template #action>
+          <v-btn-toggle
+            v-model="graphicsBackend"
+            mandatory
+            color="primary"
+            variant="outlined"
+            density="compact"
+            data-testid="global-graphics-backend-toggle"
+            @update:model-value="onSelectGraphicsBackend"
+          >
+            <v-btn value="opengl" data-testid="global-graphics-backend-opengl">
+              <v-icon start size="small">layers</v-icon>
+              {{ t('setting.graphicsBackends.opengl') }}
+            </v-btn>
+            <v-btn value="vulkan" data-testid="global-graphics-backend-vulkan">
+              <v-icon start size="small">bolt</v-icon>
+              {{ t('setting.graphicsBackends.vulkan') }}
+            </v-btn>
+          </v-btn-toggle>
+        </template>
+      </SettingItem>
+      <v-alert
+        v-if="graphicsBackend === 'vulkan'"
+        type="info"
+        variant="tonal"
+        density="compact"
+        class="mt-3"
+      >
+        {{ t('setting.graphicsBackendVulkanHint') }}
+      </v-alert>
+    </SettingCard>
+
     <SettingCard :title="t('setting.authenticationSettings')" icon="security">
       <SettingItemCheckbox v-model="disableAuthlibInjector" :title="t('instanceSetting.disableAuthlibInjector')"
         :description="t('instanceSetting.disableAuthlibInjectorDescription')" />
@@ -176,6 +211,7 @@ import { kJavaContext } from '@/composables/java'
 import { injection } from '@/util/inject'
 import { shouldClearPinOnRemove } from '@/util/javaPin'
 import type { JavaRecord } from '@xmcl/runtime-api'
+import SettingItem from '@/components/SettingItem.vue'
 import SettingItemCheckbox from '@/components/SettingItemCheckbox.vue'
 import SettingJavaMemory from './SettingJavaMemory.vue'
 import SettingJavaMemoryAssign from './SettingJavaMemoryAssign.vue'
@@ -199,6 +235,7 @@ const {
   globalDisableAuthlibInjector,
   globalDisableElyByAuthlib,
   globalSyncGameLanguage,
+  globalGraphicsBackend,
   globalPrependCommand,
   globalPreExecuteCommand,
   globalEnv,
@@ -240,6 +277,7 @@ const showLog = ref(globalShowLog.value)
 const disableAuthlibInjector = ref(globalDisableAuthlibInjector.value)
 const disableElyByAuthlib = ref(globalDisableElyByAuthlib.value)
 const syncGameLanguage = ref(globalSyncGameLanguage.value)
+const graphicsBackend = ref<'opengl' | 'vulkan'>(globalGraphicsBackend.value)
 const env = ref({ ...globalEnv.value })
 const adding = ref(false) // For adding environment variables
 
@@ -279,6 +317,7 @@ onMounted(() => {
   disableAuthlibInjector.value = globalDisableAuthlibInjector.value
   disableElyByAuthlib.value = globalDisableElyByAuthlib.value
   syncGameLanguage.value = globalSyncGameLanguage.value
+  graphicsBackend.value = globalGraphicsBackend.value
   prependCommand.value = globalPrependCommand.value
   preExecuteCommand.value = globalPreExecuteCommand.value
   if (globalResolution.value) {
@@ -290,6 +329,11 @@ onMounted(() => {
 })
 
 // --- Methods ---
+function onSelectGraphicsBackend(value: unknown) {
+  graphicsBackend.value = value === 'vulkan' ? 'vulkan' : 'opengl'
+  save()
+}
+
 function save() {
   setGlobalSettings({
     globalAssignMemory: assignMemory.value,
@@ -304,6 +348,7 @@ function save() {
     globalDisableAuthlibInjector: disableAuthlibInjector.value,
     globalDisableElyByAuthlib: disableElyByAuthlib.value,
     globalSyncGameLanguage: syncGameLanguage.value,
+    globalGraphicsBackend: graphicsBackend.value,
     globalPrependCommand: prependCommand.value,
     globalPreExecuteCommand: preExecuteCommand.value,
     // Deep-clone reactive proxies before sending over IPC so structured clone

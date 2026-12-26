@@ -20,6 +20,7 @@ import { LaunchService } from '~/launch'
 import { PeerService } from '~/peer'
 import { kSettings } from '~/settings'
 import { linkOrCopyDirectory, missing } from '~/util/fs'
+import { prepareGraphicsBackendForLaunch } from './graphicsBackend'
 
 export const pluginLaunchPrecheck: LauncherAppPlugin = async (app) => {
   const launchService = await app.registry.get(LaunchService)
@@ -316,6 +317,29 @@ export const pluginLaunchPrecheck: LauncherAppPlugin = async (app) => {
       } catch (e) {
         logger.warn(`Failed to sync game language to options.txt: ${e}`)
       }
+    },
+  })
+
+  launchService.registerMiddleware({
+    name: 'graphics-backend',
+    async onBeforeLaunch(input, payload) {
+      if (payload.side === 'server') return
+      const settings = await app.registry.get(kSettings)
+      const requestedBackend = input.graphicsBackend ?? settings.globalGraphicsBackend ?? 'opengl'
+      const gameDirectory = payload.options.gamePath
+      const inst = (await app.registry.get(InstanceService)).state.all[gameDirectory]
+      const minecraftVersion = payload.version.minecraftVersion || inst?.runtime.minecraft || ''
+      const isFabric = Boolean(resolveFabricLoaderVersion(payload.version as any) || inst?.runtime.fabricLoader)
+      await prepareGraphicsBackendForLaunch({
+        backend: requestedBackend,
+        gameDirectory,
+        appDataPath: app.appDataPath,
+        minecraftVersion,
+        isFabric,
+      }, {
+        fetchFn: (url, init) => app.fetch(url, init as any),
+        logger,
+      })
     },
   })
 }

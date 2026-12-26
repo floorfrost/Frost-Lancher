@@ -57,6 +57,14 @@ export function useLaunchException(
       }
       unexpected.value = false
       extraText.value = ''
+    } else if (e.type === 'launchVulkanModDownloadFailed') {
+      title.value = t('launchBlocked.launchVulkanModDownloadFailed.title')
+      description.value = t('launchBlocked.launchVulkanModDownloadFailed.description', {
+        minecraft: e.minecraft,
+        reason: e.reason,
+      })
+      unexpected.value = false
+      extraText.value = ''
     }
   }
   function onError(err: unknown) {
