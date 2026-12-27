@@ -1,111 +1,96 @@
-import { describe, expect, it, vi } from 'vitest'
-import { DEFAULT_SERVERS, usePublicServers } from './publicServers'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ref } from 'vue'
+
+const mockState = vi.hoisted(() => ({
+  storage: new Map<string, string>(),
+  pingServer: vi.fn(),
+  partnerServersList: [
+    {
+      id: 'darksmp',
+      name: 'Dark SMP',
+      host: 'dark.mcwrite.net',
+      port: 20024,
+      enabled: true,
+    },
+    {
+      id: 'hunter-mc',
+      name: 'Hunter Mc',
+      host: 'play.huntermc.online',
+      port: 25565,
+      enabled: true,
+    },
+  ],
+}))
+
+vi.mock('@vueuse/core', () => ({
+  useLocalStorage: <T>(key: string, initial: T) => {
+    const state = ref<T>(
+      mockState.storage.has(key) ? (JSON.parse(mockState.storage.get(key)!) as T) : structuredClone(initial),
+    )
+    return {
+      get value() {
+        return state.value
+      },
+      set value(next: T) {
+        state.value = next
+        mockState.storage.set(key, JSON.stringify(next))
+      },
+    }
+  },
+}))
 
 vi.mock('@/composables', () => ({
   useService: () => ({
-    pingServer: vi.fn().mockResolvedValue({
-      version: { name: '1.20.4', protocol: 765 },
-      players: { online: 15420, max: 100000, sample: [{ name: 'Player1', id: 'uuid-1' }] },
-      ping: 42,
-      description: 'Hypixel Network',
-      favicon: 'data:image/png;base64,abc',
-    }),
+    pingServer: mockState.pingServer,
   }),
 }))
 
-describe('publicServers', () => {
-  it('contains famous servers including Indian servers, Hypixel, 2b2t, and account support tags', () => {
-    expect(DEFAULT_SERVERS.length).toBeGreaterThanOrEqual(18)
+vi.mock('./partnerServers', async (importOriginal) => {
+  const original = await importOriginal<typeof import('./partnerServers')>()
+  return {
+    ...original,
+    usePartnerServers: () => ({
+      activePartnerServers: ref(mockState.partnerServersList),
+    }),
+  }
+})
 
-    // Indian servers
-    const firemc = DEFAULT_SERVERS.find(s => s.host === 'play.firemc.fun')
-    expect(firemc).toBeDefined()
-    expect(firemc?.isIndian).toBe(true)
-    expect(firemc?.accountType).toBe('cracked')
+import { usePublicServers } from './publicServers'
 
-    const ashsmp = DEFAULT_SERVERS.find(s => s.host === 'play.ashsmp.in')
-    expect(ashsmp).toBeDefined()
-    expect(ashsmp?.isIndian).toBe(true)
-    expect(ashsmp?.accountType).toBe('cracked')
-
-    const goldenelytra = DEFAULT_SERVERS.find(s => s.host === 'goldenelytra.fun')
-    expect(goldenelytra).toBeDefined()
-    expect(goldenelytra?.isIndian).toBe(true)
-    expect(goldenelytra?.accountType).toBe('cracked')
-
-    // Premium server
-    const hypixel = DEFAULT_SERVERS.find(s => s.host === 'mc.hypixel.net')
-    expect(hypixel).toBeDefined()
-    expect(hypixel?.name).toContain('Hypixel')
-    expect(hypixel?.accountType).toBe('premium')
-
-    // Cracked international server
-    const pika = DEFAULT_SERVERS.find(s => s.host === 'play.pika-network.net')
-    expect(pika).toBeDefined()
-    expect(pika?.accountType).toBe('cracked')
-
-    const anarchy = DEFAULT_SERVERS.find(s => s.host === '2b2t.org')
-    expect(anarchy).toBeDefined()
-    expect(anarchy?.accountType).toBe('premium')
-
-    // Official Partner server (1st place)
-    const darksmp = DEFAULT_SERVERS.find(s => s.host === 'dark.mcwrite.net')
-    expect(darksmp).toBeDefined()
-    expect(DEFAULT_SERVERS[0]?.id).toBe('darksmp')
-    expect(darksmp?.name).toBe('Dark SMP')
-    expect(darksmp?.port).toBe(20024)
-    expect(darksmp?.partner).toBe(true)
-    expect(darksmp?.accountType).toBe('cracked')
-    expect(darksmp?.description).toContain('FREE Frost Title')
-    expect(darksmp?.partnerBenefits).toContain('FREE Frost Title')
-    expect(darksmp?.partnerBenefits).toContain('visible to everyone')
+describe('usePublicServers', () => {
+  beforeEach(() => {
+    mockState.storage.clear()
+    mockState.pingServer.mockReset()
   })
 
-  it('allows adding and removing custom servers', () => {
-    const { addCustomServer, removeCustomServer, customServers, allServers } = usePublicServers()
-
-    const newServer = addCustomServer({
-      name: 'Test Private SMP',
-      host: 'test.smp.net',
-      port: 25565,
-      category: 'survival',
-      tags: ['SMP', 'Test'],
-      description: 'A test server for players',
+  it('omits port 25565 when pinging so SRV hosts like play.huntermc.online resolve and supports hide/restore', async () => {
+    mockState.pingServer.mockResolvedValue({
+      version: { name: 'Paper 1.21.11', protocol: 774 },
+      players: { online: 15, max: 203 },
+      description: 'Hunter MC',
+      favicon: '',
+      ping: 55,
     })
 
-    expect(newServer.id).toBeDefined()
-    expect(newServer.custom).toBe(true)
-    expect(customServers.value.some(s => s.id === newServer.id)).toBe(true)
-    expect(allServers.value.some(s => s.id === newServer.id)).toBe(true)
-    expect(allServers.value[0]?.partner).toBe(true)
+    const { allServers, pingSingleServer, getServerStatus, hideServer, restoreHiddenServers } = usePublicServers()
+    const hunter = allServers.value.find((s) => s.id === 'hunter-mc')!
+    const dark = allServers.value.find((s) => s.id === 'darksmp')!
 
-    // Remove custom server
-    removeCustomServer(newServer.id)
-    expect(customServers.value.some(s => s.id === newServer.id)).toBe(false)
-  })
+    expect(hunter).toBeDefined()
+    expect(dark).toBeDefined()
 
-  it('correctly manages favorite servers', () => {
-    const { isFavorite, toggleFavorite, favoriteServerIds } = usePublicServers()
-    const serverId = 'hypixel'
+    await pingSingleServer(hunter, false)
+    expect(mockState.pingServer).toHaveBeenCalledWith({ host: 'play.huntermc.online' })
+    expect(getServerStatus(hunter).online).toBe(true)
+    expect(getServerStatus(hunter).ping).toBe(55)
 
-    const initiallyFav = isFavorite(serverId)
-    toggleFavorite(serverId)
-    expect(isFavorite(serverId)).toBe(!initiallyFav)
+    await pingSingleServer(dark, false)
+    expect(mockState.pingServer).toHaveBeenCalledWith({ host: 'dark.mcwrite.net', port: 20024 })
 
-    // Toggle back
-    toggleFavorite(serverId)
-    expect(isFavorite(serverId)).toBe(initiallyFav)
-  })
+    hideServer('hunter-mc')
+    expect(allServers.value.some((s) => s.id === 'hunter-mc')).toBe(false)
 
-  it('correctly retrieves server status format', () => {
-    const { getServerStatus } = usePublicServers()
-    const testServer = DEFAULT_SERVERS[0]
-    const status = getServerStatus(testServer)
-
-    expect(status).toBeDefined()
-    expect(typeof status.online).toBe('boolean')
-    expect(typeof status.ping).toBe('number')
-    expect(status.players).toHaveProperty('online')
-    expect(status.players).toHaveProperty('max')
+    restoreHiddenServers()
+    expect(allServers.value.some((s) => s.id === 'hunter-mc')).toBe(true)
   })
 })

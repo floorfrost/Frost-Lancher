@@ -4,6 +4,7 @@ import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  sendEmailVerification,
   signInWithPopup,
   GoogleAuthProvider,
   updateProfile,
@@ -20,6 +21,14 @@ import {
 import type { Firestore } from 'firebase/firestore'
 import { computed, ref, readonly, triggerRef } from 'vue'
 import type { UserProfile } from '@xmcl/runtime-api'
+import {
+  buildCloudflareOfflinePresenceRequest,
+  cfApiJson,
+  registerFrostCloudflareTokenProvider,
+  sendFrostCloudflareUserPresence,
+  startFrostCloudflareUserSocket,
+  stopFrostCloudflareUserSocket,
+} from './frostCloudflare'
 
 const firebaseConfig = {
   apiKey: 'AIzaSyDg0bYoCJJpg7rnPHp_TTgHixK6xAJLLGE',
@@ -119,6 +128,53 @@ export const FROST_USERS_FIRESTORE_COLLECTION = 'frostUsers'
 export const FROST_RTDB_URL = firebaseConfig.databaseURL.replace(/\/+$/, '')
 export const FROST_PRESENCE_HEARTBEAT_MS = 4 * 60_000
 export const FROST_PRESENCE_FOCUS_THROTTLE_MS = 60_000
+export const FROST_VERIFICATION_RESEND_COOLDOWN_MS = 60_000
+export const FROST_EMAIL_VERIFICATION_ENFORCED_SINCE_MS = Date.UTC(2026, 11, 27, 7, 15, 0)
+export const FROST_PENDING_VERIFICATION_UIDS_KEY = 'frost_pending_verification_uids'
+
+function readPendingVerificationUids(): Set<string> {
+  if (typeof window === 'undefined') return new Set()
+  try {
+    const raw = window.localStorage.getItem(FROST_PENDING_VERIFICATION_UIDS_KEY)
+    const parsed = raw ? JSON.parse(raw) : []
+    return Array.isArray(parsed) ? new Set(parsed.filter((v): v is string => typeof v === 'string')) : new Set()
+  } catch {
+    return new Set()
+  }
+}
+
+function markPendingVerificationUid(uid: string, pending: boolean): void {
+  if (typeof window === 'undefined' || !uid) return
+  try {
+    const uids = readPendingVerificationUids()
+    if (pending) {
+      uids.add(uid)
+    } else {
+      uids.delete(uid)
+    }
+    window.localStorage.setItem(FROST_PENDING_VERIFICATION_UIDS_KEY, JSON.stringify([...uids]))
+  } catch {
+    // Ignore storage write errors
+  }
+}
+
+export function requiresEmailVerification(
+  user: Pick<User, 'email' | 'emailVerified' | 'providerData'> & { uid?: string; metadata?: Pick<User['metadata'], 'creationTime'> } | null | undefined,
+): boolean {
+  if (!user) return false
+  if (user.emailVerified) return false
+  const providers = Array.isArray(user.providerData) ? user.providerData : []
+  const usesPasswordProvider =
+    providers.some((provider) => provider?.providerId === 'password') ||
+    (providers.length === 0 && Boolean(user.email))
+  if (!usesPasswordProvider) return false
+  if (user.uid && readPendingVerificationUids().has(user.uid)) return true
+  const creationMs = user.metadata?.creationTime ? Date.parse(user.metadata.creationTime) : Number.NaN
+  if (Number.isFinite(creationMs) && creationMs < FROST_EMAIL_VERIFICATION_ENFORCED_SINCE_MS) {
+    return false
+  }
+  return true
+}
 
 export function deriveFrostFriendCode(uid: string): string {
   return uid.slice(0, 8).toUpperCase()
@@ -258,6 +314,58 @@ export function buildFirestoreOfflinePatchRequest(
   }
 }
 
+export { buildCloudflareOfflinePresenceRequest }
+
+const FROST_CF_USER_MIGRATION_PREFIX = 'frost_cf_user_migrated_v1:'
+
+async function runOneTimeCloudflareUserMigration(user: User, idToken: string): Promise<void> {
+  if (!user?.uid || !idToken || typeof window === 'undefined') return
+  const migKey = `${FROST_CF_USER_MIGRATION_PREFIX}${user.uid}`
+  try {
+    if (window.localStorage.getItem(migKey) === '1') return
+  } catch {
+    return
+  }
+
+  try {
+    const rawCapesJson = window.localStorage.getItem('frost_custom_capes_v2')
+    const rawWardrobeJson = window.localStorage.getItem('frost_wardrobe_v3')
+    const localCapes = rawCapesJson ? (JSON.parse(rawCapesJson) as Array<Record<string, unknown>>) : []
+    const localWardrobe = rawWardrobeJson ? (JSON.parse(rawWardrobeJson) as Record<string, unknown>) : undefined
+
+    const relationsRes = await rtdbRestJson<Record<string, Record<string, unknown>>>('friendRequests', {
+      idToken,
+      timeoutMs: 4_000,
+    }).catch(() => undefined)
+    const userRelations = relationsRes && typeof relationsRes === 'object'
+      ? Object.entries(relationsRes)
+          .filter(([, r]) => r && (r.fromUid === user.uid || r.toUid === user.uid))
+          .map(([id, r]) => ({ id, ...r }))
+      : []
+
+    if (
+      (Array.isArray(localCapes) && localCapes.length > 0) ||
+      localWardrobe?.equippedCapeId ||
+      localWardrobe?.equippedSkinId ||
+      userRelations.length > 0
+    ) {
+      await cfApiJson('/api/migrate/import', {
+        method: 'POST',
+        idToken,
+        body: {
+          ...(localWardrobe ? { wardrobe: localWardrobe } : {}),
+          ...(Array.isArray(localCapes) && localCapes.length > 0 ? { customCapes: localCapes } : {}),
+          ...(userRelations.length > 0 ? { relations: userRelations } : {}),
+        },
+        timeoutMs: 8_000,
+      })
+    }
+    window.localStorage.setItem(migKey, '1')
+  } catch {
+    // Non-fatal: retry automatically on next sign-in if offline
+  }
+}
+
 export async function syncFrostUserDirectory(
   user: User | null,
   presencePatch?: { online?: boolean; lastSeen?: number },
@@ -270,28 +378,28 @@ export async function syncFrostUserDirectory(
     const displayName = user.displayName?.trim() || fallbackName
     const email = user.email?.trim() || ''
     const now = Date.now()
-    await rtdbRestJson(`frostUsers/${encodeURIComponent(user.uid)}`, {
-      method: 'PATCH',
+    await cfApiJson('/api/users/sync', {
+      method: 'POST',
       idToken,
       body: {
-        uid: user.uid,
         displayName,
-        displayNameLower: displayName.toLowerCase(),
         email,
-        emailLower: email.toLowerCase(),
-        friendCode: deriveFrostFriendCode(user.uid),
         photoURL: user.photoURL || '',
-        updatedAt: now,
-        ...(presencePatch?.online !== undefined ? { online: presencePatch.online } : {}),
-        ...(presencePatch?.lastSeen !== undefined ? { lastSeen: presencePatch.lastSeen } : {}),
+        online: presencePatch?.online ?? true,
+        lastSeen: presencePatch?.lastSeen ?? now,
       },
+      timeoutMs: 8_000,
     })
+    void runOneTimeCloudflareUserMigration(user, idToken)
   } catch {
-    // Non-fatal if offline or RTDB rules disallow profile directory writes
+    // Non-fatal if offline or Cloudflare API unreachable
   }
 }
 
 const frostUser = ref<User | null>(null)
+const pendingVerificationUser = ref<User | null>(null)
+const verificationMessage = ref('')
+const verificationCooldownUntil = ref(0)
 const frostAuthReady = ref(false)
 let authListenerInitialized = false
 let activePresenceUid = ''
@@ -299,6 +407,7 @@ let latestPresenceToken = ''
 let lastPresenceWriteAt = 0
 let presenceHeartbeatTimer: ReturnType<typeof setInterval> | undefined
 let removePresenceListeners: (() => void) | undefined
+const lastVerificationSentAtByUid = new Map<string, number>()
 
 async function refreshPresenceToken(user: User): Promise<void> {
   try {
@@ -312,21 +421,19 @@ async function writeFrostPresence(uid: string, online: boolean): Promise<void> {
   if (!uid || typeof fetch !== 'function') return
   const now = Date.now()
   lastPresenceWriteAt = now
+  if (sendFrostCloudflareUserPresence(online)) return
   const fallbackToken = frostUser.value ? undefined : latestPresenceToken || undefined
-  await rtdbRestJson(`frostUsers/${encodeURIComponent(uid)}`, {
-    method: 'PATCH',
+  await cfApiJson('/api/users/presence', {
+    method: 'POST',
     idToken: fallbackToken,
-    body: {
-      uid,
-      online,
-      lastSeen: now,
-    },
+    body: { online },
+    timeoutMs: 6_000,
   })
 }
 
 function sendKeepaliveOffline(uid: string): void {
   if (!uid || !latestPresenceToken || typeof fetch !== 'function') return
-  const req = buildRtdbOfflinePatchRequest(uid, latestPresenceToken, Date.now())
+  const req = buildCloudflareOfflinePresenceRequest(latestPresenceToken)
   void fetch(req.url, req.init).catch(() => {})
 }
 
@@ -353,6 +460,7 @@ function stopFrostPresence(markOffline = false): void {
   }
   removePresenceListeners?.()
   removePresenceListeners = undefined
+  stopFrostCloudflareUserSocket()
   if (markOffline && prevUid) {
     void markFrostPresenceOffline(prevUid)
   }
@@ -366,7 +474,9 @@ function startFrostPresence(user: User): void {
 
   const uid = user.uid
   activePresenceUid = uid
+  registerFrostCloudflareTokenProvider((forceRefresh) => getFrostIdToken(Boolean(forceRefresh)))
   void refreshPresenceToken(user)
+  startFrostCloudflareUserSocket(uid)
 
   presenceHeartbeatTimer = setInterval(() => {
     if (activePresenceUid !== uid) return
@@ -397,6 +507,30 @@ function startFrostPresence(user: User): void {
   }
 }
 
+function applyAuthenticatedUser(user: User | null): void {
+  if (user && requiresEmailVerification(user)) {
+    pendingVerificationUser.value = user
+    frostUser.value = null
+    latestPresenceToken = ''
+    stopFrostPresence(false)
+    frostAuthReady.value = true
+    return
+  }
+  pendingVerificationUser.value = null
+  verificationMessage.value = ''
+  frostUser.value = user
+  frostAuthReady.value = true
+  if (user) {
+    if (user.uid) markPendingVerificationUid(user.uid, false)
+    lastPresenceWriteAt = Date.now()
+    void syncFrostUserDirectory(user, { online: true, lastSeen: lastPresenceWriteAt })
+    startFrostPresence(user)
+  } else {
+    latestPresenceToken = ''
+    stopFrostPresence(false)
+  }
+}
+
 function ensureAuthListener() {
   if (authListenerInitialized) return
   authListenerInitialized = true
@@ -406,6 +540,7 @@ function ensureAuthListener() {
       window.localStorage.setItem(FROST_AUTH_RELOGIN_V2_KEY, '1')
       stopFrostPresence(false)
       void signOut(auth)
+      pendingVerificationUser.value = null
       frostUser.value = null
       frostAuthReady.value = true
       return
@@ -413,16 +548,7 @@ function ensureAuthListener() {
     if (typeof window !== 'undefined' && window.localStorage.getItem(FROST_AUTH_RELOGIN_V2_KEY) !== '1') {
       window.localStorage.setItem(FROST_AUTH_RELOGIN_V2_KEY, '1')
     }
-    frostUser.value = user
-    frostAuthReady.value = true
-    if (user) {
-      lastPresenceWriteAt = Date.now()
-      void syncFrostUserDirectory(user, { online: true, lastSeen: lastPresenceWriteAt })
-      startFrostPresence(user)
-    } else {
-      latestPresenceToken = ''
-      stopFrostPresence(false)
-    }
+    applyAuthenticatedUser(user)
   })
 }
 
@@ -462,6 +588,8 @@ export function formatFirebaseAuthError(error: unknown): string {
       return 'Google sign-in popup was closed before completing.'
     case 'auth/operation-not-allowed':
       return 'This sign-in method is not enabled in Firebase Console yet.'
+    case 'auth/user-token-expired':
+      return 'Session expired. Please sign in again.'
     default:
       if (error instanceof Error && error.message) return error.message
       return 'Authentication failed. Please try again.'
@@ -521,15 +649,50 @@ export async function getFrostAuthHandoff(): Promise<FrostAuthHandoff | undefine
 }
 
 export function useFrostAuth() {
+  registerFrostCloudflareTokenProvider((forceRefresh) => getFrostIdToken(Boolean(forceRefresh)))
   ensureAuthListener()
   const loading = ref(false)
+  const checkingVerification = ref(false)
   const error = ref('')
+
+  async function dispatchVerificationEmail(user: User, isInitialSignup: boolean): Promise<boolean> {
+    const emailLabel = user.email?.trim() || 'your email'
+    await sendEmailVerification(user)
+    const sentAt = Date.now()
+    lastVerificationSentAtByUid.set(user.uid, sentAt)
+    verificationCooldownUntil.value = sentAt + FROST_VERIFICATION_RESEND_COOLDOWN_MS
+    verificationMessage.value = isInitialSignup
+      ? `Verification link sent to ${emailLabel}. Open the link in your inbox (or Spam folder), then click "I've Verified — Continue".`
+      : `Verification link sent to ${emailLabel}. Click the link in your inbox, then press "I've Verified — Continue".`
+    return true
+  }
 
   async function signInWithEmail(email: string, password: string): Promise<boolean> {
     loading.value = true
     error.value = ''
+    verificationMessage.value = ''
     try {
-      await signInWithEmailAndPassword(getFrostFirebaseAuth(), email.trim(), password)
+      const auth = getFrostFirebaseAuth()
+      const cred = await signInWithEmailAndPassword(auth, email.trim(), password)
+      const signedIn = auth.currentUser ?? cred.user
+      applyAuthenticatedUser(signedIn)
+      if (requiresEmailVerification(signedIn)) {
+        const lastSent = lastVerificationSentAtByUid.get(signedIn.uid) ?? 0
+        if (Date.now() - lastSent >= FROST_VERIFICATION_RESEND_COOLDOWN_MS) {
+          try {
+            await dispatchVerificationEmail(signedIn, false)
+          } catch (sendErr) {
+            error.value = formatFirebaseAuthError(sendErr)
+          }
+        } else {
+          verificationCooldownUntil.value = Math.max(
+            verificationCooldownUntil.value,
+            lastSent + FROST_VERIFICATION_RESEND_COOLDOWN_MS,
+          )
+          verificationMessage.value = `Please verify ${signedIn.email || email.trim()} using the link already sent to your inbox.`
+        }
+        return false
+      }
       return true
     } catch (e) {
       error.value = formatFirebaseAuthError(e)
@@ -542,19 +705,27 @@ export function useFrostAuth() {
   async function registerWithEmail(email: string, password: string, displayName?: string): Promise<boolean> {
     loading.value = true
     error.value = ''
+    verificationMessage.value = ''
     try {
-      const cred = await createUserWithEmailAndPassword(getFrostFirebaseAuth(), email.trim(), password)
+      const auth = getFrostFirebaseAuth()
+      const cred = await createUserWithEmailAndPassword(auth, email.trim(), password)
       const trimmedName = displayName?.trim()
       if (trimmedName) {
         await updateProfile(cred.user, { displayName: trimmedName })
         await cred.user.reload().catch(() => {})
-        frostUser.value = getFrostFirebaseAuth().currentUser ?? cred.user
-        triggerRef(frostUser)
       }
-      void syncFrostUserDirectory(getFrostFirebaseAuth().currentUser ?? cred.user, {
-        online: true,
-        lastSeen: Date.now(),
-      })
+      const created = auth.currentUser ?? cred.user
+      if (!created.emailVerified) {
+        markPendingVerificationUid(created.uid, true)
+      }
+      applyAuthenticatedUser(created)
+      if (requiresEmailVerification(created)) {
+        try {
+          await dispatchVerificationEmail(created, true)
+        } catch (sendErr) {
+          error.value = formatFirebaseAuthError(sendErr)
+        }
+      }
       return true
     } catch (e) {
       error.value = formatFirebaseAuthError(e)
@@ -564,9 +735,92 @@ export function useFrostAuth() {
     }
   }
 
+  async function sendVerificationForCurrentUser(): Promise<boolean> {
+    const auth = getFrostFirebaseAuth()
+    const user = pendingVerificationUser.value ?? auth.currentUser ?? frostUser.value
+    if (!user) {
+      error.value = 'No signed-in account found.'
+      return false
+    }
+    if (user.emailVerified) {
+      applyAuthenticatedUser(user)
+      triggerRef(frostUser)
+      return true
+    }
+    if (Date.now() < verificationCooldownUntil.value) {
+      return false
+    }
+    loading.value = true
+    error.value = ''
+    try {
+      return await dispatchVerificationEmail(user, false)
+    } catch (e) {
+      error.value = formatFirebaseAuthError(e)
+      return false
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function resendVerificationEmail(): Promise<boolean> {
+    const auth = getFrostFirebaseAuth()
+    const user = pendingVerificationUser.value ?? auth.currentUser
+    if (!user) {
+      error.value = 'No pending account found. Please sign in or create an account again.'
+      return false
+    }
+    return sendVerificationForCurrentUser()
+  }
+
+  async function checkEmailVerification(options: { silent?: boolean } = {}): Promise<boolean> {
+    const auth = getFrostFirebaseAuth()
+    const user = pendingVerificationUser.value ?? auth.currentUser ?? frostUser.value
+    if (!user) return false
+    const wasPending = Boolean(pendingVerificationUser.value)
+    if (!options.silent) {
+      checkingVerification.value = true
+      error.value = ''
+    }
+    try {
+      await user.reload()
+      const refreshed = auth.currentUser ?? user
+      if (refreshed.emailVerified || !requiresEmailVerification(refreshed)) {
+        await refreshed.getIdToken(true).catch(() => '')
+        applyAuthenticatedUser(refreshed)
+        triggerRef(frostUser)
+        return true
+      }
+      if (wasPending) {
+        pendingVerificationUser.value = refreshed
+      }
+      if (!options.silent) {
+        verificationMessage.value = `Email is not verified yet for ${refreshed.email || 'this account'}. Open the verification link from your inbox (check Spam too) and try again.`
+      }
+      return false
+    } catch (e) {
+      if (!options.silent) {
+        error.value = formatFirebaseAuthError(e)
+      }
+      return false
+    } finally {
+      if (!options.silent) {
+        checkingVerification.value = false
+      }
+    }
+  }
+
+  async function cancelPendingVerification(): Promise<void> {
+    pendingVerificationUser.value = null
+    verificationMessage.value = ''
+    error.value = ''
+    verificationCooldownUntil.value = 0
+    await signOut(getFrostFirebaseAuth()).catch(() => {})
+  }
+
   async function signInWithGoogle(): Promise<boolean> {
     loading.value = true
     error.value = ''
+    verificationMessage.value = ''
     try {
       const provider = new GoogleAuthProvider()
       await signInWithPopup(getFrostFirebaseAuth(), provider)
@@ -581,6 +835,9 @@ export function useFrostAuth() {
 
   async function signOutFrost(): Promise<void> {
     const uid = frostUser.value?.uid || activePresenceUid
+    pendingVerificationUser.value = null
+    verificationMessage.value = ''
+    verificationCooldownUntil.value = 0
     stopFrostPresence(false)
     await markFrostPresenceOffline(uid)
     latestPresenceToken = ''
@@ -591,12 +848,20 @@ export function useFrostAuth() {
 
   return {
     frostUser: readonly(frostUser),
+    pendingVerificationUser: readonly(pendingVerificationUser),
+    verificationMessage: readonly(verificationMessage),
+    verificationCooldownUntil: readonly(verificationCooldownUntil),
     frostAuthReady: readonly(frostAuthReady),
     isAdmin,
     loading,
+    checkingVerification,
     error,
     signInWithEmail,
     registerWithEmail,
+    sendVerificationForCurrentUser,
+    resendVerificationEmail,
+    checkEmailVerification,
+    cancelPendingVerification,
     signInWithGoogle,
     signOutFrost,
   }

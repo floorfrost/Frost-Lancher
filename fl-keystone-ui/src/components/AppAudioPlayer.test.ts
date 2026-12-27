@@ -20,7 +20,6 @@ function compilePlayerSetup(initialVolume: number | null, playImpl: () => Promis
   const playing = ref(false)
   const volume = ref(initialVolume ?? 0)
   const ended = ref(false)
-  const hasRunningGame = ref(false)
   const currentTheme = ref({
     backgroundMusic: [{ url: 'http://xmcl.runtime/assets/Acoustic%20Fury-BeTY_UIf.mp3', mimeType: 'audio/mpeg' }],
   })
@@ -66,18 +65,21 @@ function compilePlayerSetup(initialVolume: number | null, playImpl: () => Promis
       'useMediaControls',
       'getBackgroundMusicDisplayName',
       'kTheme',
-      'useRenderPause',
       `${js}
       return {
         audio,
+        currentTheme,
+        currentBackgroundMusics,
         currentUrl,
         displayTitle,
         playing,
+        ended,
         volume,
         userWantsPlaying,
         play,
         next,
         prev,
+        onTrackEnded,
       }`,
     )
 
@@ -94,14 +96,13 @@ function compilePlayerSetup(initialVolume: number | null, playImpl: () => Promis
       () => ({ playing, volume, ended }),
       () => 'Acoustic Fury.mp3',
       Symbol('kTheme'),
-      () => ({ hasRunningGame }),
     )
     state.audio.value = fakeAudioEl
     onMountedCb?.()
     return state
   })!
 
-  return { scope, result, fakeAudioEl }
+  return { scope, result, fakeAudioEl, playing, ended, currentTheme }
 }
 
 describe('AppAudioPlayer', () => {
@@ -116,7 +117,51 @@ describe('AppAudioPlayer', () => {
     expect(descriptor.template!.content).toContain('data-testid="audio-title-toggle"')
     expect(descriptor.template!.content).toContain('@click="play"')
     expect(descriptor.template!.content).toContain('data-testid="audio-play-toggle"')
-    expect(descriptor.template!.content).toContain('<audio ref="audio" :src="currentUrl" :preload="userWantsPlaying ? \'auto\' : \'metadata\'" />')
+    expect(descriptor.template!.content).toContain(':loop="currentBackgroundMusics.length <= 1"')
+    expect(descriptor.template!.content).toContain('@ended="onTrackEnded"')
+    expect(descriptor.template!.content).toContain(':preload="userWantsPlaying ? \'auto\' : \'metadata\'"')
+  })
+
+  it('starts paused by default until the user clicks play', async () => {
+    const { scope, result, fakeAudioEl } = compilePlayerSetup(0.45, async () => {})
+    await nextTick()
+
+    expect(result.userWantsPlaying.value).toBe(false)
+    expect(result.playing.value).toBe(false)
+    expect(fakeAudioEl.play).not.toHaveBeenCalled()
+    expect(playerSfc).not.toContain('useRenderPause')
+    scope.stop()
+    vi.unstubAllGlobals()
+  })
+
+  it('loops continuously on track end while playing and stops looping when paused', async () => {
+    const { scope, result, fakeAudioEl, playing, ended } = compilePlayerSetup(0.45, async () => {})
+    result.play()
+    await nextTick()
+    await nextTick()
+
+    expect(result.playing.value).toBe(true)
+    expect(fakeAudioEl.play).toHaveBeenCalledTimes(1)
+
+    fakeAudioEl.currentTime = 42
+    playing.value = false
+    ended.value = true
+    await nextTick()
+    await Promise.resolve()
+    await nextTick()
+
+    expect(fakeAudioEl.currentTime).toBe(0)
+    expect(fakeAudioEl.play).toHaveBeenCalledTimes(2)
+    expect(result.playing.value).toBe(true)
+
+    result.play()
+    expect(result.userWantsPlaying.value).toBe(false)
+    expect(fakeAudioEl.pause).toHaveBeenCalledTimes(1)
+
+    await result.onTrackEnded()
+    expect(fakeAudioEl.play).toHaveBeenCalledTimes(2)
+    scope.stop()
+    vi.unstubAllGlobals()
   })
 
   it('restores audible volume, unmutes, calls load() on empty source, and plays when clicked', async () => {

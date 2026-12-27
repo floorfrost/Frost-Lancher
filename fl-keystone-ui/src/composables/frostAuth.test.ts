@@ -7,6 +7,7 @@ import {
   buildRtdbOfflinePatchRequest,
   formatFirebaseAuthError,
   isFrostAdminEmail,
+  requiresEmailVerification,
   runOneTimeProfileResetMigration,
   shouldRunOneTimeProfileReset,
 } from './frostAuth'
@@ -108,5 +109,37 @@ describe('frostAuth helpers', () => {
       online: false,
       lastSeen: 1735000123456,
     })
+  })
+
+  it('requires email verification for new email/password accounts while sparing pre-rollout legacy accounts', () => {
+    expect(requiresEmailVerification(null)).toBe(false)
+    expect(requiresEmailVerification(undefined)).toBe(false)
+    expect(requiresEmailVerification({
+      email: 'player@example.com',
+      emailVerified: false,
+      providerData: [{ providerId: 'password' }] as any,
+    })).toBe(true)
+    expect(requiresEmailVerification({
+      email: 'player@example.com',
+      emailVerified: false,
+      providerData: [] as any,
+      metadata: { creationTime: '2026-12-27T08:00:00.000Z' },
+    })).toBe(true)
+    expect(requiresEmailVerification({
+      email: 'legacy@example.com',
+      emailVerified: false,
+      providerData: [{ providerId: 'password' }] as any,
+      metadata: { creationTime: '2026-12-07T05:25:47.758Z' },
+    })).toBe(false)
+    expect(requiresEmailVerification({
+      email: 'player@example.com',
+      emailVerified: true,
+      providerData: [{ providerId: 'password' }] as any,
+    })).toBe(false)
+    expect(requiresEmailVerification({
+      email: 'player@gmail.com',
+      emailVerified: false,
+      providerData: [{ providerId: 'google.com' }] as any,
+    })).toBe(false)
   })
 })

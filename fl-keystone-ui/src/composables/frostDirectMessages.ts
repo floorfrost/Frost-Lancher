@@ -1,19 +1,7 @@
-import {
-  limitToLast,
-  onValue,
-  orderByChild,
-  query as dbQuery,
-  ref as dbRef,
-  type Unsubscribe,
-} from 'firebase/database'
 import { computed, readonly, ref, watch, type Ref } from 'vue'
 import { useFriendsDrawer } from './friendsDrawer'
-import {
-  acquireFrostRealtimeDb,
-  releaseFrostRealtimeDb,
-  rtdbRestJson,
-  useFrostAuth,
-} from './frostAuth'
+import { useFrostAuth } from './frostAuth'
+import { cfApiJson, onFrostCloudflareUserEvent } from './frostCloudflare'
 import { type FrostFriendSummary, normalizeFrostTimestamp } from './frostFriends'
 import {
   FROST_CHAT_RESET_LABEL,
@@ -33,9 +21,9 @@ export {
 
 export const FROST_CHATS_FIRESTORE_COLLECTION = 'frostChats'
 export const FROST_DM_MESSAGE_LIMIT = 50
-const DM_IDLE_POLL_MS = 15_000
+const DM_IDLE_POLL_MS = 45_000
 
-function formatDmRtdbError(err: unknown, fallback: string): string {
+function formatDmError(err: unknown, fallback: string): string {
   if (err instanceof Error && err.message.trim()) return err.message
   return fallback
 }
@@ -155,80 +143,18 @@ const istResetCountdown = ref(formatIstResetCountdown())
 let initialized = false
 let metaEpoch = 0
 let msgEpoch = 0
-let unsubUserChats: Unsubscribe | undefined
-const perChatMetaUnsubs = new Map<string, Unsubscribe>()
-let metaIdlePollTimer: ReturnType<typeof setInterval> | undefined
-let activeMsgUnsub: Unsubscribe | undefined
-let activeSubscribedChatKey = ''
-let prunedCycleKey = ''
+let metaPollTimer: ReturnType<typeof setInterval> | undefined
 let midnightResetTimer: ReturnType<typeof setTimeout> | undefined
 let countdownIntervalTimer: ReturnType<typeof setInterval> | undefined
-const activePruneKeys = new Set<string>()
-const probedDmChatKeys = new Set<string>()
 
 function stopMetaListeners(clearState = false) {
   metaEpoch += 1
-  unsubUserChats?.()
-  unsubUserChats = undefined
-  for (const unsub of perChatMetaUnsubs.values()) {
-    unsub()
+  if (metaPollTimer !== undefined) {
+    clearInterval(metaPollTimer)
+    metaPollTimer = undefined
   }
-  perChatMetaUnsubs.clear()
-  if (metaIdlePollTimer !== undefined) {
-    clearInterval(metaIdlePollTimer)
-    metaIdlePollTimer = undefined
-  }
-  releaseFrostRealtimeDb('friends-drawer-dm')
   if (clearState) {
     metaByFriendUid.value = {}
-    probedDmChatKeys.clear()
-  }
-}
-
-function stopActiveMessageListener() {
-  msgEpoch += 1
-  activeMsgUnsub?.()
-  activeMsgUnsub = undefined
-  activeSubscribedChatKey = ''
-  releaseFrostRealtimeDb('friends-drawer-dm-active')
-}
-
-function normalizeRtdbChatMeta(
-  chatKey: string,
-  currentUid: string,
-  raw: Record<string, unknown>,
-  nowMs: number,
-): { friendUid: string; meta: FrostChatMeta; lastExpired: boolean } | undefined {
-  const rawMembers = raw.members as FrostChatMeta['members']
-  const friendUid = extractFriendUidFromChatMembers(rawMembers, currentUid, chatKey)
-  if (!friendUid) return undefined
-  const rawLast = raw.lastMessage as Record<string, unknown> | null | undefined
-  const rawLastSentAt = rawLast && typeof rawLast === 'object' ? normalizeFrostTimestamp(rawLast.sentAt) ?? 0 : 0
-  const lastExpired = Boolean(rawLast && typeof rawLast === 'object' && isDmMessageExpiredForIstDay(rawLastSentAt, nowMs))
-  const rawReadAt = raw.readAt as Record<string, unknown> | undefined
-  const normalizedReadAt: Record<string, number> = {}
-  if (rawReadAt && typeof rawReadAt === 'object') {
-    for (const [k, v] of Object.entries(rawReadAt)) {
-      const ts = normalizeFrostTimestamp(v)
-      if (ts !== undefined) normalizedReadAt[k] = ts
-    }
-  }
-  return {
-    friendUid,
-    lastExpired,
-    meta: {
-      kind: raw.kind === 'group' ? 'group' : 'dm',
-      members: rawMembers,
-      createdAt: normalizeFrostTimestamp(raw.createdAt) ?? 0,
-      lastMessage: rawLast && typeof rawLast === 'object' && !lastExpired
-        ? {
-            sender: typeof rawLast.sender === 'string' ? rawLast.sender : '',
-            content: typeof rawLast.content === 'string' ? rawLast.content : '',
-            sentAt: rawLastSentAt,
-          }
-        : null,
-      readAt: normalizedReadAt,
-    },
   }
 }
 
@@ -256,12 +182,7 @@ export function useFrostDirectMessages(friends: Ref<readonly FrostFriendSummary[
       }
     }
     try {
-      await rtdbRestJson(`frostChats/${encodeURIComponent(chatKey)}/meta/readAt`, {
-        method: 'PATCH',
-        body: {
-          [uid]: now,
-        },
-      })
+      await cfApiJson(`/api/chats/${encodeURIComponent(chatKey)}/read`, { method: 'POST' })
     } catch {
       // Non-fatal if chat does not exist yet
     }
@@ -278,63 +199,6 @@ export function useFrostDirectMessages(friends: Ref<readonly FrostFriendSummary[
     if (countdownIntervalTimer !== undefined) {
       clearInterval(countdownIntervalTimer)
       countdownIntervalTimer = undefined
-    }
-  }
-
-  async function pruneExpiredMessagesInChatKey(
-    chatKey: string,
-    cutoffMs: number,
-    clearLastMessageIfStale: boolean,
-    extraExpiredIds: string[] = [],
-  ): Promise<void> {
-    if (!chatKey) return
-    const lockKey = `${chatKey}:${cutoffMs}`
-    if (activePruneKeys.has(lockKey)) return
-    activePruneKeys.add(lockKey)
-    try {
-      const rawMessages = await rtdbRestJson<Record<string, Partial<FrostDirectMessage>>>(
-        `frostChats/${encodeURIComponent(chatKey)}/messages`,
-      ).catch(() => undefined)
-
-      const idsToDelete = new Set<string>(extraExpiredIds)
-      let allExpired = Boolean(rawMessages)
-      if (rawMessages && typeof rawMessages === 'object') {
-        const entries = Object.entries(rawMessages)
-        if (entries.length === 0) allExpired = false
-        for (const [msgId, entry] of entries) {
-          const sentAt = entry ? normalizeFrostTimestamp(entry.sentAt) ?? 0 : 0
-          if (sentAt < cutoffMs) {
-            idsToDelete.add(msgId)
-          } else {
-            allExpired = false
-          }
-        }
-      } else {
-        allExpired = false
-      }
-
-      if (allExpired && idsToDelete.size > 0) {
-        await rtdbRestJson(`frostChats/${encodeURIComponent(chatKey)}/messages`, {
-          method: 'DELETE',
-        }).catch(() => {})
-      } else if (idsToDelete.size > 0) {
-        await Promise.all(
-          Array.from(idsToDelete).map((msgId) =>
-            rtdbRestJson(
-              `frostChats/${encodeURIComponent(chatKey)}/messages/${encodeURIComponent(msgId)}`,
-              { method: 'DELETE' },
-            ).catch(() => {}),
-          ),
-        )
-      }
-
-      if (clearLastMessageIfStale) {
-        await rtdbRestJson(`frostChats/${encodeURIComponent(chatKey)}/meta/lastMessage`, {
-          method: 'DELETE',
-        }).catch(() => {})
-      }
-    } finally {
-      activePruneKeys.delete(lockKey)
     }
   }
 
@@ -355,18 +219,6 @@ export function useFrostDirectMessages(friends: Ref<readonly FrostFriendSummary[
     metaByFriendUid.value = nextMetas
   }
 
-  async function pruneAllActiveChatsForCutoff(uid: string, cutoffMs: number): Promise<void> {
-    if (!uid) return
-    const entries = Object.entries(metaByFriendUid.value)
-    await Promise.all(
-      entries.map(([friendUid, meta]) => {
-        const lastAt = typeof meta.lastMessage?.sentAt === 'number' ? meta.lastMessage.sentAt : 0
-        const isLastStale = Boolean(meta.lastMessage) && lastAt < cutoffMs
-        return pruneExpiredMessagesInChatKey(getDmChatKey(uid, friendUid), cutoffMs, isLastStale)
-      }),
-    )
-  }
-
   function scheduleNextMidnightReset() {
     clearMidnightResetTimer()
     const uid = myUid.value
@@ -379,109 +231,76 @@ export function useFrostDirectMessages(friends: Ref<readonly FrostFriendSummary[
       const currentUid = myUid.value
       if (currentUid && fireNow >= nextResetAt - 1000) {
         const cutoffMs = getLatestIstMidnightMs(fireNow)
-        prunedCycleKey = `${currentUid}:${cutoffMs}`
         applyLocalIstMidnightCleanup(cutoffMs)
         istResetCountdown.value = formatIstResetCountdown(fireNow)
-        void pruneAllActiveChatsForCutoff(currentUid, cutoffMs)
       }
       scheduleNextMidnightReset()
     }, delayMs)
   }
 
-  async function discoverMissingFriendDmChats(currentUid: string, existingKeys: Set<string>, epoch: number): Promise<void> {
-    const missing = friends.value
-      .map((friend) => getDmChatKey(currentUid, friend.uid))
-      .filter((chatKey) => !existingKeys.has(chatKey) && !probedDmChatKeys.has(chatKey))
-    if (missing.length === 0) return
-
-    for (const chatKey of missing) {
-      probedDmChatKeys.add(chatKey)
-    }
-
-    await Promise.all(
-      missing.map(async (chatKey) => {
-        try {
-          const metaRaw = await rtdbRestJson<Record<string, unknown>>(`frostChats/${encodeURIComponent(chatKey)}/meta`)
-          if (epoch !== metaEpoch || !metaRaw || typeof metaRaw !== 'object') return
-          await rtdbRestJson(`frostUserChats/${encodeURIComponent(currentUid)}/${encodeURIComponent(chatKey)}`, {
-            method: 'PUT',
-            body: true,
-          }).catch(() => {})
-          const nowMs = Date.now()
-          const cutoffMs = getLatestIstMidnightMs(nowMs)
-          const parsed = normalizeRtdbChatMeta(chatKey, currentUid, metaRaw, nowMs)
-          if (!parsed) return
-          metaByFriendUid.value = {
-            ...metaByFriendUid.value,
-            [parsed.friendUid]: parsed.meta,
-          }
-          if (parsed.lastExpired) {
-            void pruneExpiredMessagesInChatKey(chatKey, cutoffMs, true)
-          }
-        } catch {
-          // Chat does not exist yet
-        }
-      }),
-    )
-  }
-
-  async function refreshMetaRestSnapshot(currentUid: string, epoch: number): Promise<void> {
+  async function refreshChatsSnapshot(currentUid: string, epoch: number): Promise<void> {
     if (!currentUid) return
     try {
-      const userChatsRaw = await rtdbRestJson<Record<string, unknown>>(`frostUserChats/${encodeURIComponent(currentUid)}`)
+      const res = await cfApiJson<{
+        chats?: Array<{
+          chatKey: string
+          kind?: 'dm' | 'group'
+          members?: string[]
+          createdAt?: number
+          lastMessage?: FrostChatLastMessage | null
+          readAt?: Record<string, number>
+        }>
+      }>('/api/chats')
       if (epoch !== metaEpoch) return
-      const keySet = new Set<string>()
-      if (userChatsRaw && typeof userChatsRaw === 'object') {
-        for (const [chatKey, active] of Object.entries(userChatsRaw)) {
-          if (active && chatKey) keySet.add(chatKey)
-        }
-      }
-      for (const friend of friends.value) {
-        const dmKey = getDmChatKey(currentUid, friend.uid)
-        if (!keySet.has(dmKey) && !probedDmChatKeys.has(dmKey)) {
-          keySet.add(dmKey)
-          probedDmChatKeys.add(dmKey)
-        }
-      }
-      if (keySet.size === 0) return
-
       const nowMs = Date.now()
-      const cutoffMs = getLatestIstMidnightMs(nowMs)
-      const cycleKey = `${currentUid}:${cutoffMs}`
-      const runCycleSweep = prunedCycleKey !== cycleKey
-      if (runCycleSweep) {
-        prunedCycleKey = cycleKey
-      }
-
-      const settled = await Promise.allSettled(
-        Array.from(keySet).map(async (chatKey) => {
-          const raw = await rtdbRestJson<Record<string, unknown>>(`frostChats/${encodeURIComponent(chatKey)}/meta`)
-          return { chatKey, raw }
-        }),
-      )
-      if (epoch !== metaEpoch) return
-
-      const next: Record<string, FrostChatMeta> = { ...metaByFriendUid.value }
-      for (const item of settled) {
-        if (item.status !== 'fulfilled' || !item.value.raw || typeof item.value.raw !== 'object') continue
-        const { chatKey, raw } = item.value
-        if (!userChatsRaw || !userChatsRaw[chatKey]) {
-          void rtdbRestJson(`frostUserChats/${encodeURIComponent(currentUid)}/${encodeURIComponent(chatKey)}`, {
-            method: 'PUT',
-            body: true,
-          }).catch(() => {})
-        }
-        const parsed = normalizeRtdbChatMeta(chatKey, currentUid, raw, nowMs)
-        if (!parsed) continue
-        next[parsed.friendUid] = parsed.meta
-        if (runCycleSweep || parsed.lastExpired) {
-          void pruneExpiredMessagesInChatKey(chatKey, cutoffMs, parsed.lastExpired)
+      const next: Record<string, FrostChatMeta> = {}
+      for (const chat of res.chats || []) {
+        if (chat.kind && chat.kind !== 'dm' && !chat.chatKey.startsWith('dm__')) continue
+        const friendUid = extractFriendUidFromChatMembers(chat.members, currentUid, chat.chatKey)
+        if (!friendUid) continue
+        const lastExpired = Boolean(chat.lastMessage && isDmMessageExpiredForIstDay(chat.lastMessage.sentAt, nowMs))
+        next[friendUid] = {
+          kind: 'dm',
+          members: chat.members,
+          createdAt: chat.createdAt ?? 0,
+          lastMessage: chat.lastMessage && !lastExpired ? chat.lastMessage : null,
+          readAt: chat.readAt ?? {},
         }
       }
       metaByFriendUid.value = next
     } catch (err) {
       if (epoch === metaEpoch && !dmError.value) {
-        dmError.value = formatDmRtdbError(err, 'Could not sync messages from Firebase RTDB.')
+        dmError.value = formatDmError(err, 'Could not sync chats from Cloudflare.')
+      }
+    }
+  }
+
+  async function loadMessagesForFriend(currentUid: string, friendUid: string, epoch: number): Promise<void> {
+    if (!currentUid || !friendUid) return
+    const chatKey = getDmChatKey(currentUid, friendUid)
+    try {
+      const res = await cfApiJson<{ messages?: FrostDirectMessage[] }>(
+        `/api/chats/${encodeURIComponent(chatKey)}/messages?limit=${FROST_DM_MESSAGE_LIMIT}`,
+      )
+      if (epoch !== msgEpoch) return
+      const cutoffMs = getLatestIstMidnightMs()
+      const list = (res.messages || []).filter((m) => m.sentAt >= cutoffMs)
+      messagesByFriendUid.value = {
+        ...messagesByFriendUid.value,
+        [friendUid]: list,
+      }
+      const latest = list[list.length - 1]
+      if (
+        activeFriendUid.value === friendUid &&
+        latest &&
+        latest.sender !== currentUid &&
+        isDmConversationUnread(metaByFriendUid.value[friendUid], currentUid, cutoffMs)
+      ) {
+        void markConversationRead(friendUid)
+      }
+    } catch (err) {
+      if (epoch === msgEpoch) {
+        dmError.value = formatDmError(err, 'Could not load direct messages.')
       }
     }
   }
@@ -490,163 +309,106 @@ export function useFrostDirectMessages(friends: Ref<readonly FrostFriendSummary[
     stopMetaListeners(!currentUid)
     if (!currentUid) return
     const epoch = metaEpoch
-
-    if (!drawerOpen) {
-      void refreshMetaRestSnapshot(currentUid, epoch)
-      if (typeof window !== 'undefined') {
-        metaIdlePollTimer = setInterval(() => {
-          if (epoch === metaEpoch) {
-            void refreshMetaRestSnapshot(currentUid, epoch)
-          }
-        }, DM_IDLE_POLL_MS)
-      }
-      return
-    }
-
-    try {
-      const rtdb = acquireFrostRealtimeDb('friends-drawer-dm')
-      unsubUserChats = onValue(
-        dbRef(rtdb, `frostUserChats/${currentUid}`),
-        (snapshot) => {
-          if (epoch !== metaEpoch) return
-          const rawKeys = snapshot.val() as Record<string, unknown> | null
-          const activeKeys = new Set<string>()
-          if (rawKeys && typeof rawKeys === 'object') {
-            for (const [chatKey, active] of Object.entries(rawKeys)) {
-              if (active && chatKey) activeKeys.add(chatKey)
-            }
-          }
-
-          for (const [existingKey, unsub] of Array.from(perChatMetaUnsubs.entries())) {
-            if (!activeKeys.has(existingKey)) {
-              unsub()
-              perChatMetaUnsubs.delete(existingKey)
-            }
-          }
-
-          for (const chatKey of activeKeys) {
-            if (perChatMetaUnsubs.has(chatKey)) continue
-            const unsub = onValue(
-              dbRef(rtdb, `frostChats/${chatKey}/meta`),
-              (metaSnap) => {
-                if (epoch !== metaEpoch) return
-                const rawMeta = metaSnap.val() as Record<string, unknown> | null
-                const nowMs = Date.now()
-                const cutoffMs = getLatestIstMidnightMs(nowMs)
-                const cycleKey = `${currentUid}:${cutoffMs}`
-                const runCycleSweep = prunedCycleKey !== cycleKey
-                if (runCycleSweep) {
-                  prunedCycleKey = cycleKey
-                }
-                if (!rawMeta || typeof rawMeta !== 'object') {
-                  const fallbackFriend = extractFriendUidFromChatMembers(undefined, currentUid, chatKey)
-                  if (fallbackFriend && metaByFriendUid.value[fallbackFriend]) {
-                    const next = { ...metaByFriendUid.value }
-                    delete next[fallbackFriend]
-                    metaByFriendUid.value = next
-                  }
-                  return
-                }
-                const parsed = normalizeRtdbChatMeta(chatKey, currentUid, rawMeta, nowMs)
-                if (!parsed) return
-                metaByFriendUid.value = {
-                  ...metaByFriendUid.value,
-                  [parsed.friendUid]: parsed.meta,
-                }
-                if (runCycleSweep || parsed.lastExpired) {
-                  void pruneExpiredMessagesInChatKey(chatKey, cutoffMs, parsed.lastExpired)
-                }
-              },
-              (err) => {
-                if (epoch === metaEpoch && !dmError.value) {
-                  dmError.value = formatDmRtdbError(err, 'Could not sync chat metadata from Firebase RTDB.')
-                }
-              },
-            )
-            perChatMetaUnsubs.set(chatKey, unsub)
-          }
-
-          void discoverMissingFriendDmChats(currentUid, activeKeys, epoch)
-        },
-        (err) => {
-          if (epoch === metaEpoch && !dmError.value) {
-            dmError.value = formatDmRtdbError(err, 'Could not sync chats from Firebase RTDB.')
-          }
-        },
-      )
-    } catch (err) {
-      dmError.value = formatDmRtdbError(err, 'Firebase RTDB unavailable.')
-    }
-  }
-
-  function syncActiveMessageListener(currentUid: string, friendUid: string, streamEnabled: boolean) {
-    if (!currentUid || !friendUid || !streamEnabled) {
-      stopActiveMessageListener()
-      return
-    }
-    const chatKey = getDmChatKey(currentUid, friendUid)
-    if (activeSubscribedChatKey === chatKey && activeMsgUnsub) return
-    stopActiveMessageListener()
-    activeSubscribedChatKey = chatKey
-    const epoch = msgEpoch
-
-    try {
-      const rtdb = acquireFrostRealtimeDb('friends-drawer-dm-active')
-      activeMsgUnsub = onValue(
-        dbQuery(
-          dbRef(rtdb, `frostChats/${chatKey}/messages`),
-          orderByChild('sentAt'),
-          limitToLast(FROST_DM_MESSAGE_LIMIT),
-        ),
-        (snapshot) => {
-          if (epoch !== msgEpoch || activeSubscribedChatKey !== chatKey) return
-          const nowMs = Date.now()
-          const cutoffMs = getLatestIstMidnightMs(nowMs)
-          const rawVal = snapshot.val() as Record<string, Partial<FrostDirectMessage>> | null
-          const raw: Record<string, Partial<FrostDirectMessage>> = {}
-          const expiredIds: string[] = []
-          if (rawVal && typeof rawVal === 'object') {
-            for (const [msgId, data] of Object.entries(rawVal)) {
-              if (!data || typeof data !== 'object') continue
-              const sentAt = normalizeFrostTimestamp(data.sentAt) ?? 0
-              if (isDmMessageExpiredForIstDay(sentAt, nowMs)) {
-                expiredIds.push(msgId)
-              }
-              raw[msgId] = data
-            }
-          }
-          const parsed = parseDmMessages(raw, cutoffMs)
-          if (expiredIds.length > 0) {
-            const clearLast = parsed.length === 0
-            void pruneExpiredMessagesInChatKey(chatKey, cutoffMs, clearLast, expiredIds)
-          }
-          messagesByFriendUid.value = {
-            ...messagesByFriendUid.value,
-            [friendUid]: parsed,
-          }
-          const latest = parsed[parsed.length - 1]
-          if (
-            activeFriendUid.value === friendUid &&
-            latest &&
-            latest.sender !== currentUid &&
-            isDmConversationUnread(metaByFriendUid.value[friendUid], currentUid, cutoffMs)
-          ) {
-            void markConversationRead(friendUid)
-          }
-        },
-        (err) => {
-          if (epoch === msgEpoch) {
-            dmError.value = formatDmRtdbError(err, 'Could not load direct messages from Firebase RTDB.')
-          }
-        },
-      )
-    } catch (err) {
-      dmError.value = formatDmRtdbError(err, 'Firebase RTDB unavailable.')
+    void refreshChatsSnapshot(currentUid, epoch)
+    if (typeof window !== 'undefined') {
+      metaPollTimer = setInterval(() => {
+        if (epoch === metaEpoch) {
+          void refreshChatsSnapshot(currentUid, epoch)
+        }
+      }, drawerOpen ? 20_000 : DM_IDLE_POLL_MS)
     }
   }
 
   if (!initialized) {
     initialized = true
+
+    onFrostCloudflareUserEvent((event) => {
+      const currentUid = myUid.value
+      if (!currentUid) return
+
+      if (event.type === 'dm:message' && typeof event.chatKey === 'string' && event.message) {
+        const msg = event.message as FrostDirectMessage
+        const friendUid = extractFriendUidFromChatMembers(
+          Array.isArray(event.members) ? (event.members as string[]) : undefined,
+          currentUid,
+          event.chatKey,
+        )
+        if (!friendUid) return
+        const cutoffMs = getLatestIstMidnightMs()
+        if (msg.sentAt < cutoffMs) return
+
+        const existing = messagesByFriendUid.value[friendUid] || []
+        if (!existing.some((m) => m.id === msg.id)) {
+          messagesByFriendUid.value = {
+            ...messagesByFriendUid.value,
+            [friendUid]: [...existing, msg].slice(-FROST_DM_MESSAGE_LIMIT),
+          }
+        }
+        const prevMeta = metaByFriendUid.value[friendUid]
+        metaByFriendUid.value = {
+          ...metaByFriendUid.value,
+          [friendUid]: {
+            kind: 'dm',
+            members: prevMeta?.members || [currentUid, friendUid].sort(),
+            createdAt: prevMeta?.createdAt || msg.sentAt,
+            lastMessage: { sender: msg.sender, content: msg.content, sentAt: msg.sentAt },
+            readAt: prevMeta?.readAt || {},
+          },
+        }
+        if (friendsDrawerOpen.value && activeFriendUid.value === friendUid && msg.sender !== currentUid) {
+          void markConversationRead(friendUid)
+        }
+        return
+      }
+
+      if (event.type === 'dm:deleted' && typeof event.chatKey === 'string' && typeof event.messageId === 'string') {
+        const friendUid = extractFriendUidFromChatMembers(undefined, currentUid, event.chatKey)
+        if (!friendUid) return
+        const list = messagesByFriendUid.value[friendUid]
+        if (list) {
+          messagesByFriendUid.value = {
+            ...messagesByFriendUid.value,
+            [friendUid]: list.filter((m) => m.id !== event.messageId),
+          }
+        }
+        return
+      }
+
+      if (event.type === 'dm:edited' && typeof event.chatKey === 'string' && event.message) {
+        const updated = event.message as FrostDirectMessage
+        const friendUid = extractFriendUidFromChatMembers(undefined, currentUid, event.chatKey)
+        if (!friendUid) return
+        const list = messagesByFriendUid.value[friendUid]
+        if (list) {
+          messagesByFriendUid.value = {
+            ...messagesByFriendUid.value,
+            [friendUid]: list.map((m) => (m.id === updated.id ? updated : m)),
+          }
+        }
+        return
+      }
+
+      if (event.type === 'dm:read' && typeof event.chatKey === 'string' && typeof event.uid === 'string') {
+        const friendUid = extractFriendUidFromChatMembers(undefined, currentUid, event.chatKey)
+        if (!friendUid || !metaByFriendUid.value[friendUid]) return
+        const readTs = typeof event.readAt === 'number' ? event.readAt : Date.now()
+        metaByFriendUid.value = {
+          ...metaByFriendUid.value,
+          [friendUid]: {
+            ...metaByFriendUid.value[friendUid],
+            readAt: {
+              ...metaByFriendUid.value[friendUid].readAt,
+              [event.uid]: readTs,
+            },
+          },
+        }
+        return
+      }
+
+      if (event.type === 'dm:meta') {
+        void refreshChatsSnapshot(currentUid, metaEpoch)
+      }
+    })
 
     watch(
       [myUid, friends, friendsDrawerOpen] as const,
@@ -655,9 +417,8 @@ export function useFrostDirectMessages(friends: Ref<readonly FrostFriendSummary[
         const prevDrawer = prev?.[2]
         if (!uid) {
           stopMetaListeners(true)
-          stopActiveMessageListener()
+          msgEpoch += 1
           clearMidnightResetTimer()
-          prunedCycleKey = ''
           messagesByFriendUid.value = {}
           activeFriendUid.value = ''
           return
@@ -667,16 +428,14 @@ export function useFrostDirectMessages(friends: Ref<readonly FrostFriendSummary[
           if (uid !== prevUid) {
             scheduleNextMidnightReset()
           }
-        } else if (friendList.length > 0) {
-          const knownKeys = new Set<string>(
-            Object.keys(metaByFriendUid.value).map((fUid) => getDmChatKey(uid, fUid)),
-          )
-          void discoverMissingFriendDmChats(uid, knownKeys, metaEpoch)
         }
         if (activeFriendUid.value && !friendList.some((f) => f.uid === activeFriendUid.value)) {
           activeFriendUid.value = friendList[0]?.uid || ''
         }
-        syncActiveMessageListener(uid, activeFriendUid.value, drawerOpen)
+        if (drawerOpen && activeFriendUid.value) {
+          msgEpoch += 1
+          void loadMessagesForFriend(uid, activeFriendUid.value, msgEpoch)
+        }
       },
       { immediate: true },
     )
@@ -685,13 +444,16 @@ export function useFrostDirectMessages(friends: Ref<readonly FrostFriendSummary[
       [myUid, activeFriendUid, friendsDrawerOpen] as const,
       ([uid, friendUid, drawerOpen]) => {
         dmError.value = ''
-        syncActiveMessageListener(uid, friendUid, drawerOpen)
         if (drawerOpen) {
           istResetCountdown.value = formatIstResetCountdown()
           if (countdownIntervalTimer === undefined) {
             countdownIntervalTimer = setInterval(() => {
               istResetCountdown.value = formatIstResetCountdown()
             }, 1_000)
+          }
+          if (uid && friendUid) {
+            msgEpoch += 1
+            void loadMessagesForFriend(uid, friendUid, msgEpoch)
           }
         } else {
           stopCountdownTimer()
@@ -706,6 +468,10 @@ export function useFrostDirectMessages(friends: Ref<readonly FrostFriendSummary[
 
   function selectConversation(friendUid: string) {
     activeFriendUid.value = friendUid
+    if (myUid.value && friendUid && friendsDrawerOpen.value) {
+      msgEpoch += 1
+      void loadMessagesForFriend(myUid.value, friendUid, msgEpoch)
+    }
     if (friendUid && myUid.value && isDmConversationUnread(metaByFriendUid.value[friendUid], myUid.value, getLatestIstMidnightMs())) {
       void markConversationRead(friendUid)
     }
@@ -722,59 +488,17 @@ export function useFrostDirectMessages(friends: Ref<readonly FrostFriendSummary[
     dmError.value = ''
     try {
       const chatKey = getDmChatKey(uid, friendUid)
-      const now = Date.now()
       const existingMeta = metaByFriendUid.value[friendUid]
-      const payload = {
-        sender: uid,
-        content,
-        sentAt: now,
-      }
-
-      const pushed = await rtdbRestJson<{ name?: string }>(
-        `frostChats/${encodeURIComponent(chatKey)}/messages`,
+      const res = await cfApiJson<{ message: FrostDirectMessage }>(
+        `/api/chats/${encodeURIComponent(chatKey)}/messages`,
         {
           method: 'POST',
-          body: payload,
+          body: { content },
         },
       )
-      const msgId = pushed?.name || `${now}`
-      const createdAt = existingMeta?.createdAt || now
-
-      await Promise.all([
-        rtdbRestJson(`frostChats/${encodeURIComponent(chatKey)}/meta`, {
-          method: 'PATCH',
-          body: {
-            kind: 'dm',
-            members: {
-              [uid]: true,
-              [friendUid]: true,
-            },
-            createdAt,
-            lastMessage: payload,
-          },
-        }),
-        rtdbRestJson(`frostChats/${encodeURIComponent(chatKey)}/meta/readAt`, {
-          method: 'PATCH',
-          body: {
-            [uid]: now,
-          },
-        }),
-        rtdbRestJson(`frostUserChats/${encodeURIComponent(uid)}/${encodeURIComponent(chatKey)}`, {
-          method: 'PUT',
-          body: true,
-        }),
-        rtdbRestJson(`frostUserChats/${encodeURIComponent(friendUid)}/${encodeURIComponent(chatKey)}`, {
-          method: 'PUT',
-          body: true,
-        }).catch(() => {}),
-      ])
-
-      const created: FrostDirectMessage = {
-        id: msgId,
-        ...payload,
-      }
+      const created = res.message
       const currentList = messagesByFriendUid.value[friendUid] || []
-      if (!currentList.some((m) => m.id === msgId)) {
+      if (!currentList.some((m) => m.id === created.id)) {
         messagesByFriendUid.value = {
           ...messagesByFriendUid.value,
           [friendUid]: [...currentList, created],
@@ -785,18 +509,17 @@ export function useFrostDirectMessages(friends: Ref<readonly FrostFriendSummary[
         [friendUid]: {
           kind: 'dm',
           members: { [uid]: true, [friendUid]: true },
-          createdAt,
-          lastMessage: payload,
+          createdAt: existingMeta?.createdAt || created.sentAt,
+          lastMessage: { sender: created.sender, content: created.content, sentAt: created.sentAt },
           readAt: {
             ...existingMeta?.readAt,
-            [uid]: now,
+            [uid]: created.sentAt,
           },
         },
       }
-
       return created
     } catch (err) {
-      const message = formatDmRtdbError(err, 'Failed to send direct message.')
+      const message = formatDmError(err, 'Failed to send direct message.')
       dmError.value = message
       throw new Error(message)
     } finally {
@@ -810,8 +533,8 @@ export function useFrostDirectMessages(friends: Ref<readonly FrostFriendSummary[
     dmError.value = ''
     try {
       const chatKey = getDmChatKey(uid, friendUid)
-      await rtdbRestJson(
-        `frostChats/${encodeURIComponent(chatKey)}/messages/${encodeURIComponent(messageId)}`,
+      await cfApiJson(
+        `/api/chats/${encodeURIComponent(chatKey)}/messages/${encodeURIComponent(messageId)}`,
         { method: 'DELETE' },
       )
       const currentList = messagesByFriendUid.value[friendUid]
@@ -822,7 +545,7 @@ export function useFrostDirectMessages(friends: Ref<readonly FrostFriendSummary[
         }
       }
     } catch (err) {
-      const message = formatDmRtdbError(err, 'Failed to delete direct message.')
+      const message = formatDmError(err, 'Failed to delete direct message.')
       dmError.value = message
       throw new Error(message)
     }

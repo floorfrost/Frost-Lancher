@@ -1,27 +1,8 @@
-import { getApps } from 'firebase/app'
-import {
-  get as dbGet,
-  ref as dbRef,
-  set as dbSet,
-} from 'firebase/database'
-import type { Unsubscribe as FirestoreUnsubscribe } from 'firebase/firestore'
 import type { FrostLaunchPartnerServer, FrostLaunchPartnerServersPayload } from '@xmcl/runtime-api'
 import { computed, readonly, ref, watch } from 'vue'
 import type { DialogKey } from './dialog'
-import {
-  acquireFrostRealtimeDb,
-  getFrostFirebaseApp,
-  getFrostFirestoreDb,
-  isFrostAdminEmail,
-  releaseFrostRealtimeDb,
-  useFrostAuth,
-} from './frostAuth'
-import {
-  FROST_FIRESTORE_WRITE_TIMEOUT_MS,
-  isPermissionDeniedError,
-  resolveFirestoreActionError,
-  withFirestoreTimeout,
-} from './frostFirestoreSync'
+import { isFrostAdminEmail, useFrostAuth } from './frostAuth'
+import { cfApiJson } from './frostCloudflare'
 
 export const PartnerServersDialogKey: DialogKey<void> = 'manage-partner-servers'
 
@@ -321,9 +302,7 @@ export function decodeFirestorePartnerServersDocument(rawDoc: unknown): PartnerS
   return normalizePartnerServersPayload(decoded)
 }
 
-function loadFirestore() {
-  return import('firebase/firestore')
-}
+const PARTNER_SERVERS_POLL_INTERVAL_MS = 60_000
 
 const initial = readCachedState()
 const partnerState = ref<PartnerServersState>(initial)
@@ -332,7 +311,7 @@ const saveError = ref('')
 
 let watcherInitialized = false
 let unwatchFrostUser: (() => void) | undefined
-let unsubFirestore: FirestoreUnsubscribe | undefined
+let pollTimer: ReturnType<typeof setInterval> | undefined
 let subscriptionEpoch = 0
 let runtimeSyncCallback: ((payload: FrostLaunchPartnerServersPayload) => Promise<void> | void) | undefined
 
@@ -346,6 +325,7 @@ export function buildPartnerServersLaunchPayload(state: PartnerServersState = pa
       port: s.port || 25565,
       ...(s.description ? { description: s.description } : {}),
       ...(s.partnerBenefits ? { partnerBenefits: s.partnerBenefits } : {}),
+      ...(s.updatedAt !== undefined ? { updatedAt: s.updatedAt } : {}),
     }))
 
   return {
@@ -379,22 +359,10 @@ async function applyIncomingPartnerState(candidate: PartnerServersState | undefi
   }
 }
 
-async function fetchPublicPartnerServersFromRest(): Promise<PartnerServersState | undefined> {
-  if (typeof fetch !== 'function' || getApps().length === 0) return undefined
-  const opts = getFrostFirebaseApp().options as { projectId?: string; apiKey?: string } | undefined
-  const projectId = typeof opts?.projectId === 'string' ? opts.projectId.trim() : ''
-  if (!projectId) return undefined
-  const keyQuery = typeof opts?.apiKey === 'string' && opts.apiKey.trim()
-    ? `?key=${encodeURIComponent(opts.apiKey.trim())}`
-    : ''
-  const url =
-    `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}` +
-    `/databases/(default)/documents/${PARTNER_SERVERS_FIRESTORE_COLLECTION}/${PARTNER_SERVERS_FIRESTORE_DOC}${keyQuery}`
+async function fetchPartnerServersFromCloudflare(): Promise<PartnerServersState | undefined> {
   try {
-    const response = await fetch(url, { cache: 'no-store' })
-    if (!response.ok) return undefined
-    const json = await response.json()
-    return decodeFirestorePartnerServersDocument(json)
+    const json = await cfApiJson<unknown>('/api/partner-servers', { auth: false })
+    return normalizePartnerServersPayload(json)
   } catch {
     return undefined
   }
@@ -402,8 +370,10 @@ async function fetchPublicPartnerServersFromRest(): Promise<PartnerServersState 
 
 function stopSubscriptions() {
   subscriptionEpoch += 1
-  unsubFirestore?.()
-  unsubFirestore = undefined
+  if (pollTimer !== undefined) {
+    clearInterval(pollTimer)
+    pollTimer = undefined
+  }
 }
 
 export function resetPartnerServersForTesting() {
@@ -428,37 +398,21 @@ export function usePartnerServers() {
     watcherInitialized = true
     unwatchFrostUser = watch(
       frostUser,
-      (user) => {
+      () => {
         stopSubscriptions()
         saveError.value = ''
 
-        if (getApps().length === 0) return
-
-        if (!user?.uid) {
-          void fetchPublicPartnerServersFromRest().then((remote) => {
-            if (remote) applyIncomingPartnerState(remote)
-          })
-          return
-        }
-
         const epoch = subscriptionEpoch
-        void Promise.all([getFrostFirestoreDb(), loadFirestore()])
-          .then(([db, { doc, onSnapshot }]) => {
-            if (epoch !== subscriptionEpoch) return
-            unsubFirestore = onSnapshot(
-              doc(db, PARTNER_SERVERS_FIRESTORE_COLLECTION, PARTNER_SERVERS_FIRESTORE_DOC),
-              (snap) => {
-                if (!snap.exists()) return
-                applyIncomingPartnerState(normalizePartnerServersPayload(snap.data()))
-              },
-              () => {
-                // Fall back cleanly if Firestore is temporarily offline
-              },
-            )
-          })
-          .catch(() => {
-            // Non-fatal if Firestore unavailable
-          })
+        void fetchPartnerServersFromCloudflare().then((remote) => {
+          if (epoch === subscriptionEpoch && remote) {
+            void applyIncomingPartnerState(remote)
+          }
+        })
+        pollTimer = setInterval(() => {
+          if (epoch === subscriptionEpoch) {
+            void refreshRemotePartnerServers()
+          }
+        }, PARTNER_SERVERS_POLL_INTERVAL_MS)
       },
       { immediate: true },
     )
@@ -499,70 +453,15 @@ export function usePartnerServers() {
     const previous = partnerState.value
 
     try {
-      let firestoreError: unknown
-      let rtdbError: unknown
-
-      const firestoreWrite = withFirestoreTimeout(
-        (async () => {
-          const [db, { doc, setDoc }] = await Promise.all([getFrostFirestoreDb(), loadFirestore()])
-          await setDoc(doc(db, PARTNER_SERVERS_FIRESTORE_COLLECTION, PARTNER_SERVERS_FIRESTORE_DOC), {
-            id: PARTNER_SERVERS_FIRESTORE_DOC,
-            ...payload,
-          })
-        })(),
-        FROST_FIRESTORE_WRITE_TIMEOUT_MS,
-        'Timed out writing Partner Servers to Cloud Firestore.',
-      ).catch((e) => {
-        firestoreError = e
-        throw e
+      const savedRaw = await cfApiJson<unknown>('/api/partner-servers', {
+        method: 'PUT',
+        body: payload,
       })
-
-      const rtdbWrite = withFirestoreTimeout(
-        (async () => {
-          const consumerId = `partner-servers-publish:${payload.updatedAt}`
-          const rtdb = acquireFrostRealtimeDb(consumerId)
-          try {
-            await dbSet(dbRef(rtdb, PARTNER_SERVERS_RTDB_PATH), payload)
-          } finally {
-            releaseFrostRealtimeDb(consumerId)
-          }
-        })(),
-        FROST_FIRESTORE_WRITE_TIMEOUT_MS,
-        'Timed out writing Partner Servers to Firebase Realtime Database.',
-      ).catch((e) => {
-        rtdbError = e
-        throw e
-      })
-
-      firestoreWrite.catch(() => {})
-      rtdbWrite.catch(() => {})
-
-      let savedSomewhere = false
-      try {
-        await Promise.any([firestoreWrite, rtdbWrite])
-        savedSomewhere = true
-      } catch {
-        savedSomewhere = false
-      }
-
-      if (!savedSomewhere) {
-        partnerState.value = previous
-        const err = firestoreError || rtdbError
-        const diagnostic = await resolveFirestoreActionError('ownerUpdates', err)
-        if (diagnostic && diagnostic !== (err instanceof Error ? err.message : '')) {
-          throw new Error(diagnostic)
-        }
-        if (isPermissionDeniedError(err)) {
-          throw new Error(
-            'Firebase permission denied on ownerUpdates. Allow read/write on ownerUpdates (write restricted to floorfrost@gmail.com) in Firebase Console.',
-          )
-        }
-        throw err instanceof Error ? err : new Error('Failed to publish Partner Servers.')
-      }
-
-      await applyIncomingPartnerState(payload, true)
-      return payload
+      const savedState = normalizePartnerServersPayload(savedRaw) ?? payload
+      await applyIncomingPartnerState(savedState, true)
+      return savedState
     } catch (e) {
+      partnerState.value = previous
       saveError.value = e instanceof Error ? e.message : 'Failed to update Partner Servers.'
       throw e
     } finally {
@@ -639,48 +538,19 @@ export function usePartnerServers() {
   }
 
   async function refreshRemotePartnerServers(): Promise<void> {
-    if (getApps().length === 0) return
     try {
-      const user = frostUser.value
-      const candidates: PartnerServersState[] = []
-
-      if (user?.uid) {
-        const [db, { doc, getDoc }] = await Promise.all([getFrostFirestoreDb(), loadFirestore()])
-        const snap = await withFirestoreTimeout(
-          getDoc(doc(db, PARTNER_SERVERS_FIRESTORE_COLLECTION, PARTNER_SERVERS_FIRESTORE_DOC)),
-          FROST_FIRESTORE_WRITE_TIMEOUT_MS,
-          'Timed out loading Partner Servers.',
-        ).catch(() => undefined)
-        if (snap?.exists()) {
-          const decoded = normalizePartnerServersPayload(snap.data())
-          if (decoded) candidates.push(decoded)
-        }
-      }
-
-      const restData = await fetchPublicPartnerServersFromRest()
-      if (restData) candidates.push(restData)
-
-      if (isFrostAdminEmail(user?.email)) {
-        const consumerId = `partner-servers-read:${Date.now()}`
-        try {
-          const rtdb = acquireFrostRealtimeDb(consumerId)
-          const rtdbSnap = await dbGet(dbRef(rtdb, PARTNER_SERVERS_RTDB_PATH)).catch(() => undefined)
-          if (rtdbSnap?.exists()) {
-            const decoded = normalizePartnerServersPayload(rtdbSnap.val())
-            if (decoded) candidates.push(decoded)
-          }
-        } finally {
-          releaseFrostRealtimeDb(consumerId)
-        }
-      }
-
-      const newest = candidates.sort((a, b) => b.updatedAt - a.updatedAt)[0]
-      if (newest) {
-        await applyIncomingPartnerState(newest)
+      const remote = await fetchPartnerServersFromCloudflare()
+      if (remote) {
+        await applyIncomingPartnerState(remote)
       }
     } catch {
       // Non-fatal if offline
     }
+  }
+
+  async function removePartnerServer(id: string): Promise<PartnerServersState> {
+    const next = partnerState.value.servers.filter((s) => s.id !== id)
+    return savePartnerServersList(next)
   }
 
   return {
@@ -693,6 +563,7 @@ export function usePartnerServers() {
     saveError: readonly(saveError),
     savePartnerServersList,
     addPartnerServer,
+    removePartnerServer,
     refreshRemotePartnerServers,
     getLaunchPayload: () => buildPartnerServersLaunchPayload(partnerState.value),
   }

@@ -1,7 +1,6 @@
-import { getApps } from 'firebase/app'
-import type { Firestore } from 'firebase/firestore'
 import { computed, readonly, ref, watch } from 'vue'
-import { getFrostFirestoreDb, useFrostAuth } from './frostAuth'
+import { useFrostAuth } from './frostAuth'
+import { cfApiJson } from './frostCloudflare'
 
 export interface SavedCapeItem {
   id: string
@@ -56,7 +55,7 @@ export function toggleCapeSelection(currentCapeId: string | undefined, capeId: s
 
 /**
  * Converts local launcher media/asset URLs (http://launcher/..., http://xmcl.runtime/...,
- * localhost, or relative paths) into portable data URLs so remote players can fetch them from Firestore.
+ * localhost, or relative paths) into portable data URLs so remote players can fetch them from Cloudflare.
  */
 export async function toPortableSkinUrl(url: string | undefined): Promise<string | undefined> {
   if (!url) return undefined
@@ -123,15 +122,6 @@ function writeCachedCustomCapes(items: SavedCapeItem[]) {
   window.localStorage.setItem(FROST_CUSTOM_CAPES_STORAGE_KEY, JSON.stringify(items))
 }
 
-function loadFirestore() {
-  return import('firebase/firestore')
-}
-
-async function getFrostFirestore(): Promise<Firestore | undefined> {
-  if (getApps().length === 0) return undefined
-  return getFrostFirestoreDb()
-}
-
 const wardrobe = ref<WardrobeState>(readCachedWardrobe())
 const localCapes = ref<SavedCapeItem[]>(readCachedCustomCapes())
 const userRemoteCapes = ref<SavedCapeItem[]>([])
@@ -144,47 +134,38 @@ export function useFrostCosmetics() {
   const { frostUser } = useFrostAuth()
 
   async function refreshSharedCatalog() {
-    const db = await getFrostFirestore()
-    if (!db) {
-      syncStatus.value = 'offline'
-      return
-    }
     syncStatus.value = 'syncing'
     syncError.value = ''
     try {
-      const { collection, getDocs, limit, orderBy, query } = await loadFirestore()
-      const skinsSnap = await getDocs(query(collection(db, 'communitySkins'), orderBy('createdAt', 'desc'), limit(50)))
-      sharedSkins.value = skinsSnap.docs.map((d) => d.data() as SavedSkinItem)
+      const res = await cfApiJson<{ skins?: SavedSkinItem[] }>('/api/community-skins', { auth: false })
+      sharedSkins.value = Array.isArray(res.skins) ? res.skins : []
       syncStatus.value = 'synced'
     } catch (e) {
       syncStatus.value = 'offline'
-      syncError.value = e instanceof Error ? e.message : 'Could not load shared wardrobe from Firebase.'
+      syncError.value = e instanceof Error ? e.message : 'Could not load shared wardrobe from Cloudflare.'
     }
   }
 
   async function loadUserWardrobe(uid: string) {
-    const db = await getFrostFirestore()
-    if (!db) return
+    if (!uid) return
     try {
-      const { collection, doc, getDoc, getDocs, limit, orderBy, query } = await loadFirestore()
-      const [wardrobeSnap, capesSnap] = await Promise.all([
-        getDoc(doc(db, 'users', uid, 'wardrobe', 'data')),
-        getDocs(query(collection(db, 'users', uid, 'customCapes'), orderBy('createdAt', 'desc'), limit(50))),
-      ])
-      userRemoteCapes.value = capesSnap.docs
-        .map((d) => d.data() as SavedCapeItem)
-        .filter((c) => Boolean(c && c.id && c.url && !c.builtIn))
-      if (wardrobeSnap.exists()) {
-        const data = wardrobeSnap.data() as Partial<WardrobeState>
+      const res = await cfApiJson<{
+        wardrobe?: WardrobeState
+        customCapes?: SavedCapeItem[]
+      }>('/api/wardrobe')
+      if (Array.isArray(res.customCapes)) {
+        userRemoteCapes.value = res.customCapes.filter((c) => Boolean(c && c.id && c.url && !c.builtIn))
+      }
+      if (res.wardrobe && (res.wardrobe.equippedCapeId || res.wardrobe.equippedSkinId)) {
         const remote: WardrobeState = {
-          equippedCapeId: typeof data.equippedCapeId === 'string' ? data.equippedCapeId : undefined,
-          equippedSkinId: typeof data.equippedSkinId === 'string' ? data.equippedSkinId : undefined,
+          equippedCapeId: typeof res.wardrobe.equippedCapeId === 'string' ? res.wardrobe.equippedCapeId : undefined,
+          equippedSkinId: typeof res.wardrobe.equippedSkinId === 'string' ? res.wardrobe.equippedSkinId : undefined,
         }
         wardrobe.value = remote
         writeCachedWardrobe(remote)
       }
     } catch (e) {
-      syncError.value = e instanceof Error ? e.message : 'Could not load equipped items from Firebase.'
+      syncError.value = e instanceof Error ? e.message : 'Could not load equipped items from Cloudflare.'
     }
   }
 
@@ -193,28 +174,20 @@ export function useFrostCosmetics() {
     writeCachedWardrobe(next)
     const uid = frostUser.value?.uid
     if (!uid) return
-    const db = await getFrostFirestore()
-    if (!db) {
-      syncStatus.value = 'offline'
-      return
-    }
     syncStatus.value = 'syncing'
     syncError.value = ''
     try {
-      const { doc, setDoc } = await loadFirestore()
-      await setDoc(
-        doc(db, 'users', uid, 'wardrobe', 'data'),
-        {
+      await cfApiJson('/api/wardrobe', {
+        method: 'PUT',
+        body: {
           equippedCapeId: next.equippedCapeId ?? null,
           equippedSkinId: next.equippedSkinId ?? null,
-          updatedAt: Date.now(),
         },
-        { merge: true },
-      )
+      })
       syncStatus.value = 'synced'
     } catch (e) {
       syncStatus.value = 'offline'
-      syncError.value = e instanceof Error ? e.message : 'Failed to save to Firebase.'
+      syncError.value = e instanceof Error ? e.message : 'Failed to save wardrobe to Cloudflare.'
     }
   }
 
@@ -286,18 +259,17 @@ export function useFrostCosmetics() {
     writeCachedCustomCapes(localCapes.value)
     if (uid) {
       userRemoteCapes.value = [item, ...userRemoteCapes.value]
-    }
-    const db = await getFrostFirestore()
-    if (db && uid) {
       syncStatus.value = 'syncing'
       syncError.value = ''
       try {
-        const { doc, setDoc } = await loadFirestore()
-        await setDoc(doc(db, 'users', uid, 'customCapes', id), item)
+        await cfApiJson('/api/capes', {
+          method: 'POST',
+          body: item,
+        })
         syncStatus.value = 'synced'
       } catch (e) {
         syncStatus.value = 'offline'
-        syncError.value = e instanceof Error ? e.message : 'Failed to upload cape to Firebase.'
+        syncError.value = e instanceof Error ? e.message : 'Failed to upload cape to Cloudflare.'
       }
     }
     if (equipNow) {
@@ -310,17 +282,17 @@ export function useFrostCosmetics() {
 
   async function removeCustomCape(capeId: string) {
     const uid = frostUser.value?.uid
-    const db = await getFrostFirestore()
-    if (db && uid) {
+    if (uid) {
       syncStatus.value = 'syncing'
       syncError.value = ''
       try {
-        const { deleteDoc, doc } = await loadFirestore()
-        await deleteDoc(doc(db, 'users', uid, 'customCapes', capeId))
+        await cfApiJson(`/api/capes/${encodeURIComponent(capeId)}`, {
+          method: 'DELETE',
+        })
         syncStatus.value = 'synced'
       } catch (e) {
         syncStatus.value = 'idle'
-        syncError.value = e instanceof Error ? e.message : 'Failed to remove cape from Firebase.'
+        syncError.value = e instanceof Error ? e.message : 'Failed to remove cape from Cloudflare.'
         return
       }
     }
@@ -348,17 +320,18 @@ export function useFrostCosmetics() {
       createdAt: Date.now(),
     }
     sharedSkins.value = [entry, ...sharedSkins.value.filter((s) => s.id !== id)]
-    const db = await getFrostFirestore()
-    if (db && frostUser.value?.uid) {
+    if (frostUser.value?.uid) {
       syncStatus.value = 'syncing'
       syncError.value = ''
       try {
-        const { doc, setDoc } = await loadFirestore()
-        await setDoc(doc(db, 'communitySkins', id), entry)
+        await cfApiJson('/api/community-skins', {
+          method: 'POST',
+          body: entry,
+        })
         syncStatus.value = 'synced'
       } catch (e) {
         syncStatus.value = 'offline'
-        syncError.value = e instanceof Error ? e.message : 'Failed to save skin to Firebase.'
+        syncError.value = e instanceof Error ? e.message : 'Failed to save skin to Cloudflare.'
       }
     }
     if (equipped) {
@@ -371,26 +344,21 @@ export function useFrostCosmetics() {
 
   async function publishPlayerCosmetics(username: string, skinUrl?: string, slim = false, capeUrlOverride?: string) {
     const cleanName = username.trim()
-    if (!cleanName) return
-    const db = await getFrostFirestore()
-    if (!db || !frostUser.value?.uid) return
+    if (!cleanName || !frostUser.value?.uid) return
     try {
-      const { doc, setDoc } = await loadFirestore()
       const [portableSkin, portableCape] = await Promise.all([
         toPortableSkinUrl(skinUrl),
         toPortableSkinUrl(capeUrlOverride ?? activeCapeUrl.value),
       ])
-      await setDoc(
-        doc(db, 'playerCosmetics', cleanName.toLowerCase()),
-        {
+      await cfApiJson(`/api/player-cosmetics/${encodeURIComponent(cleanName.toLowerCase())}`, {
+        method: 'PUT',
+        body: {
           username: cleanName,
           skinUrl: portableSkin || null,
           slim,
           capeUrl: portableCape || null,
-          updatedAt: Date.now(),
         },
-        { merge: true },
-      )
+      })
     } catch (e) {
       syncError.value = e instanceof Error ? e.message : 'Failed to publish player cosmetics.'
     }

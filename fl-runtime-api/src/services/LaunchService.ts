@@ -185,6 +185,7 @@ export interface FrostLaunchPartnerServer {
   port: number
   description?: string
   partnerBenefits?: string
+  updatedAt?: number
 }
 
 export interface FrostLaunchPartnerServersPayload {

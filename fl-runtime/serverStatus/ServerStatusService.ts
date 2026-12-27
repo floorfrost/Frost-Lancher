@@ -60,32 +60,35 @@ export class ServerStatusService extends AbstractService implements IServerStatu
   /**
    * Resolve the real connection target for a Minecraft server address.
    *
-   * When the user did not provide an explicit port and the host is a domain
-   * name (not an IP literal), look up the `_minecraft._tcp.<host>` SRV record,
-   * mirroring the vanilla client. Many servers — especially those behind a
-   * proxy like `je.czumc.cn` — only publish an SRV record and have no A record
-   * on the bare host, so a direct connect would fail with `ENOTFOUND`.
+   * When the port is omitted or uses Minecraft's default `25565` and the host
+   * is a domain name (not an IP literal), look up the `_minecraft._tcp.<host>`
+   * SRV record, mirroring the vanilla Java client. Many servers — especially
+   * hosted or proxied domains like `play.huntermc.online` — only publish an SRV
+   * record and have no A record on the bare host, so direct connect fails with
+   * `ENOTFOUND`.
    *
    * Falls back to `host:25565` when there is no SRV record or the lookup fails.
    */
   private async resolveServerAddress(host: string, port: number | undefined): Promise<{ host: string; port: number }> {
-    if (port === undefined && isIP(host) === 0) {
+    const cleanHost = host.trim().replace(/^\[|\]$/g, '')
+    if ((port === undefined || port === 25565) && isIP(cleanHost) === 0) {
       try {
-        const records = await resolveSrv(`_minecraft._tcp.${host}`)
+        const records = await resolveSrv(`_minecraft._tcp.${cleanHost}`)
         if (records.length > 0) {
           // Prefer the lowest priority, then the highest weight, matching the
           // SRV record selection rules from RFC 2782.
           const best = records.reduce((a, b) =>
             (b.priority < a.priority || (b.priority === a.priority && b.weight > a.weight)) ? b : a)
-          this.log(`Resolved SRV record for ${host}: ${best.name}:${best.port}`)
-          return { host: best.name, port: best.port }
+          const resolvedHost = best.name.replace(/\.$/, '') || cleanHost
+          this.log(`Resolved SRV record for ${cleanHost}: ${resolvedHost}:${best.port}`)
+          return { host: resolvedHost, port: best.port }
         }
-      } catch (e) {
+      } catch {
         // No SRV record (ENODATA/ENOTFOUND) or lookup failure — fall back to the
         // bare host on the default port below.
       }
     }
-    return { host, port: port ?? 25565 }
+    return { host: cleanHost, port: port ?? 25565 }
   }
 
   async pingServer(options: PingServerOptions) {

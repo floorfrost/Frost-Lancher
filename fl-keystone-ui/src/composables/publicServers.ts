@@ -471,6 +471,7 @@ export function usePublicServers() {
   const { activePartnerServers } = usePartnerServers()
   const customServers = useLocalStorage<PublicServer[]>('frost_custom_servers', [])
   const favoriteServerIds = useLocalStorage<string[]>('frost_server_favorites', [])
+  const hiddenServerIds = useLocalStorage<string[]>('frost_hidden_servers', [])
   const cachedStatuses = useLocalStorage<Record<string, {
     online: boolean
     players: { online: number; max: number; sample?: Array<{ name: string; id: string }> }
@@ -483,14 +484,18 @@ export function usePublicServers() {
   }>>('frost_public_servers_cache', {})
 
   const allServers = computed<PublicServer[]>(() => {
-    const partnerServers = activePartnerServers.value.map(partnerEntryToPublicServer)
+    const hidden = new Set(hiddenServerIds.value)
+    const partnerServers = activePartnerServers.value
+      .map(partnerEntryToPublicServer)
+      .filter((s) => !hidden.has(s.id))
     const partnerAddresses = new Set(
       partnerServers.map((s) => `${s.host.toLowerCase()}:${s.port ?? 25565}`),
     )
+    const visibleCustom = customServers.value.filter((s) => !hidden.has(s.id))
     const regularDefaultServers = DEFAULT_SERVERS.filter(
-      (s) => !s.partner && !partnerAddresses.has(`${s.host.toLowerCase()}:${s.port ?? 25565}`),
+      (s) => !s.partner && !hidden.has(s.id) && !partnerAddresses.has(`${s.host.toLowerCase()}:${s.port ?? 25565}`),
     )
-    return [...partnerServers, ...customServers.value, ...regularDefaultServers]
+    return [...partnerServers, ...visibleCustom, ...regularDefaultServers]
   })
 
   // Live statuses map
@@ -537,10 +542,14 @@ export function usePublicServers() {
       for (const entry of list) {
         const pub = partnerEntryToPublicServer(entry)
         ensureServerStatusEntry(pub)
-        void pingSingleServer(pub, false)
+        void pingSingleServer(pub, true)
       }
     },
   )
+
+  const REALTIME_ONLINE_TTL_MS = 15 * 1000
+  const REALTIME_OFFLINE_TTL_MS = 4 * 1000
+  let isPollingLive = false
 
   async function pingSingleServer(server: PublicServer, force = false): Promise<void> {
     const key = `${server.host}:${server.port ?? 25565}`
@@ -553,8 +562,13 @@ export function usePublicServers() {
       lastPingTime: 0,
     }
 
-    // Reuse if recent within 2 minutes unless forced
-    if (!force && current.lastPingTime && Date.now() - current.lastPingTime < 2 * 60 * 1000) {
+    if (current.pinging) {
+      return
+    }
+
+    // Use short real-time TTLs (especially when offline so recoveries show immediately)
+    const freshTtl = current.online ? REALTIME_ONLINE_TTL_MS : REALTIME_OFFLINE_TTL_MS
+    if (!force && current.lastPingTime && Date.now() - current.lastPingTime < freshTtl) {
       return
     }
 
@@ -566,7 +580,7 @@ export function usePublicServers() {
     try {
       const result: ServerStatus = await pingServer({
         host: server.host,
-        port: server.port ?? 25565,
+        ...(server.port && server.port !== 25565 ? { port: server.port } : {}),
       })
 
       const isOnline = (result.ping >= 0 || (result.players && result.players.online >= 0))
@@ -630,6 +644,21 @@ export function usePublicServers() {
     }
   }
 
+  async function pingLiveServers(targets?: PublicServer[]): Promise<void> {
+    if (isRefreshingAll.value || isPollingLive) return
+    isPollingLive = true
+    try {
+      const list = (targets && targets.length > 0 ? targets : allServers.value).slice()
+      const chunkSize = 3
+      for (let i = 0; i < list.length; i += chunkSize) {
+        const chunk = list.slice(i, i + chunkSize)
+        await Promise.allSettled(chunk.map(s => pingSingleServer(s, true)))
+      }
+    } finally {
+      isPollingLive = false
+    }
+  }
+
   function addCustomServer(server: Omit<PublicServer, 'id' | 'custom'>): PublicServer {
     const newServer: PublicServer = {
       ...server,
@@ -656,6 +685,17 @@ export function usePublicServers() {
   function removeCustomServer(id: string): void {
     customServers.value = customServers.value.filter(s => s.id !== id)
     favoriteServerIds.value = favoriteServerIds.value.filter(fid => fid !== id)
+  }
+
+  function hideServer(id: string): void {
+    if (!hiddenServerIds.value.includes(id)) {
+      hiddenServerIds.value = [...hiddenServerIds.value, id]
+    }
+    favoriteServerIds.value = favoriteServerIds.value.filter(fid => fid !== id)
+  }
+
+  function restoreHiddenServers(): void {
+    hiddenServerIds.value = []
   }
 
   function getServerStatus(server: PublicServer): PublicServerStatus {
@@ -686,15 +726,19 @@ export function usePublicServers() {
     allServers,
     customServers,
     favoriteServerIds,
+    hiddenServerIds,
     statusMap,
     isRefreshingAll,
     isFavorite,
     toggleFavorite,
     pingSingleServer,
     pingAllServers,
+    pingLiveServers,
     addCustomServer,
     editCustomServer,
     removeCustomServer,
+    hideServer,
+    restoreHiddenServers,
     getServerStatus,
   }
 }

@@ -3,66 +3,39 @@ import { computed, ref, type Ref } from 'vue'
 import type { FrostLaunchPartnerServersPayload } from '@xmcl/runtime-api'
 
 const mockState = vi.hoisted(() => ({
-  appsCount: 1,
-  firestoreDocs: new Map<string, Record<string, unknown>>(),
-  firestoreSnapshots: [] as Array<(snap: { exists: () => boolean; data: () => Record<string, unknown> }) => void>,
-  firestoreSetDocShouldFail: false,
-  firestoreSetDocShouldHang: false,
-  rtdbWrites: [] as Array<{ path: string; value: unknown }>,
-  rtdbReadValue: undefined as unknown,
+  remoteState: undefined as Record<string, unknown> | undefined,
+  putCalls: [] as Array<Record<string, unknown>>,
+  putShouldFail: false,
   storage: new Map<string, string>(),
 }))
 
 const mockFrostUser: Ref<{ uid: string; email?: string | null } | null> = ref(null)
 
-vi.mock('firebase/app', () => ({
-  getApps: () => Array.from({ length: mockState.appsCount }, (_, i) => ({ name: `app-${i}` })),
-}))
-
-vi.mock('firebase/database', () => ({
-  get: vi.fn(async () => ({
-    exists: () => mockState.rtdbReadValue !== undefined,
-    val: () => mockState.rtdbReadValue,
-  })),
-  ref: vi.fn((_db: unknown, path: string) => ({ path })),
-  set: vi.fn(async (target: { path: string }, value: unknown) => {
-    mockState.rtdbWrites.push({ path: target.path, value })
-  }),
-}))
-
-vi.mock('firebase/firestore', () => ({
-  doc: vi.fn((_db: unknown, collectionName: string, docId: string) => ({
-    key: `${collectionName}/${docId}`,
-    collectionName,
-    docId,
-  })),
-  getDoc: vi.fn(async (target: { key: string }) => ({
-    exists: () => mockState.firestoreDocs.has(target.key),
-    data: () => mockState.firestoreDocs.get(target.key) ?? {},
-  })),
-  onSnapshot: vi.fn((_target: unknown, onNext: (snap: { exists: () => boolean; data: () => Record<string, unknown> }) => void) => {
-    mockState.firestoreSnapshots.push(onNext)
-    return () => {}
-  }),
-  setDoc: vi.fn(async (target: { key: string }, data: Record<string, unknown>) => {
-    if (mockState.firestoreSetDocShouldFail) {
-      throw new Error('offline')
+const cfApiJsonMock = vi.hoisted(() =>
+  vi.fn(async (path: string, options?: { method?: string; body?: Record<string, unknown> }) => {
+    const method = options?.method ?? 'GET'
+    if (path === '/api/partner-servers' && method === 'PUT') {
+      if (mockState.putShouldFail) {
+        throw new Error('Cloudflare Worker write failed')
+      }
+      const payload = (options?.body ?? {}) as Record<string, unknown>
+      mockState.putCalls.push(payload)
+      mockState.remoteState = payload
+      return payload
     }
-    if (mockState.firestoreSetDocShouldHang) {
-      return new Promise<void>(() => {})
+    if (path === '/api/partner-servers' && method === 'GET') {
+      return mockState.remoteState ?? null
     }
-    mockState.firestoreDocs.set(target.key, data)
+    return null
   }),
+)
+
+vi.mock('./frostCloudflare', () => ({
+  cfApiJson: cfApiJsonMock,
 }))
 
 vi.mock('./frostAuth', () => ({
-  acquireFrostRealtimeDb: vi.fn(() => ({})),
-  getFrostFirebaseApp: vi.fn(() => ({
-    options: { projectId: 'frost-test-project', apiKey: 'test-key' },
-  })),
-  getFrostFirestoreDb: vi.fn(async () => ({})),
   isFrostAdminEmail: vi.fn((email?: string | null) => (email ?? '').trim().toLowerCase() === 'floorfrost@gmail.com'),
-  releaseFrostRealtimeDb: vi.fn(),
   useFrostAuth: vi.fn(() => ({
     frostUser: mockFrostUser,
     isAdmin: computed(() => (mockFrostUser.value?.email ?? '').trim().toLowerCase() === 'floorfrost@gmail.com'),
@@ -76,9 +49,6 @@ import {
   formatPartnerServerAddress,
   normalizePartnerServersPayload,
   parsePartnerServerAddress,
-  PARTNER_SERVERS_FIRESTORE_COLLECTION,
-  PARTNER_SERVERS_FIRESTORE_DOC,
-  PARTNER_SERVERS_RTDB_PATH,
   PARTNER_SERVERS_STORAGE_KEY,
   registerPartnerServersRuntimeSync,
   resetPartnerServersForTesting,
@@ -87,15 +57,12 @@ import {
 
 describe('partnerServers', () => {
   beforeEach(() => {
-    mockState.appsCount = 1
-    mockState.firestoreDocs.clear()
-    mockState.firestoreSnapshots = []
-    mockState.firestoreSetDocShouldFail = false
-    mockState.firestoreSetDocShouldHang = false
-    mockState.rtdbWrites = []
-    mockState.rtdbReadValue = undefined
+    mockState.remoteState = undefined
+    mockState.putCalls = []
+    mockState.putShouldFail = false
     mockState.storage.clear()
     mockFrostUser.value = null
+    cfApiJsonMock.mockClear()
     vi.unstubAllGlobals()
 
     Object.defineProperty(globalThis, 'window', {
@@ -215,7 +182,7 @@ describe('partnerServers', () => {
     expect(normalized?.servers).toEqual([])
   })
 
-  it('blocks non-admin writes and allows admin add/pause/remove with Firestore, RTDB, localStorage, and runtime sync', async () => {
+  it('blocks non-admin writes and allows admin add/pause/remove with Cloudflare Worker, localStorage, and runtime sync', async () => {
     const syncedPayloads: FrostLaunchPartnerServersPayload[] = []
     registerPartnerServersRuntimeSync((payload) => {
       syncedPayloads.push(payload)
@@ -251,57 +218,52 @@ describe('partnerServers', () => {
     await savePartnerServersList(partnerServers.value.filter((s) => s.id !== 'second-partner'))
     expect(partnerServers.value.map((s) => s.id)).toEqual(['darksmp'])
 
-    // Verify persistence targets
-    const docKey = `${PARTNER_SERVERS_FIRESTORE_COLLECTION}/${PARTNER_SERVERS_FIRESTORE_DOC}`
-    expect(mockState.firestoreDocs.has(docKey)).toBe(true)
-    expect(mockState.rtdbWrites.some((w) => w.path === PARTNER_SERVERS_RTDB_PATH)).toBe(true)
+    // Verify Cloudflare Worker PUT, localStorage cache, and runtime sync
+    expect(mockState.putCalls.length).toBe(3)
+    expect(cfApiJsonMock).toHaveBeenCalledWith('/api/partner-servers', expect.objectContaining({ method: 'PUT' }))
     expect(mockState.storage.get(PARTNER_SERVERS_STORAGE_KEY)).toBeTruthy()
     expect(syncedPayloads.length).toBeGreaterThanOrEqual(3)
     expect(syncedPayloads.at(-1)?.servers.map((s) => s.id)).toEqual(['darksmp'])
   })
 
-  it('falls back to RTDB when Firestore write fails and applies remote snapshot updates', async () => {
+  it('preserves previous state when Cloudflare PUT fails and applies remote updates on refresh', async () => {
     const syncedPayloads: FrostLaunchPartnerServersPayload[] = []
     registerPartnerServersRuntimeSync((payload) => {
       syncedPayloads.push(payload)
     })
 
     mockFrostUser.value = { uid: 'admin-1', email: 'floorfrost@gmail.com' }
-    const { addPartnerServer, partnerServers } = usePartnerServers()
+    const { addPartnerServer, refreshRemotePartnerServers, partnerServers, saveError } = usePartnerServers()
 
-    mockState.firestoreSetDocShouldFail = true
-    await addPartnerServer({ name: 'RTDB Partner', address: 'rtdb.example.net' })
-    expect(partnerServers.value.map((s) => s.host)).toContain('rtdb.example.net')
-    expect(mockState.rtdbWrites.some((w) => w.path === PARTNER_SERVERS_RTDB_PATH)).toBe(true)
+    mockState.putShouldFail = true
+    await expect(addPartnerServer({ name: 'Fail Partner', address: 'fail.example.net' })).rejects.toThrow(
+      'Cloudflare Worker write failed',
+    )
+    expect(saveError.value).toContain('Cloudflare Worker write failed')
+    expect(partnerServers.value.map((s) => s.id)).toEqual(['darksmp'])
 
-    // Allow async subscription listener setup
-    await new Promise((r) => setTimeout(r, 0))
-    expect(mockState.firestoreSnapshots.length).toBeGreaterThan(0)
+    mockState.remoteState = {
+      configured: true,
+      updatedAt: Date.now() + 10_000,
+      servers: [
+        {
+          id: 'darksmp',
+          name: 'Dark SMP',
+          host: 'dark.mcwrite.net',
+          port: 20024,
+          enabled: true,
+        },
+        {
+          id: 'remote-smp',
+          name: 'Remote SMP',
+          host: 'remote.example.net',
+          port: 25570,
+          enabled: true,
+        },
+      ],
+    }
 
-    mockState.firestoreSnapshots[0]({
-      exists: () => true,
-      data: () => ({
-        configured: true,
-        updatedAt: Date.now() + 10_000,
-        servers: [
-          {
-            id: 'darksmp',
-            name: 'Dark SMP',
-            host: 'dark.mcwrite.net',
-            port: 20024,
-            enabled: true,
-          },
-          {
-            id: 'remote-smp',
-            name: 'Remote SMP',
-            host: 'remote.example.net',
-            port: 25570,
-            enabled: true,
-          },
-        ],
-      }),
-    })
-
+    await refreshRemotePartnerServers()
     expect(partnerServers.value.map((s) => s.id)).toEqual(['darksmp', 'remote-smp'])
     expect(syncedPayloads.at(-1)?.servers.map((s) => s.id)).toEqual(['darksmp', 'remote-smp'])
   })
@@ -348,76 +310,44 @@ describe('partnerServers', () => {
     ).rejects.toThrow(/already exists/i)
   })
 
-  it('completes IP edits via RTDB without waiting for hanging Firestore and picks newest updatedAt across sources', async () => {
+  it('applies newer IP edits from Cloudflare Worker on refresh without reading Firebase directly', async () => {
     mockFrostUser.value = { uid: 'admin-1', email: 'floorfrost@gmail.com' }
     const { savePartnerServersList, refreshRemotePartnerServers, partnerServers } = usePartnerServers()
 
-    mockState.firestoreSetDocShouldHang = true
     await savePartnerServersList([
       {
         ...partnerServers.value[0],
-        host: 'rtdb-fast.darksmp.net',
+        host: 'cf-saved.darksmp.net',
         port: 25580,
       },
     ])
 
     expect(partnerServers.value[0]).toMatchObject({
       id: 'darksmp',
-      host: 'rtdb-fast.darksmp.net',
+      host: 'cf-saved.darksmp.net',
       port: 25580,
     })
-    expect(mockState.rtdbWrites.at(-1)?.path).toBe(PARTNER_SERVERS_RTDB_PATH)
 
-    // Simulate stale Firestore SDK + 403 Firestore REST + newer RTDB payload
     const baseTime = Date.now() + 50_000
-    const docKey = `${PARTNER_SERVERS_FIRESTORE_COLLECTION}/${PARTNER_SERVERS_FIRESTORE_DOC}`
-    mockState.firestoreDocs.set(docKey, {
+    mockState.remoteState = {
       configured: true,
       updatedAt: baseTime,
       servers: [
         {
           id: 'darksmp',
           name: 'Dark SMP',
-          host: 'stale-firestore.example.net',
-          port: 25565,
-          enabled: true,
-        },
-      ],
-    })
-    mockState.rtdbReadValue = {
-      configured: true,
-      updatedAt: baseTime + 5_000,
-      servers: [
-        {
-          id: 'darksmp',
-          name: 'Dark SMP',
-          host: 'newest-rtdb.darksmp.net',
+          host: 'newest-cf.darksmp.net',
           port: 25599,
           enabled: true,
         },
       ],
     }
 
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (input: string | URL) => {
-        const url = String(input)
-        if (url.includes('firestore.googleapis.com')) {
-          return { ok: false, status: 403, json: async () => ({}) } as Response
-        }
-        return {
-          ok: true,
-          status: 200,
-          json: async () => mockState.rtdbReadValue,
-        } as Response
-      }),
-    )
-
     await refreshRemotePartnerServers()
     expect(partnerServers.value).toHaveLength(1)
     expect(partnerServers.value[0]).toMatchObject({
       id: 'darksmp',
-      host: 'newest-rtdb.darksmp.net',
+      host: 'newest-cf.darksmp.net',
       port: 25599,
     })
   })

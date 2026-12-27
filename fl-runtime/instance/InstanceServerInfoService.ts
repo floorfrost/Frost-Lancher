@@ -44,7 +44,19 @@ export class InstanceServerInfoService extends AbstractService implements IInsta
     const infos = await this.read(instancePath)
     const built = buildServerInfo({ name: name ?? host, host, port, icon, acceptTextures })
     this.log(`Built server entry: ${JSON.stringify({ name: built.name, ip: built.ip, ownKeys: Object.keys(built) })}`)
-    infos.push(built)
+    const existingIdx = findServerIndex(infos, host, port)
+    if (existingIdx >= 0) {
+      const existing = infos[existingIdx]
+      infos[existingIdx] = buildServerInfo({
+        name: name || existing.name,
+        host,
+        port,
+        icon: icon ?? existing.icon,
+        acceptTextures: (acceptTextures ?? existing.acceptTextures) as 0 | 1,
+      })
+    } else {
+      infos.push(built)
+    }
     await this.write(instancePath, infos)
     await this.pushState(instancePath, infos)
   }
@@ -190,10 +202,11 @@ function splitIp(ip: string): { host: string; port?: number } {
 }
 
 function findServerIndex(infos: ServerInfo[], host: string, port: number | undefined, name?: string): number {
+  const normalizedHost = host.trim().toLowerCase()
   const wantedPort = port ?? 25565
   return infos.findIndex((s) => {
     const parsed = splitIp(s.ip)
-    if (parsed.host !== host) return false
+    if (parsed.host.trim().toLowerCase() !== normalizedHost) return false
     if ((parsed.port ?? 25565) !== wantedPort) return false
     if (name !== undefined && s.name !== name) return false
     return true

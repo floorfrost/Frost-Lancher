@@ -74,14 +74,19 @@
         @wheel="onWheel"
       />
     </v-menu>
-    <audio ref="audio" :src="currentUrl" :preload="userWantsPlaying ? 'auto' : 'metadata'" />
+    <audio
+      ref="audio"
+      :src="currentUrl"
+      :loop="currentBackgroundMusics.length <= 1"
+      :preload="userWantsPlaying ? 'auto' : 'metadata'"
+      @ended="onTrackEnded"
+    />
   </div>
 </template>
 <script lang="ts" setup>
 import { injection } from '@/util/inject'
 import { useLocalStorage, useMediaControls } from '@vueuse/core'
 import { getBackgroundMusicDisplayName, kTheme } from '@/composables/theme'
-import { useRenderPause } from '@/composables/renderPause'
 
 defineProps<{}>()
 
@@ -172,23 +177,6 @@ watch(currentUrl, (url) => {
   }
 })
 
-const { hasRunningGame } = useRenderPause()
-
-let lastState = undefined as boolean | undefined
-watch(
-  hasRunningGame,
-  (running, wasRunning) => {
-    if (running && !wasRunning) {
-      lastState = playing.value
-      audio.value?.pause()
-    } else if (!running && wasRunning) {
-      if (lastState) {
-        tryPlay()
-      }
-    }
-  },
-)
-
 watch(volume, (v) => {
   localStorage.setItem('audioVolume', v.toString())
 })
@@ -236,14 +224,25 @@ const prev = async () => {
   }
 }
 
+let handlingEnded = false
+async function onTrackEnded() {
+  if (handlingEnded || !userWantsPlaying.value) return
+  handlingEnded = true
+  try {
+    if (currentBackgroundMusics.value.length > 1) {
+      await next()
+    } else if (audio.value) {
+      audio.value.currentTime = 0
+      await tryPlay()
+    }
+  } finally {
+    handlingEnded = false
+  }
+}
+
 watch(ended, (isEnded) => {
   if (isEnded) {
-    if (currentBackgroundMusics.value.length > 1) {
-      next()
-    } else if (audio.value && userWantsPlaying.value) {
-      audio.value.currentTime = 0
-      tryPlay()
-    }
+    void onTrackEnded()
   }
 })
 

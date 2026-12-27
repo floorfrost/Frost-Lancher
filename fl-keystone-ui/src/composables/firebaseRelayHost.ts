@@ -1,27 +1,13 @@
-import {
-  onChildAdded,
-  onDisconnect,
-  push,
-  ref as dbRef,
-  remove,
-  set,
-  update,
-  type Unsubscribe,
-} from 'firebase/database'
 import { computed, onScopeDispose, readonly, ref, watch, type Ref } from 'vue'
 import type { Peer } from '@xmcl/runtime-api'
 import type {
-  FirebaseRelayDirection,
-  FirebaseRelayFrame,
   FirebaseRelayRendererCommand,
   FirebaseRelayStatus,
 } from '../../../fl-electron-app/multiplayerFirebaseRelay'
-import { acquireFrostRealtimeDb, getFrostRealtimeDb, releaseFrostRealtimeDb } from './frostAuth'
+import { onTogetherRoomRelayEvent, sendTogetherRoomRelayMessage } from './frostCloudflare'
 import { acquireTogetherRoomsSync, releaseTogetherRoomsSync, useFrostFriends } from './frostFriends'
 
 const RELAY_FALLBACK_DELAY_MS = 5_000
-const DELETE_FLUSH_MS = 250
-const DELETE_BATCH_MAX = 24
 
 const DEFAULT_RELAY_STATUS: FirebaseRelayStatus = {
   mode: 'none',
@@ -60,215 +46,96 @@ export function useFirebaseRelayHost() {
     return
   }
 
-  const requestUnsubs = new Map<string, Unsubscribe>()
-  const streamUnsubs = new Map<string, () => void>()
-  const activeTunnelRooms = new Set<string>()
+  const watchedRooms = new Set<string>()
+  const watchedStreams = new Set<string>()
   const activeGuestStreamRooms = new Map<string, string>()
 
-  function updateRelayRtdbLease() {
-    if (
-      requestUnsubs.size > 0 ||
-      streamUnsubs.size > 0 ||
-      activeTunnelRooms.size > 0 ||
-      activeGuestStreamRooms.size > 0
-    ) {
-      acquireFrostRealtimeDb('firebase-relay-host')
-    } else {
-      releaseFrostRealtimeDb('firebase-relay-host')
+  const disposeRelayEvents = onTogetherRoomRelayEvent((evt) => {
+    if (evt.type === 'relay-request-open') {
+      if (!watchedRooms.has(evt.roomId) || !evt.streamId || !evt.port) return
+      multiplayerFirebaseRelay?.emitEvent({
+        type: 'request-open',
+        roomId: evt.roomId,
+        streamId: evt.streamId,
+        fromPeerId: evt.fromPeerId || '',
+        port: evt.port,
+      })
+      return
     }
-  }
-
-  function stopStreamWatch(streamKey: string) {
-    const dispose = streamUnsubs.get(streamKey)
-    if (dispose) {
-      streamUnsubs.delete(streamKey)
-      dispose()
+    if (evt.type === 'relay-stream-frame' && evt.direction && evt.frame) {
+      const streamKey = `${evt.roomId}:${evt.streamId}:${evt.direction}`
+      if (!watchedStreams.has(streamKey)) return
+      multiplayerFirebaseRelay?.emitEvent({
+        type: 'stream-frame',
+        roomId: evt.roomId,
+        streamId: evt.streamId,
+        direction: evt.direction,
+        frame: evt.frame,
+      })
     }
-  }
-
-  function watchStream(roomId: string, streamId: string, direction: FirebaseRelayDirection) {
-    const streamKey = `${roomId}:${streamId}:${direction}`
-    if (streamUnsubs.has(streamKey)) return
-    const rtdb = getFrostRealtimeDb()
-    const dirRef = dbRef(rtdb, `togetherRoomTunnels/${roomId}/streams/${streamId}/${direction}`)
-    let pendingDelete: Record<string, null> = {}
-    let pendingCount = 0
-    let flushTimer: ReturnType<typeof setTimeout> | undefined
-
-    const flushDeletes = () => {
-      if (flushTimer) {
-        clearTimeout(flushTimer)
-        flushTimer = undefined
-      }
-      if (pendingCount === 0) return
-      const batch = pendingDelete
-      pendingDelete = {}
-      pendingCount = 0
-      void update(dirRef, batch).catch(() => {})
-    }
-
-    const unsub = onChildAdded(
-      dirRef,
-      (snap) => {
-        const frame = snap.val() as FirebaseRelayFrame | null
-        if (!frame || typeof frame.s !== 'number') return
-        multiplayerFirebaseRelay?.emitEvent({
-          type: 'stream-frame',
-          roomId,
-          streamId,
-          direction,
-          frame,
-        })
-        if (snap.key) {
-          pendingDelete[snap.key] = null
-          pendingCount++
-          if (pendingCount >= DELETE_BATCH_MAX) {
-            flushDeletes()
-          } else if (!flushTimer) {
-            flushTimer = setTimeout(flushDeletes, DELETE_FLUSH_MS)
-          }
-        }
-      },
-      (err) => {
-        multiplayerFirebaseRelay?.emitEvent({
-          type: 'error',
-          roomId,
-          streamId,
-          error: err.message,
-        })
-      },
-    )
-
-    streamUnsubs.set(streamKey, () => {
-      unsub()
-      if (flushTimer) {
-        clearTimeout(flushTimer)
-        flushTimer = undefined
-      }
-      pendingDelete = {}
-      pendingCount = 0
-    })
-  }
+  })
 
   function handleCommand(cmd: FirebaseRelayRendererCommand) {
-    const rtdb = acquireFrostRealtimeDb('firebase-relay-host')
-
     if (cmd.type === 'watch-requests') {
-      if (requestUnsubs.has(cmd.roomId)) return
-      activeTunnelRooms.add(cmd.roomId)
-      const roomTunnelRef = dbRef(rtdb, `togetherRoomTunnels/${cmd.roomId}`)
-      void onDisconnect(roomTunnelRef).remove().catch(() => {})
-      const reqRef = dbRef(rtdb, `togetherRoomTunnels/${cmd.roomId}/requests`)
-      const unsub = onChildAdded(
-        reqRef,
-        (snap) => {
-          const val = snap.val() as {
-            streamId?: string
-            fromPeerId?: string
-            port?: number
-            state?: string
-          } | null
-          if (!val || val.state !== 'open' || !val.streamId || !val.port) return
-          multiplayerFirebaseRelay?.emitEvent({
-            type: 'request-open',
-            roomId: cmd.roomId,
-            streamId: val.streamId,
-            fromPeerId: val.fromPeerId || '',
-            port: val.port,
-          })
-          if (snap.key) {
-            void remove(dbRef(rtdb, `togetherRoomTunnels/${cmd.roomId}/requests/${snap.key}`)).catch(() => {})
-          }
-        },
-        (err) => {
-          multiplayerFirebaseRelay?.emitEvent({
-            type: 'error',
-            roomId: cmd.roomId,
-            error: err.message,
-          })
-        },
-      )
-      requestUnsubs.set(cmd.roomId, unsub)
-      updateRelayRtdbLease()
+      watchedRooms.add(cmd.roomId)
+      sendTogetherRoomRelayMessage(cmd.roomId, {
+        type: 'relay-watch-requests',
+      })
       return
     }
 
     if (cmd.type === 'unwatch-room') {
-      const reqUnsub = requestUnsubs.get(cmd.roomId)
-      if (reqUnsub) {
-        requestUnsubs.delete(cmd.roomId)
-        reqUnsub()
+      watchedRooms.delete(cmd.roomId)
+      for (const key of Array.from(watchedStreams)) {
+        if (key.startsWith(`${cmd.roomId}:`)) {
+          watchedStreams.delete(key)
+        }
       }
-      for (const key of Array.from(streamUnsubs.keys())) {
-        if (key.startsWith(`${cmd.roomId}:`)) stopStreamWatch(key)
+      for (const [streamId, roomId] of Array.from(activeGuestStreamRooms.entries())) {
+        if (roomId === cmd.roomId) {
+          activeGuestStreamRooms.delete(streamId)
+        }
       }
-      activeTunnelRooms.delete(cmd.roomId)
-      if (cmd.cleanupRoom) {
-        void onDisconnect(dbRef(rtdb, `togetherRoomTunnels/${cmd.roomId}`)).cancel().catch(() => {})
-        void remove(dbRef(rtdb, `togetherRoomTunnels/${cmd.roomId}`)).catch(() => {})
-      }
-      updateRelayRtdbLease()
       return
     }
 
     if (cmd.type === 'open-stream') {
       activeGuestStreamRooms.set(cmd.streamId, cmd.roomId)
-      const streamRoot = dbRef(rtdb, `togetherRoomTunnels/${cmd.roomId}/streams/${cmd.streamId}`)
-      const reqItemRef = dbRef(rtdb, `togetherRoomTunnels/${cmd.roomId}/requests/${cmd.streamId}`)
-      void onDisconnect(streamRoot).remove().catch(() => {})
-      void onDisconnect(reqItemRef).remove().catch(() => {})
-      watchStream(cmd.roomId, cmd.streamId, 's2c')
-      updateRelayRtdbLease()
-      void set(reqItemRef, {
+      watchedStreams.add(`${cmd.roomId}:${cmd.streamId}:s2c`)
+      sendTogetherRoomRelayMessage(cmd.roomId, {
+        type: 'relay-open-stream',
         streamId: cmd.streamId,
         fromPeerId: cmd.fromPeerId,
         port: cmd.port,
-        state: 'open',
-        createdAt: Date.now(),
-      }).catch((err) => {
-        multiplayerFirebaseRelay?.emitEvent({
-          type: 'error',
-          roomId: cmd.roomId,
-          streamId: cmd.streamId,
-          error: err instanceof Error ? err.message : String(err),
-        })
       })
       return
     }
 
     if (cmd.type === 'watch-stream') {
-      watchStream(cmd.roomId, cmd.streamId, cmd.direction)
-      updateRelayRtdbLease()
+      watchedStreams.add(`${cmd.roomId}:${cmd.streamId}:${cmd.direction}`)
       return
     }
 
     if (cmd.type === 'push-frame') {
-      const dirRef = dbRef(
-        rtdb,
-        `togetherRoomTunnels/${cmd.roomId}/streams/${cmd.streamId}/${cmd.direction}`,
-      )
-      void push(dirRef, cmd.frame).catch((err) => {
-        multiplayerFirebaseRelay?.emitEvent({
-          type: 'error',
-          roomId: cmd.roomId,
-          streamId: cmd.streamId,
-          error: err instanceof Error ? err.message : String(err),
-        })
+      sendTogetherRoomRelayMessage(cmd.roomId, {
+        type: 'relay-frame',
+        streamId: cmd.streamId,
+        direction: cmd.direction,
+        frame: cmd.frame,
       })
       return
     }
 
     if (cmd.type === 'close-stream') {
-      stopStreamWatch(`${cmd.roomId}:${cmd.streamId}:c2s`)
-      stopStreamWatch(`${cmd.roomId}:${cmd.streamId}:s2c`)
+      watchedStreams.delete(`${cmd.roomId}:${cmd.streamId}:c2s`)
+      watchedStreams.delete(`${cmd.roomId}:${cmd.streamId}:s2c`)
       activeGuestStreamRooms.delete(cmd.streamId)
       if (cmd.removeData) {
-        void onDisconnect(dbRef(rtdb, `togetherRoomTunnels/${cmd.roomId}/streams/${cmd.streamId}`)).cancel().catch(() => {})
-        void onDisconnect(dbRef(rtdb, `togetherRoomTunnels/${cmd.roomId}/requests/${cmd.streamId}`)).cancel().catch(() => {})
-        void remove(dbRef(rtdb, `togetherRoomTunnels/${cmd.roomId}/streams/${cmd.streamId}`)).catch(() => {})
-        void remove(dbRef(rtdb, `togetherRoomTunnels/${cmd.roomId}/requests/${cmd.streamId}`)).catch(() => {})
+        sendTogetherRoomRelayMessage(cmd.roomId, {
+          type: 'relay-close-stream',
+          streamId: cmd.streamId,
+        })
       }
-      updateRelayRtdbLease()
     }
   }
 
@@ -282,17 +149,13 @@ export function useFirebaseRelayHost() {
   const disposeCommands = multiplayerFirebaseRelay.onCommand(handleCommand)
 
   const cleanupOnUnload = () => {
-    if (activeTunnelRooms.size === 0 && activeGuestStreamRooms.size === 0) return
-    try {
-      const rtdb = getFrostRealtimeDb()
-      for (const roomId of activeTunnelRooms) {
-        void remove(dbRef(rtdb, `togetherRoomTunnels/${roomId}`)).catch(() => {})
-      }
-      for (const [streamId, roomId] of activeGuestStreamRooms) {
-        void remove(dbRef(rtdb, `togetherRoomTunnels/${roomId}/streams/${streamId}`)).catch(() => {})
-        void remove(dbRef(rtdb, `togetherRoomTunnels/${roomId}/requests/${streamId}`)).catch(() => {})
-      }
-    } catch {}
+    for (const [streamId, roomId] of activeGuestStreamRooms) {
+      sendTogetherRoomRelayMessage(roomId, {
+        type: 'relay-close-stream',
+        streamId,
+      })
+    }
+    activeGuestStreamRooms.clear()
   }
 
   if (typeof window !== 'undefined') {
@@ -307,12 +170,11 @@ export function useFirebaseRelayHost() {
     }
     cleanupOnUnload()
     multiplayerFirebaseRelay?.setReady(false)
+    disposeRelayEvents()
     disposeStatus()
     disposeCommands()
-    for (const unsub of requestUnsubs.values()) unsub()
-    requestUnsubs.clear()
-    for (const key of Array.from(streamUnsubs.keys())) stopStreamWatch(key)
-    releaseFrostRealtimeDb('firebase-relay-host')
+    watchedRooms.clear()
+    watchedStreams.clear()
   })
 }
 

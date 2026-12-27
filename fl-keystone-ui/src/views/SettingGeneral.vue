@@ -8,18 +8,40 @@
       <template #title>
         <v-icon start size="small" color="primary">ac_unit</v-icon>
         Frost Launcher Account
+        <v-chip
+          v-if="frostUser && !frostUser.emailVerified"
+          size="x-small"
+          color="warning"
+          variant="tonal"
+          class="ml-2 font-weight-bold"
+        >
+          Unverified
+        </v-chip>
       </template>
       <template #action>
-        <v-btn
-          v-if="frostUser"
-          data-testid="setting-frost-signout"
-          color="error"
-          variant="tonal"
-          @click="signOutFrost()"
-        >
-          <v-icon start size="small">logout</v-icon>
-          Sign Out
-        </v-btn>
+        <div class="flex items-center gap-2">
+          <v-btn
+            v-if="frostUser && !frostUser.emailVerified"
+            data-testid="setting-frost-verify-email"
+            color="primary"
+            variant="tonal"
+            :loading="authLoading"
+            @click="onVerifyExistingEmail"
+          >
+            <v-icon start size="small">mark_email_read</v-icon>
+            Verify Email
+          </v-btn>
+          <v-btn
+            v-if="frostUser"
+            data-testid="setting-frost-signout"
+            color="error"
+            variant="tonal"
+            @click="signOutFrost()"
+          >
+            <v-icon start size="small">logout</v-icon>
+            Sign Out
+          </v-btn>
+        </div>
       </template>
     </SettingItem>
 
@@ -313,6 +335,7 @@ import { useGameDirectory, useSettings } from '../composables/setting'
 import { useBigPicture } from '@/composables/bigPicture'
 import { useGamepad } from '@/composables/gamepad'
 import { useFrostAuth } from '@/composables/frostAuth'
+import { useNotifier } from '@/composables/notifier'
 import { ShareOwnerUpdateDialogKey } from '@/composables/ownerUpdates'
 import {
   PartnerServersDialogKey,
@@ -320,7 +343,39 @@ import {
   usePartnerServers,
 } from '@/composables/partnerServers'
 
-const { frostUser, isAdmin, signOutFrost } = useFrostAuth()
+const {
+  frostUser,
+  isAdmin,
+  loading: authLoading,
+  verificationMessage: authVerificationMessage,
+  error: authError,
+  sendVerificationForCurrentUser,
+  checkEmailVerification,
+  signOutFrost,
+} = useFrostAuth()
+const { notify } = useNotifier()
+
+async function onVerifyExistingEmail() {
+  const alreadyVerified = await checkEmailVerification({ silent: true })
+  if (alreadyVerified && frostUser.value?.emailVerified) {
+    notify({ level: 'success', title: 'Email verified' })
+    return
+  }
+  const sent = await sendVerificationForCurrentUser()
+  if (sent) {
+    notify({
+      level: 'info',
+      title: 'Verification email sent',
+      body: authVerificationMessage.value || 'Open the verification link in your inbox.',
+    })
+  } else if (authError.value) {
+    notify({
+      level: 'error',
+      title: 'Could not send verification email',
+      body: authError.value,
+    })
+  }
+}
 const { show: showShareUpdateDialog } = useDialog(ShareOwnerUpdateDialogKey)
 const { show: showPartnerServersDialog } = useDialog(PartnerServersDialogKey)
 const { activePartnerServers } = usePartnerServers()

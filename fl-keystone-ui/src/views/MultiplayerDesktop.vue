@@ -530,7 +530,7 @@
                     class="oc-status-pill is-xs"
                     :class="activeJoinEndpoint.via === 'relay' ? 'is-brand' : 'is-success'"
                   >
-                    {{ activeJoinEndpoint.via === 'relay' ? 'Firebase Relay' : 'Direct P2P' }}
+                    {{ activeJoinEndpoint.via === 'relay' ? 'Cloudflare Relay' : 'Direct P2P' }}
                   </span>
                   <button
                     type="button"
@@ -603,7 +603,7 @@
                           : activeGroupHostedServer.status === 'starting' || activeGroupHostedServer.ready === false
                             ? 'Host Server Booting...'
                             : hostPeerConnectionState === 'failed'
-                              ? 'Activating Firebase Relay...'
+                              ? 'Activating Cloudflare Relay...'
                               : 'Connecting P2P / Relay...'
                       }}
                     </span>
@@ -615,8 +615,8 @@
                         : activeGroupHostedServer.status === 'starting' || activeGroupHostedServer.ready === false
                           ? 'Host started the Minecraft server and it is still loading world files. Join button will appear automatically as soon as it finishes booting.'
                           : hostPeerConnectionState === 'failed'
-                            ? 'Direct P2P was blocked by NAT — switching automatically to Firebase Relay Tunnel...'
-                            : 'Trying direct P2P first, with automatic Firebase Relay fallback if needed...'
+                            ? 'Direct P2P was blocked by NAT — switching automatically to Cloudflare Relay Tunnel...'
+                            : 'Trying direct P2P first, with automatic Cloudflare Relay fallback if needed...'
                     }}
                   </div>
                 </div>
@@ -683,7 +683,7 @@
               <div class="text-xs text-[var(--oc-text-secondary)] mt-0.5">
                 {{
                   group
-                    ? 'Players currently connected in this Firebase group'
+                    ? 'Players currently connected in this Frost group'
                     : 'Create a group, start a server (Paper / Spigot / Fabric / Vanilla), and invite friends.'
                 }}
               </div>
@@ -725,7 +725,7 @@
                     class="oc-status-pill is-xs is-success"
                   >
                     <v-icon size="12">swap_horiz</v-icon>
-                    <span>Firebase Relay</span>
+                    <span>Cloudflare Relay</span>
                   </span>
                   <span
                     v-else-if="peer.connectionState && peer.connectionState !== 'connecting' && peer.connectionState !== 'new'"
@@ -1155,7 +1155,7 @@
             <div class="oc-mp-panel p-4">
               <div class="text-sm font-semibold text-[var(--oc-text)] mb-1">Custom TURN Relay (Optional)</div>
               <div class="text-xs text-[var(--oc-text-secondary)] mb-3">
-                Built-in Firebase Relay connects friends automatically whenever Direct P2P is blocked by strict NAT or CGNAT. Add a Custom TURN server only if you run your own coturn relay.
+                Built-in Cloudflare Relay connects friends automatically whenever Direct P2P is blocked by strict NAT or CGNAT. Add a Custom TURN server only if you run your own coturn relay.
               </div>
               <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
                 <div class="oc-field">

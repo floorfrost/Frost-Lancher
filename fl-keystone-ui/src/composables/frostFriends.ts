@@ -1,29 +1,14 @@
-import {
-  get as dbGet,
-  onValue,
-  ref as dbRef,
-  remove as dbRemove,
-  runTransaction,
-  set as dbSet,
-  update as dbUpdate,
-  type Unsubscribe,
-} from 'firebase/database'
 import { computed, readonly, ref, watch } from 'vue'
-import {
-  acquireFrostRealtimeDb,
-  deriveFrostFriendCode,
-  releaseFrostRealtimeDb,
-  rtdbRestJson,
-  useFrostAuth,
-} from './frostAuth'
+import { deriveFrostFriendCode, useFrostAuth } from './frostAuth'
+import { cfApiJson, onFrostCloudflareUserEvent } from './frostCloudflare'
 import { useFriendsDrawer } from './friendsDrawer'
 
 export const FROST_FRIEND_REQUESTS_FIRESTORE_COLLECTION = 'friendRequests'
 export const FROST_ONLINE_STALE_MS = 10 * 60_000
 const PRESENCE_STALE_TICK_MS = 60_000
-const FRIENDS_IDLE_POLL_MS = 30_000
+const FRIENDS_POLL_MS = 45_000
 
-function formatRtdbActionError(err: unknown, fallback: string): string {
+function formatCfActionError(err: unknown, fallback: string): string {
   if (err instanceof Error && err.message.trim()) return err.message
   return fallback
 }
@@ -254,24 +239,19 @@ const presenceNow = ref(Date.now())
 let watcherStarted = false
 let staleTickerTimer: ReturnType<typeof setInterval> | undefined
 let socialPollTimer: ReturnType<typeof setInterval> | undefined
+let roomsPollTimer: ReturnType<typeof setInterval> | undefined
+let unsubUserHub: (() => void) | undefined
 let friendSyncEpoch = 0
-let unsubRelations: Unsubscribe | undefined
-let unsubUsersDirectory: Unsubscribe | undefined
-let unsubInvites: Unsubscribe | undefined
+let roomsSyncEpoch = 0
 const togetherRoomsConsumers = new Set<string>()
 const togetherRoomsEnabled = computed(() => togetherRoomsConsumers.size > 0)
 
 function stopSocialListeners(clearState = false) {
   friendSyncEpoch += 1
-  unsubRelations?.()
-  unsubRelations = undefined
-  unsubUsersDirectory?.()
-  unsubUsersDirectory = undefined
   if (socialPollTimer !== undefined) {
     clearInterval(socialPollTimer)
     socialPollTimer = undefined
   }
-  releaseFrostRealtimeDb('friends-drawer-social')
   if (clearState) {
     rawRelations.value = []
     usersById.value = {}
@@ -279,16 +259,14 @@ function stopSocialListeners(clearState = false) {
 }
 
 function stopTogetherRoomsListener() {
-  unsubInvites?.()
-  unsubInvites = undefined
+  roomsSyncEpoch += 1
+  if (roomsPollTimer !== undefined) {
+    clearInterval(roomsPollTimer)
+    roomsPollTimer = undefined
+  }
   myGroups.value = []
   groupInvites.value = []
   roomsById.value = {}
-}
-
-function stopListeners() {
-  stopSocialListeners(true)
-  stopTogetherRoomsListener()
 }
 
 export function acquireTogetherRoomsSync(consumerId: string): void {
@@ -299,56 +277,9 @@ export function releaseTogetherRoomsSync(consumerId: string): void {
   togetherRoomsConsumers.delete(consumerId)
 }
 
-function normalizeRtdbUserProfile(uid: string, raw: Record<string, unknown>): FrostUserProfile {
-  const email = typeof raw.email === 'string' ? raw.email : ''
-  const displayName = (typeof raw.displayName === 'string' && raw.displayName) || email.split('@')[0] || 'Player'
-  return {
-    uid: (typeof raw.uid === 'string' && raw.uid) || uid,
-    displayName,
-    displayNameLower: (typeof raw.displayNameLower === 'string' && raw.displayNameLower) || displayName.toLowerCase(),
-    email,
-    emailLower: (typeof raw.emailLower === 'string' && raw.emailLower) || email.toLowerCase(),
-    friendCode: (typeof raw.friendCode === 'string' && raw.friendCode) || deriveFrostFriendCode(uid),
-    ...(typeof raw.photoURL === 'string' && raw.photoURL ? { photoURL: raw.photoURL } : {}),
-    updatedAt: normalizeFrostTimestamp(raw.updatedAt) ?? 0,
-    online: raw.online === true,
-    ...(normalizeFrostTimestamp(raw.lastSeen) !== undefined ? { lastSeen: normalizeFrostTimestamp(raw.lastSeen) } : {}),
-  }
-}
-
-function normalizeRtdbRelations(
-  myUid: string,
-  rawMap: Record<string, unknown> | null,
-): FrostFriendRelation[] {
-  if (!rawMap || typeof rawMap !== 'object') return []
-  const list: FrostFriendRelation[] = []
-  for (const [pairId, val] of Object.entries(rawMap)) {
-    if (!val || typeof val !== 'object') continue
-    const entry = val as Partial<FrostFriendRelation>
-    if (!entry.fromUid || !entry.toUid) continue
-    const participants = Array.isArray(entry.participants)
-      ? entry.participants
-      : [entry.fromUid, entry.toUid].filter(Boolean)
-    if (!participants.includes(myUid) && entry.fromUid !== myUid && entry.toUid !== myUid) {
-      continue
-    }
-    list.push({
-      id: pairId,
-      participants,
-      fromUid: entry.fromUid,
-      fromName: entry.fromName || 'Player',
-      fromEmail: entry.fromEmail || '',
-      fromCode: entry.fromCode || deriveFrostFriendCode(entry.fromUid),
-      toUid: entry.toUid,
-      toName: entry.toName || 'Player',
-      toEmail: entry.toEmail || '',
-      toCode: entry.toCode || deriveFrostFriendCode(entry.toUid),
-      status: entry.status === 'accepted' ? 'accepted' : 'pending',
-      createdAt: normalizeFrostTimestamp(entry.createdAt) ?? 0,
-      updatedAt: normalizeFrostTimestamp(entry.updatedAt) ?? 0,
-    })
-  }
-  return list
+export type RawTogetherRoomRecord = Partial<FrostGroupInvite> & {
+  status?: string
+  invitedUids?: unknown
 }
 
 function isUserInvited(invitedUids: unknown, uid: string): boolean {
@@ -359,12 +290,7 @@ function isUserInvited(invitedUids: unknown, uid: string): boolean {
   return false
 }
 
-export type RawTogetherRoomRecord = Partial<FrostGroupInvite> & {
-  status?: string
-  invitedUids?: unknown
-}
-
-/** Split Firebase `togetherRooms` into owned saved groups (including offline/closed ones) and active friend invites. */
+/** Split Together rooms into owned saved groups (including offline/closed ones) and active friend invites. */
 export function classifyTogetherRooms(
   raw: Record<string, RawTogetherRoomRecord> | null | undefined,
   myUid: string,
@@ -409,45 +335,45 @@ export function useFrostFriends() {
   const { frostUser } = useFrostAuth()
   const { isOpen: friendsDrawerOpen } = useFriendsDrawer()
 
-  async function refreshFriendsRestSnapshot(uid: string, epoch: number): Promise<void> {
+  async function refreshFriendsSnapshot(uid: string, epoch: number): Promise<void> {
     if (!uid) return
     try {
-      const relMap = await rtdbRestJson<Record<string, unknown>>('friendRequests')
+      const res = await cfApiJson<{
+        relations?: FrostFriendRelation[]
+        profiles?: Record<string, FrostUserProfile>
+      }>('/api/friends')
       if (epoch !== friendSyncEpoch) return
-      const relations = normalizeRtdbRelations(uid, relMap)
-      rawRelations.value = relations
-      friendsError.value = ''
-
-      const acceptedFriendUids = Array.from(
-        new Set(
-          relations
-            .filter((rel) => rel.status === 'accepted')
-            .map((rel) => (rel.fromUid === uid ? rel.toUid : rel.fromUid))
-            .filter(Boolean),
-        ),
-      )
-      if (acceptedFriendUids.length === 0) return
-      const profileResults = await Promise.allSettled(
-        acceptedFriendUids.map(async (friendUid) => {
-          const raw = await rtdbRestJson<Record<string, unknown>>(`frostUsers/${encodeURIComponent(friendUid)}`)
-          return raw ? normalizeRtdbUserProfile(friendUid, raw) : undefined
-        }),
-      )
-      if (epoch !== friendSyncEpoch) return
-      const next = { ...usersById.value }
-      let changed = false
-      for (const result of profileResults) {
-        if (result.status === 'fulfilled' && result.value) {
-          next[result.value.uid] = result.value
-          changed = true
+      rawRelations.value = Array.isArray(res.relations) ? res.relations : []
+      if (res.profiles && typeof res.profiles === 'object') {
+        usersById.value = {
+          ...usersById.value,
+          ...res.profiles,
         }
       }
-      if (changed) {
-        usersById.value = next
-      }
+      friendsError.value = ''
     } catch (err) {
       if (epoch === friendSyncEpoch) {
-        friendsError.value = formatRtdbActionError(err, 'Could not sync friends from Firebase RTDB.')
+        friendsError.value = formatCfActionError(err, 'Could not sync friends from Cloudflare.')
+      }
+    }
+  }
+
+  async function refreshTogetherRoomsSnapshot(uid: string, epoch: number): Promise<void> {
+    if (!uid) return
+    try {
+      const res = await cfApiJson<{ rooms?: RawTogetherRoomRecord[] }>('/api/rooms')
+      if (epoch !== roomsSyncEpoch) return
+      const map: Record<string, RawTogetherRoomRecord> = {}
+      for (const item of res.rooms || []) {
+        if (item?.roomId) map[item.roomId] = item
+      }
+      const parsed = classifyTogetherRooms(map, uid)
+      myGroups.value = parsed.myGroups
+      groupInvites.value = parsed.groupInvites
+      roomsById.value = parsed.roomsById
+    } catch (err) {
+      if (epoch === roomsSyncEpoch) {
+        friendsError.value = formatCfActionError(err, 'Could not sync group invites from Cloudflare.')
       }
     }
   }
@@ -460,6 +386,32 @@ export function useFrostFriends() {
       }, PRESENCE_STALE_TICK_MS)
     }
 
+    unsubUserHub = onFrostCloudflareUserEvent((event) => {
+      const currentUid = frostUser.value?.uid
+      if (!currentUid) return
+      if (event.type === 'presence' && typeof event.uid === 'string' && event.uid) {
+        const existing = usersById.value[event.uid]
+        if (existing) {
+          usersById.value = {
+            ...usersById.value,
+            [event.uid]: {
+              ...existing,
+              online: Boolean(event.online),
+              lastSeen: typeof event.lastSeen === 'number' ? event.lastSeen : Date.now(),
+            },
+          }
+        }
+        return
+      }
+      if (event.type === 'friends:changed') {
+        void refreshFriendsSnapshot(currentUid, friendSyncEpoch)
+        return
+      }
+      if (event.type === 'rooms:changed' && togetherRoomsEnabled.value) {
+        void refreshTogetherRoomsSnapshot(currentUid, roomsSyncEpoch)
+      }
+    })
+
     watch(
       [frostUser, friendsDrawerOpen] as const,
       ([user, drawerOpen]) => {
@@ -469,54 +421,14 @@ export function useFrostFriends() {
         const uid = user.uid
         const epoch = friendSyncEpoch
 
-        if (drawerOpen) {
-          try {
-            const rtdb = acquireFrostRealtimeDb('friends-drawer-social')
-            unsubRelations = onValue(
-              dbRef(rtdb, 'friendRequests'),
-              (snapshot) => {
-                if (epoch !== friendSyncEpoch) return
-                const raw = snapshot.val() as Record<string, unknown> | null
-                rawRelations.value = normalizeRtdbRelations(uid, raw)
-                friendsError.value = ''
-              },
-              (err) => {
-                if (epoch === friendSyncEpoch) {
-                  friendsError.value = formatRtdbActionError(err, 'Could not sync friends from Firebase RTDB.')
-                }
-              },
-            )
-            unsubUsersDirectory = onValue(
-              dbRef(rtdb, 'frostUsers'),
-              (snapshot) => {
-                if (epoch !== friendSyncEpoch) return
-                const raw = snapshot.val() as Record<string, unknown> | null
-                if (!raw || typeof raw !== 'object') return
-                const next: Record<string, FrostUserProfile> = { ...usersById.value }
-                for (const [entryUid, val] of Object.entries(raw)) {
-                  if (!val || typeof val !== 'object') continue
-                  const profile = normalizeRtdbUserProfile(entryUid, val as Record<string, unknown>)
-                  next[profile.uid] = profile
-                }
-                usersById.value = next
-              },
-              () => {
-                // Non-fatal if profile directory listener fails
-              },
-            )
-          } catch (err) {
-            friendsError.value = formatRtdbActionError(err, 'Firebase RTDB unavailable.')
-          }
-          return
-        }
-
-        void refreshFriendsRestSnapshot(uid, epoch)
+        void refreshFriendsSnapshot(uid, epoch)
+        const intervalMs = drawerOpen ? 20_000 : FRIENDS_POLL_MS
         if (typeof window !== 'undefined') {
           socialPollTimer = setInterval(() => {
             if (epoch === friendSyncEpoch) {
-              void refreshFriendsRestSnapshot(uid, epoch)
+              void refreshFriendsSnapshot(uid, epoch)
             }
-          }, FRIENDS_IDLE_POLL_MS)
+          }, intervalMs)
         }
       },
       { immediate: true },
@@ -524,30 +436,18 @@ export function useFrostFriends() {
 
     watch(
       [frostUser, togetherRoomsEnabled] as const,
-      ([user, enabled], prev) => {
-        const wasEnabled = prev?.[1] ?? false
+      ([user, enabled]) => {
         stopTogetherRoomsListener()
-        if (wasEnabled && !enabled) {
-          releaseFrostRealtimeDb('together-rooms')
-        }
         if (!user?.uid || !enabled) return
-        try {
-          const rtdb = acquireFrostRealtimeDb('together-rooms')
-          unsubInvites = onValue(
-            dbRef(rtdb, 'togetherRooms'),
-            (snapshot) => {
-              const raw = snapshot.val() as Record<string, RawTogetherRoomRecord> | null
-              const parsed = classifyTogetherRooms(raw, user.uid)
-              myGroups.value = parsed.myGroups
-              groupInvites.value = parsed.groupInvites
-              roomsById.value = parsed.roomsById
-            },
-            (err) => {
-              friendsError.value = err.message || 'Could not sync group invites from Firebase.'
-            },
-          )
-        } catch (err) {
-          friendsError.value = err instanceof Error ? err.message : 'Firebase unavailable.'
+        const uid = user.uid
+        const epoch = roomsSyncEpoch
+        void refreshTogetherRoomsSnapshot(uid, epoch)
+        if (typeof window !== 'undefined') {
+          roomsPollTimer = setInterval(() => {
+            if (epoch === roomsSyncEpoch) {
+              void refreshTogetherRoomsSnapshot(uid, epoch)
+            }
+          }, 15_000)
         }
       },
       { immediate: true },
@@ -591,26 +491,21 @@ export function useFrostFriends() {
     }
     searching.value = true
     try {
-      const rawUsers = await rtdbRestJson<Record<string, unknown>>('frostUsers')
-      const rawMap: Record<string, FrostUserProfile> = {}
-      if (rawUsers && typeof rawUsers === 'object') {
-        for (const [uid, val] of Object.entries(rawUsers)) {
-          if (!val || typeof val !== 'object') continue
-          const profile = normalizeRtdbUserProfile(uid, val as Record<string, unknown>)
-          rawMap[profile.uid] = profile
+      const res = await cfApiJson<{ users?: FrostUserProfile[] }>(
+        `/api/users/search?q=${encodeURIComponent(q)}`,
+      )
+      const list = Array.isArray(res.users) ? res.users : []
+      if (list.length > 0) {
+        const next = { ...usersById.value }
+        for (const p of list) {
+          next[p.uid] = p
         }
+        usersById.value = next
       }
-      if (Object.keys(rawMap).length > 0) {
-        usersById.value = {
-          ...usersById.value,
-          ...rawMap,
-        }
-      }
-      const results = filterFrostUserProfiles(rawMap, myUid.value, q, usersById.value)
-      searchResults.value = results
-      return results
+      searchResults.value = list
+      return list
     } catch (err) {
-      friendsError.value = formatRtdbActionError(err, 'Failed to search Frost players.')
+      friendsError.value = formatCfActionError(err, 'Failed to search Frost players.')
       return []
     } finally {
       searching.value = false
@@ -624,41 +519,23 @@ export function useFrostFriends() {
     friendsBusy.value = true
     friendsError.value = ''
     try {
-      const existing = getRelationWith(target.uid)
-      if (existing?.status === 'accepted') return
-      if (existing?.status === 'pending' && existing.toUid === user.uid) {
-        await acceptFriendRequest(existing.id)
-        return
-      }
-      const pairId = getFriendPairId(user.uid, target.uid)
-      const now = Date.now()
-      const myName = user.displayName?.trim() || user.email?.split('@')[0] || 'Player'
-      const myEmail = user.email?.trim() || ''
-      const relation: Omit<FrostFriendRelation, 'id'> = {
-        participants: [user.uid, target.uid].sort(),
-        fromUid: user.uid,
-        fromName: myName,
-        fromEmail: myEmail,
-        fromCode: deriveFrostFriendCode(user.uid),
-        toUid: target.uid,
-        toName: target.displayName || target.email || target.friendCode,
-        toEmail: target.email || '',
-        toCode: target.friendCode || deriveFrostFriendCode(target.uid),
-        status: 'pending',
-        createdAt: now,
-        updatedAt: now,
-      }
-      await rtdbRestJson(`friendRequests/${encodeURIComponent(pairId)}`, {
-        method: 'PUT',
-        body: relation,
+      const res = await cfApiJson<{ relation: FrostFriendRelation }>('/api/friends/request', {
+        method: 'POST',
+        body: {
+          targetUid: target.uid,
+          toName: target.displayName || target.email || target.friendCode,
+          toEmail: target.email || '',
+          toCode: target.friendCode || deriveFrostFriendCode(target.uid),
+        },
       })
-      const created: FrostFriendRelation = { id: pairId, ...relation }
-      rawRelations.value = [
-        ...rawRelations.value.filter((item) => item.id !== pairId),
-        created,
-      ]
+      if (res.relation) {
+        rawRelations.value = [
+          ...rawRelations.value.filter((item) => item.id !== res.relation.id),
+          res.relation,
+        ]
+      }
     } catch (err) {
-      const message = formatRtdbActionError(err, 'Failed to send friend request.')
+      const message = formatCfActionError(err, 'Failed to send friend request.')
       friendsError.value = message
       throw new Error(message)
     } finally {
@@ -670,19 +547,16 @@ export function useFrostFriends() {
     friendsBusy.value = true
     friendsError.value = ''
     try {
-      const updatedAt = Date.now()
-      await rtdbRestJson(`friendRequests/${encodeURIComponent(requestId)}`, {
-        method: 'PATCH',
-        body: {
-          status: 'accepted',
-          updatedAt,
-        },
-      })
+      const res = await cfApiJson<{ relation: FrostFriendRelation }>(
+        `/api/friends/${encodeURIComponent(requestId)}/accept`,
+        { method: 'POST' },
+      )
+      const updatedAt = res.relation?.updatedAt ?? Date.now()
       rawRelations.value = rawRelations.value.map((item) =>
         item.id === requestId ? { ...item, status: 'accepted', updatedAt } : item,
       )
     } catch (err) {
-      const message = formatRtdbActionError(err, 'Failed to accept friend request.')
+      const message = formatCfActionError(err, 'Failed to accept friend request.')
       friendsError.value = message
       throw new Error(message)
     } finally {
@@ -694,12 +568,12 @@ export function useFrostFriends() {
     friendsBusy.value = true
     friendsError.value = ''
     try {
-      await rtdbRestJson(`friendRequests/${encodeURIComponent(requestId)}`, {
+      await cfApiJson(`/api/friends/${encodeURIComponent(requestId)}`, {
         method: 'DELETE',
       })
       rawRelations.value = rawRelations.value.filter((item) => item.id !== requestId)
     } catch (err) {
-      const message = formatRtdbActionError(err, 'Failed to remove friend.')
+      const message = formatCfActionError(err, 'Failed to remove friend.')
       friendsError.value = message
       throw new Error(message)
     } finally {
@@ -711,22 +585,17 @@ export function useFrostFriends() {
     const user = frostUser.value
     if (!user?.uid || !roomId) return
     friendsError.value = ''
-    const consumerId = `invite-group:${roomId}`
     try {
-      const rtdb = acquireFrostRealtimeDb(consumerId)
-      const hostName = user.displayName?.trim() || user.email?.split('@')[0] || 'Player'
-      await dbUpdate(dbRef(rtdb, `togetherRooms/${roomId}`), {
-        ...(groupName?.trim() ? { name: groupName.trim() } : {}),
-        hostUid: user.uid,
-        hostName,
-        updatedAt: Date.now(),
+      await cfApiJson(`/api/rooms/${encodeURIComponent(roomId)}/invite`, {
+        method: 'POST',
+        body: {
+          friendUid,
+          ...(groupName?.trim() ? { name: groupName.trim() } : {}),
+        },
       })
-      await dbSet(dbRef(rtdb, `togetherRooms/${roomId}/invitedUids/${friendUid}`), true)
     } catch (err) {
-      friendsError.value = err instanceof Error ? err.message : 'Failed to invite friend to group.'
+      friendsError.value = formatCfActionError(err, 'Failed to invite friend to group.')
       throw err
-    } finally {
-      releaseFrostRealtimeDb(consumerId)
     }
   }
 
@@ -738,34 +607,13 @@ export function useFrostFriends() {
     },
   ): Promise<void> {
     if (!roomId) return
-    const consumerId = `group-meta:${roomId}`
     try {
-      const rtdb = acquireFrostRealtimeDb(consumerId)
-      // Use a transaction so stale metadata syncs cannot recreate a room that was already deleted on leave.
-      await runTransaction(
-        dbRef(rtdb, `togetherRooms/${roomId}`),
-        (current) => {
-          if (!current || typeof current !== 'object') return
-          const next: Record<string, unknown> = {
-            ...(current as Record<string, unknown>),
-            updatedAt: Date.now(),
-          }
-          if (patch.name !== undefined) {
-            next.name = patch.name
-          }
-          if (patch.hostedServer === null) {
-            delete next.hostedServer
-          } else if (patch.hostedServer !== undefined) {
-            next.hostedServer = patch.hostedServer
-          }
-          return next
-        },
-        { applyLocally: false },
-      )
+      await cfApiJson(`/api/rooms/${encodeURIComponent(roomId)}`, {
+        method: 'PATCH',
+        body: patch,
+      })
     } catch {
       // Non-fatal UI metadata sync
-    } finally {
-      releaseFrostRealtimeDb(consumerId)
     }
   }
 
@@ -773,17 +621,18 @@ export function useFrostFriends() {
     if (!roomId) return
     friendsBusy.value = true
     friendsError.value = ''
-    const consumerId = `delete-group:${roomId}`
     try {
-      const rtdb = acquireFrostRealtimeDb(consumerId)
-      await dbRemove(dbRef(rtdb, `togetherRooms/${roomId}`))
-      await dbRemove(dbRef(rtdb, `togetherRoomMembers/${roomId}`)).catch(() => {})
-      await dbRemove(dbRef(rtdb, `togetherRoomSignals/${roomId}`)).catch(() => {})
+      await cfApiJson(`/api/rooms/${encodeURIComponent(roomId)}`, {
+        method: 'DELETE',
+      })
+      myGroups.value = myGroups.value.filter((g) => g.roomId !== roomId)
+      const nextMap = { ...roomsById.value }
+      delete nextMap[roomId]
+      roomsById.value = nextMap
     } catch (err) {
-      friendsError.value = err instanceof Error ? err.message : 'Failed to delete saved group.'
+      friendsError.value = formatCfActionError(err, 'Failed to delete saved group.')
       throw err
     } finally {
-      releaseFrostRealtimeDb(consumerId)
       friendsBusy.value = false
     }
   }
@@ -812,4 +661,11 @@ export function useFrostFriends() {
     updateGroupMetadata,
     deleteSavedGroup,
   }
+}
+
+export function __cleanupFriendsListenersForHmr(): void {
+  stopSocialListeners(true)
+  stopTogetherRoomsListener()
+  unsubUserHub?.()
+  unsubUserHub = undefined
 }

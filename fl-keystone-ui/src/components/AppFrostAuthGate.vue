@@ -43,7 +43,90 @@
           </div>
         </v-card>
 
-        <!-- Step 2: Frost Account Login / Register -->
+        <!-- Step 2: Email Verification Pending Screen -->
+        <v-card
+          v-else-if="pendingVerificationUser"
+          key="verify-email"
+          data-testid="frost-verify-screen"
+          class="frost-auth-card w-full max-w-md rounded-3xl p-8"
+          elevation="12"
+        >
+          <div class="mb-5 flex flex-col items-center text-center">
+            <div class="frost-auth-emblem frost-ambient-anim mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-500/15 text-sky-400">
+              <v-icon size="30" color="primary">mark_email_unread</v-icon>
+            </div>
+            <h2 class="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+              Verify Your Email
+            </h2>
+            <p class="mt-1.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              Before entering Frost Launcher, open the verification link sent to
+              <strong class="text-slate-900 dark:text-white">{{ pendingVerificationUser.email }}</strong>
+              (check Spam/Junk too).
+            </p>
+          </div>
+
+          <v-alert
+            v-if="localError || error"
+            type="error"
+            variant="tonal"
+            density="compact"
+            class="mb-4 rounded-xl text-xs"
+          >
+            {{ localError || error }}
+          </v-alert>
+
+          <v-alert
+            v-else-if="verificationMessage"
+            type="info"
+            variant="tonal"
+            density="compact"
+            class="mb-4 rounded-xl text-xs"
+          >
+            {{ verificationMessage }}
+          </v-alert>
+
+          <div class="flex flex-col gap-2.5">
+            <v-btn
+              data-testid="frost-verify-continue"
+              color="primary"
+              variant="flat"
+              size="large"
+              rounded="pill"
+              block
+              class="font-semibold"
+              :loading="checkingVerification"
+              :disabled="loading"
+              @click="onCheckVerified"
+            >
+              I've Verified — Continue
+            </v-btn>
+
+            <v-btn
+              data-testid="frost-verify-resend"
+              color="primary"
+              variant="tonal"
+              rounded="pill"
+              block
+              :loading="loading"
+              :disabled="checkingVerification || resendCooldownSeconds > 0"
+              @click="onResendVerification"
+            >
+              {{ resendCooldownSeconds > 0 ? `Resend Email (${resendCooldownSeconds}s)` : 'Resend Verification Email' }}
+            </v-btn>
+
+            <button
+              data-testid="frost-verify-back"
+              type="button"
+              class="mt-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-sky-500 bg-transparent border-0 p-1 cursor-pointer"
+              :disabled="loading || checkingVerification"
+              @click="onCancelVerification"
+            >
+              Use another email or account
+            </button>
+          </div>
+        </v-card>
+
+        <!-- Step 3: Frost Account Login / Register -->
         <v-card
           v-else
           key="login"
@@ -59,7 +142,7 @@
               {{ mode === 'login' ? 'Sign in to Frost Launcher' : 'Create Frost Account' }}
             </h2>
             <p class="mt-1 text-xs text-slate-600 dark:text-slate-300">
-              {{ mode === 'login' ? 'Log in to access your launcher workspace' : 'Register a new Frost Launcher account' }}
+              {{ mode === 'login' ? 'Log in to access your launcher workspace' : 'We will send a verification link to your email before activating your account' }}
             </p>
           </div>
 
@@ -156,11 +239,18 @@ import { useOneClientOnboarding } from '@/composables/oneClientOnboarding'
 
 const {
   frostUser,
+  pendingVerificationUser,
+  verificationMessage,
+  verificationCooldownUntil,
   frostAuthReady,
   loading,
+  checkingVerification,
   error,
   signInWithEmail,
   registerWithEmail,
+  resendVerificationEmail,
+  checkEmailVerification,
+  cancelPendingVerification,
 } = useFrostAuth()
 const { isBlockingAuthGate } = useOneClientOnboarding()
 
@@ -172,19 +262,35 @@ const password = ref('')
 const displayName = ref('')
 const showPassword = ref(false)
 const localError = ref('')
+const nowMs = ref(Date.now())
+
+const resendCooldownSeconds = computed(() =>
+  Math.max(0, Math.ceil((verificationCooldownUntil.value - nowMs.value) / 1000)),
+)
 
 let welcomeTimer: ReturnType<typeof setTimeout> | undefined
+let cooldownTimer: ReturnType<typeof setInterval> | undefined
+let lastSilentVerifyAt = 0
 
 function scheduleWelcomeTransition() {
   if (welcomeTimer) clearTimeout(welcomeTimer)
-  if (visible.value && phase.value === 'welcome') {
+  if (visible.value && phase.value === 'welcome' && !pendingVerificationUser.value) {
     welcomeTimer = setTimeout(() => {
       phase.value = 'login'
     }, 2200)
   }
 }
 
-watch(visible, (isVisible) => {
+watch([visible, pendingVerificationUser], ([isVisible, pending]) => {
+  if (pending) {
+    if (welcomeTimer) {
+      clearTimeout(welcomeTimer)
+      welcomeTimer = undefined
+    }
+    phase.value = 'login'
+    nowMs.value = Date.now()
+    return
+  }
   if (isVisible) {
     phase.value = 'welcome'
     scheduleWelcomeTransition()
@@ -194,12 +300,48 @@ watch(visible, (isVisible) => {
   }
 }, { immediate: true })
 
+function triggerSilentVerificationCheck() {
+  if (!pendingVerificationUser.value || checkingVerification.value) return
+  const now = Date.now()
+  if (now - lastSilentVerifyAt < 3000) return
+  lastSilentVerifyAt = now
+  void checkEmailVerification({ silent: true })
+}
+
+function onWindowFocus() {
+  triggerSilentVerificationCheck()
+}
+
+function onVisibilityChange() {
+  if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+    triggerSilentVerificationCheck()
+  }
+}
+
 onMounted(() => {
   scheduleWelcomeTransition()
+  cooldownTimer = setInterval(() => {
+    if (pendingVerificationUser.value || verificationCooldownUntil.value > nowMs.value) {
+      nowMs.value = Date.now()
+    }
+  }, 1000)
+  if (typeof window !== 'undefined') {
+    window.addEventListener('focus', onWindowFocus)
+  }
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', onVisibilityChange)
+  }
 })
 
 onUnmounted(() => {
   if (welcomeTimer) clearTimeout(welcomeTimer)
+  if (cooldownTimer) clearInterval(cooldownTimer)
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('focus', onWindowFocus)
+  }
+  if (typeof document !== 'undefined') {
+    document.removeEventListener('visibilitychange', onVisibilityChange)
+  }
 })
 
 function toggleMode() {
@@ -214,11 +356,33 @@ async function onSubmit() {
     localError.value = 'Please enter both email and password.'
     return
   }
+  if (mode.value === 'register' && password.value.length < 6) {
+    localError.value = 'Password should be at least 6 characters.'
+    return
+  }
   if (mode.value === 'login') {
     await signInWithEmail(email.value, password.value)
   } else {
     await registerWithEmail(email.value, password.value, displayName.value)
   }
+}
+
+async function onCheckVerified() {
+  localError.value = ''
+  await checkEmailVerification()
+}
+
+async function onResendVerification() {
+  localError.value = ''
+  await resendVerificationEmail()
+  nowMs.value = Date.now()
+}
+
+async function onCancelVerification() {
+  localError.value = ''
+  password.value = ''
+  await cancelPendingVerification()
+  phase.value = 'login'
 }
 </script>
 

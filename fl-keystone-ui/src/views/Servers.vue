@@ -99,6 +99,28 @@
           </div>
 
           <button
+            v-if="hiddenServerIds.length > 0"
+            type="button"
+            data-testid="servers-restore-hidden-button"
+            class="oc-btn-secondary h-9 px-3 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+            @click="onRestoreHiddenServers"
+          >
+            <v-icon size="15">visibility</v-icon>
+            <span>Restore ({{ hiddenServerIds.length }})</span>
+          </button>
+
+          <button
+            v-if="isPartnerAdmin"
+            type="button"
+            data-testid="servers-manage-partners-button"
+            class="oc-btn-secondary h-9 px-3 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer text-amber-600 dark:text-amber-300"
+            @click="openPartnerManager()"
+          >
+            <v-icon size="15" color="#f59e0b">workspace_premium</v-icon>
+            <span>Manage Partners</span>
+          </button>
+
+          <button
             type="button"
             data-testid="servers-refresh-all-button"
             class="oc-btn-secondary h-9 px-3 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
@@ -376,14 +398,26 @@
         </div>
       </div>
 
-      <button
-        type="button"
-        class="oc-btn-secondary h-8 px-3 text-xs font-medium inline-flex items-center gap-1.5 flex-shrink-0 cursor-pointer"
-        @click="selectServerPage('all')"
-      >
-        <v-icon size="15">arrow_back</v-icon>
-        <span>{{ t('servers.viewAllServers', 'All Servers') }}</span>
-      </button>
+      <div class="flex items-center gap-2 flex-shrink-0">
+        <button
+          v-if="isPartnerAdmin"
+          type="button"
+          class="oc-btn-primary h-8 px-3 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+          @click="openPartnerManager()"
+        >
+          <v-icon size="15">edit</v-icon>
+          <span>Manage Partners</span>
+        </button>
+
+        <button
+          type="button"
+          class="oc-btn-secondary h-8 px-3 text-xs font-medium inline-flex items-center gap-1.5 flex-shrink-0 cursor-pointer"
+          @click="selectServerPage('all')"
+        >
+          <v-icon size="15">arrow_back</v-icon>
+          <span>{{ t('servers.viewAllServers', 'All Servers') }}</span>
+        </button>
+      </div>
     </div>
 
     <!-- Servers Grid View -->
@@ -694,26 +728,26 @@
                 <v-icon size="15">info</v-icon>
               </button>
 
-              <template v-if="item.server.custom">
-                <button
-                  type="button"
-                  data-testid="server-edit-button"
-                  class="oc-btn-ghost w-7 h-7 inline-flex items-center justify-center cursor-pointer"
-                  v-shared-tooltip="t('shared.edit')"
-                  @click="openEditDialog(item.server)"
-                >
-                  <v-icon size="15">edit</v-icon>
-                </button>
-                <button
-                  type="button"
-                  data-testid="server-delete-button"
-                  class="oc-btn-ghost w-7 h-7 inline-flex items-center justify-center text-rose-500 cursor-pointer"
-                  v-shared-tooltip="t('shared.delete')"
-                  @click="confirmDelete(item.server)"
-                >
-                  <v-icon size="15">delete</v-icon>
-                </button>
-              </template>
+              <button
+                v-if="item.server.custom"
+                type="button"
+                data-testid="server-edit-button"
+                class="oc-btn-ghost w-7 h-7 inline-flex items-center justify-center cursor-pointer"
+                v-shared-tooltip="t('shared.edit')"
+                @click="openEditDialog(item.server)"
+              >
+                <v-icon size="15">edit</v-icon>
+              </button>
+
+              <button
+                type="button"
+                data-testid="server-delete-button"
+                class="oc-btn-ghost w-7 h-7 inline-flex items-center justify-center text-rose-500 cursor-pointer"
+                v-shared-tooltip="deleteTooltip(item.server)"
+                @click="requestDeleteServer(item.server)"
+              >
+                <v-icon size="15">delete</v-icon>
+              </button>
             </div>
 
             <div class="flex items-center gap-2">
@@ -721,11 +755,12 @@
                 type="button"
                 data-testid="server-add-to-instance"
                 class="oc-btn-secondary h-8 px-2.5 text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
-                v-shared-tooltip="t('servers.addToInstance')"
-                @click="addServerToActiveInstance(item.server)"
+                :class="{ 'text-emerald-600 dark:text-emerald-400 border-emerald-500/40': isServerInActiveInstance(item.server) }"
+                v-shared-tooltip="isServerInActiveInstance(item.server) ? `Added to ${instance?.name || 'profile'} (click to remove)` : t('servers.addToInstance')"
+                @click="toggleServerInActiveInstance(item.server)"
               >
-                <v-icon size="14">playlist_add</v-icon>
-                <span>Add</span>
+                <v-icon size="14">{{ isServerInActiveInstance(item.server) ? 'check' : 'playlist_add' }}</v-icon>
+                <span>{{ isServerInActiveInstance(item.server) ? 'Added' : 'Add' }}</span>
               </button>
 
               <button
@@ -933,36 +968,36 @@
               <v-icon size="15">info</v-icon>
             </button>
 
-            <template v-if="item.server.custom">
-              <button
-                type="button"
-                data-testid="server-edit-button"
-                class="oc-btn-ghost w-7 h-7 inline-flex items-center justify-center cursor-pointer"
-                v-shared-tooltip="t('shared.edit')"
-                @click="openEditDialog(item.server)"
-              >
-                <v-icon size="15">edit</v-icon>
-              </button>
-              <button
-                type="button"
-                data-testid="server-delete-button"
-                class="oc-btn-ghost w-7 h-7 inline-flex items-center justify-center text-rose-500 cursor-pointer"
-                v-shared-tooltip="t('shared.delete')"
-                @click="confirmDelete(item.server)"
-              >
-                <v-icon size="15">delete</v-icon>
-              </button>
-            </template>
+            <button
+              v-if="item.server.custom"
+              type="button"
+              data-testid="server-edit-button"
+              class="oc-btn-ghost w-7 h-7 inline-flex items-center justify-center cursor-pointer"
+              v-shared-tooltip="t('shared.edit')"
+              @click="openEditDialog(item.server)"
+            >
+              <v-icon size="15">edit</v-icon>
+            </button>
+            <button
+              type="button"
+              data-testid="server-delete-button"
+              class="oc-btn-ghost w-7 h-7 inline-flex items-center justify-center text-rose-500 cursor-pointer"
+              v-shared-tooltip="deleteTooltip(item.server)"
+              @click="requestDeleteServer(item.server)"
+            >
+              <v-icon size="15">delete</v-icon>
+            </button>
 
             <button
               type="button"
               data-testid="server-add-to-instance"
               class="oc-btn-secondary h-7 px-2.5 text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
-              v-shared-tooltip="t('servers.addToInstance')"
-              @click="addServerToActiveInstance(item.server)"
+              :class="{ 'text-emerald-600 dark:text-emerald-400 border-emerald-500/40': isServerInActiveInstance(item.server) }"
+              v-shared-tooltip="isServerInActiveInstance(item.server) ? `Added to ${instance?.name || 'profile'} (click to remove)` : t('servers.addToInstance')"
+              @click="toggleServerInActiveInstance(item.server)"
             >
-              <v-icon size="14">playlist_add</v-icon>
-              <span>Add</span>
+              <v-icon size="14">{{ isServerInActiveInstance(item.server) ? 'check' : 'playlist_add' }}</v-icon>
+              <span>{{ isServerInActiveInstance(item.server) ? 'Added' : 'Add' }}</span>
             </button>
 
             <button
@@ -1291,24 +1326,36 @@
 
         <!-- Dialog Footer Actions -->
         <div class="flex items-center justify-between gap-3 pt-3 border-t border-[var(--oc-border)]">
-          <button
-            type="button"
-            class="oc-btn-secondary h-8 px-3 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
-            :disabled="getServerStatus(selectedDetailServer).pinging"
-            @click="pingSingleServer(selectedDetailServer, true)"
-          >
-            <v-icon size="14">refresh</v-icon>
-            <span>Re-ping</span>
-          </button>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              class="oc-btn-secondary h-8 px-3 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+              :disabled="getServerStatus(selectedDetailServer).pinging"
+              @click="pingSingleServer(selectedDetailServer, true)"
+            >
+              <v-icon size="14">refresh</v-icon>
+              <span>Re-ping</span>
+            </button>
+
+            <button
+              type="button"
+              class="oc-btn-ghost h-8 px-2.5 text-xs font-medium text-rose-500 inline-flex items-center gap-1 cursor-pointer"
+              @click="requestDeleteServer(selectedDetailServer); detailDialogVisible = false"
+            >
+              <v-icon size="14">delete</v-icon>
+              <span>{{ t('shared.delete') }}</span>
+            </button>
+          </div>
 
           <div class="flex items-center gap-2">
             <button
               type="button"
               class="oc-btn-secondary h-8 px-3 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
-              @click="addServerToActiveInstance(selectedDetailServer)"
+              :class="{ 'text-emerald-600 dark:text-emerald-400 border-emerald-500/40': isServerInActiveInstance(selectedDetailServer) }"
+              @click="toggleServerInActiveInstance(selectedDetailServer)"
             >
-              <v-icon size="14">playlist_add</v-icon>
-              <span>Add to Instance</span>
+              <v-icon size="14">{{ isServerInActiveInstance(selectedDetailServer) ? 'check' : 'playlist_add' }}</v-icon>
+              <span>{{ isServerInActiveInstance(selectedDetailServer) ? 'Added to Instance' : 'Add to Instance' }}</span>
             </button>
 
             <button
@@ -1519,8 +1566,9 @@
             />
           </div>
 
-          <div v-if="instance?.name" class="flex items-center gap-2 pt-1">
+          <div v-if="instance?.name || frostClientInstances.length > 0" class="flex flex-col gap-1 pt-1">
             <v-checkbox
+              v-if="instance?.name"
               v-model="serverForm.addToInstance"
               hide-details
               density="compact"
@@ -1529,6 +1577,19 @@
               <template #label>
                 <span class="text-xs text-[var(--oc-text)]">
                   Also save to active profile (<strong>{{ instance.name }}</strong>) in Minecraft
+                </span>
+              </template>
+            </v-checkbox>
+            <v-checkbox
+              v-if="otherFrostClientInstances.length > 0"
+              v-model="serverForm.addToFrostClient"
+              hide-details
+              density="compact"
+              color="amber"
+            >
+              <template #label>
+                <span class="text-xs text-[var(--oc-text)]">
+                  Also keep added in <strong>Frost Client</strong> ({{ otherFrostClientInstances.map(i => i.name).join(', ') }})
                 </span>
               </template>
             </v-checkbox>
@@ -1668,29 +1729,99 @@
         </v-card-actions>
       </v-card>
     </v-dialog>
+
+    <!-- Delete Server Confirmation Dialog -->
+    <v-dialog
+      v-model="deleteDialogVisible"
+      data-testid="server-delete-dialog"
+      max-width="460"
+    >
+      <v-card v-if="serverPendingDelete" class="oc-server-dialog rounded-2xl border border-[var(--oc-border)] bg-[var(--oc-page-elevated)] text-[var(--oc-text)] p-5">
+        <div class="flex items-center gap-3 pb-3 border-b border-[var(--oc-border)]">
+          <div class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-500 flex-shrink-0">
+            <v-icon size="20">delete</v-icon>
+          </div>
+          <div class="min-w-0">
+            <h3 class="text-sm font-bold text-[var(--oc-text)] m-0 truncate">
+              Delete {{ serverPendingDelete.name }}?
+            </h3>
+            <p class="text-xs text-[var(--oc-text-secondary)] m-0 mt-0.5 truncate font-mono">
+              {{ formatServerAddress(serverPendingDelete) }}
+            </p>
+          </div>
+        </div>
+
+        <p class="text-xs text-[var(--oc-text-secondary)] my-4 leading-relaxed">
+          <template v-if="serverPendingDelete.partner && isPartnerAdmin">
+            Remove this official Partner Server everywhere (Launcher &amp; Frost Client), or hide it only on this device.
+          </template>
+          <template v-else-if="serverPendingDelete.custom">
+            This removes the custom server from My Servers and from your active profile's Minecraft server list.
+          </template>
+          <template v-else>
+            This hides the server from your launcher list and removes it from your active profile's Minecraft server list.
+          </template>
+        </p>
+
+        <div class="flex items-center justify-end gap-2 flex-wrap">
+          <button
+            type="button"
+            class="oc-btn-ghost h-8 px-3 text-xs font-medium cursor-pointer"
+            @click="deleteDialogVisible = false"
+          >
+            {{ t('shared.cancel') }}
+          </button>
+          <button
+            v-if="serverPendingDelete.partner && isPartnerAdmin"
+            type="button"
+            class="oc-btn-secondary h-8 px-3 text-xs font-medium cursor-pointer"
+            @click="executeHideServer(serverPendingDelete)"
+          >
+            Hide Only Locally
+          </button>
+          <button
+            type="button"
+            data-testid="server-delete-confirm-button"
+            class="h-8 px-3.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            @click="executeConfirmedDelete"
+          >
+            <v-icon size="14">delete</v-icon>
+            <span>{{ serverPendingDelete.partner && isPartnerAdmin ? 'Delete Everywhere' : t('shared.delete') }}</span>
+          </button>
+        </div>
+      </v-card>
+    </v-dialog>
+
+    <SettingPartnerServersDialog v-if="isPartnerAdmin" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, inject, onMounted, watch } from 'vue'
+import { ref, computed, inject, onMounted, onUnmounted, watch } from 'vue'
 import TextComponent from '@/components/TextComponent'
 import { usePublicServers, PublicServer } from '@/composables/publicServers'
+import { PartnerServersDialogKey, usePartnerServers } from '@/composables/partnerServers'
+import { useDialog } from '@/composables/dialog'
 import { kInstance } from '@/composables/instance'
 import { kInstanceLaunch } from '@/composables/instanceLaunch'
 import { kUserContext } from '@/composables/user'
 import { useService } from '@/composables'
-import { InstanceServerInfoServiceKey, ServerStatusServiceKey, parseServerAddress } from '@xmcl/runtime-api'
+import { InstanceServerInfoServiceKey, LaunchServiceKey, ServerStatusServiceKey, parseServerAddress } from '@xmcl/runtime-api'
 import { useInstanceServerInfo } from '@/composables/instanceServerInfo'
 import { useNotifier } from '@/composables/notifier'
 import { vSharedTooltip } from '@/directives/sharedTooltip'
 import { injection } from '@/util/inject'
 import { useLocalStorage } from '@vueuse/core'
+import SettingPartnerServersDialog from './SettingPartnerServersDialog.vue'
 
 const { t } = useI18n()
 const { notify } = useNotifier()
+const { show: openPartnerManager } = useDialog(PartnerServersDialogKey)
+const { isAdmin: isPartnerAdmin, removePartnerServer } = usePartnerServers()
 const { instance, instances, select } = injection(kInstance)
 const { launch } = injection(kInstanceLaunch)
-const { addServer } = useService(InstanceServerInfoServiceKey)
+const { addServer, updateServer, removeServer } = useService(InstanceServerInfoServiceKey)
+const { getGameProcesses } = useService(LaunchServiceKey)
 const { pingServer } = useService(ServerStatusServiceKey)
 
 // User context for detecting Offline / Microsoft account
@@ -1709,16 +1840,27 @@ const {
   allServers,
   customServers,
   favoriteServerIds,
+  hiddenServerIds,
   isRefreshingAll,
   isFavorite,
   toggleFavorite,
   pingSingleServer,
   pingAllServers,
+  pingLiveServers,
   addCustomServer,
   editCustomServer,
   removeCustomServer,
+  hideServer,
+  restoreHiddenServers,
   getServerStatus,
 } = usePublicServers()
+
+const frostClientInstances = computed(() =>
+  instances.value.filter(i => i.name.toLowerCase().includes('frost') || i.runtime.fabricLoader),
+)
+const otherFrostClientInstances = computed(() =>
+  frostClientInstances.value.filter(i => i.path !== instance.value?.path && i.name.toLowerCase().includes('frost')),
+)
 
 // Search, Category, Sorting, Account Filter & View
 const route = useRoute()
@@ -2034,6 +2176,41 @@ async function copyAddress(server: PublicServer) {
   }
 }
 
+function isServerInActiveInstance(server: PublicServer): boolean {
+  if (!instance.value?.path) return false
+  const targetHost = server.host.trim().toLowerCase()
+  const targetPort = server.port || 25565
+  return instanceServers.value.some((s) => {
+    const parsed = parseServerAddress(s.ip || '')
+    if (!parsed) return false
+    return parsed.host.trim().toLowerCase() === targetHost && (parsed.port || 25565) === targetPort
+  })
+}
+
+async function toggleServerInActiveInstance(server: PublicServer) {
+  if (isServerInActiveInstance(server) && instance.value?.path) {
+    try {
+      await removeServer({
+        instancePath: instance.value.path,
+        host: server.host,
+        port: server.port || 25565,
+      })
+      notify({
+        level: 'info',
+        title: `Removed ${server.name} from ${instance.value.name}`,
+      })
+    } catch (e: any) {
+      notify({
+        level: 'error',
+        title: 'Failed to remove server from instance',
+        body: e?.message || String(e),
+      })
+    }
+    return
+  }
+  await addServerToActiveInstance(server)
+}
+
 // Add Server to Current Minecraft Instance
 async function addServerToActiveInstance(server: PublicServer) {
   if (!instance.value?.path) {
@@ -2055,7 +2232,7 @@ async function addServerToActiveInstance(server: PublicServer) {
     notify({
       level: 'success',
       title: t('servers.addedToInstance'),
-      body: `${server.name} (${formatServerAddress(server)})`,
+      body: `${server.name} (${formatServerAddress(server)}) -> ${instance.value.name}`,
     })
   } catch (e: any) {
     notify({
@@ -2193,6 +2370,7 @@ const serverForm = ref({
   tags: '',
   description: '',
   addToInstance: true,
+  addToFrostClient: true,
 })
 
 function openAddDialog() {
@@ -2208,6 +2386,7 @@ function openAddDialog() {
     tags: '',
     description: '',
     addToInstance: !!instance.value?.path,
+    addToFrostClient: otherFrostClientInstances.value.length > 0,
   }
   serverDialogVisible.value = true
 }
@@ -2224,7 +2403,8 @@ function openEditDialog(server: PublicServer) {
     isIndian: !!server.isIndian,
     tags: server.tags.join(', '),
     description: server.description,
-    addToInstance: false,
+    addToInstance: isServerInActiveInstance(server),
+    addToFrostClient: false,
   }
   serverDialogVisible.value = true
 }
@@ -2242,7 +2422,7 @@ async function testServerConnection() {
   try {
     const res = await pingServer({
       host,
-      port: Number.isNaN(port) ? 25565 : port,
+      ...(parts[1] && !Number.isNaN(port) && port !== 25565 ? { port } : {}),
     })
     const isOnline = res.ping >= 0 || (res.players && res.players.online >= 0)
     testPingResult.value = {
@@ -2271,6 +2451,43 @@ async function testServerConnection() {
   }
 }
 
+async function syncServerToTargetInstances(server: PublicServer, previous?: PublicServer) {
+  const targetPaths = new Set<string>()
+  if (serverForm.value.addToInstance && instance.value?.path) {
+    targetPaths.add(instance.value.path)
+  }
+  if (serverForm.value.addToFrostClient) {
+    for (const fc of otherFrostClientInstances.value) {
+      targetPaths.add(fc.path)
+    }
+  }
+  for (const targetPath of targetPaths) {
+    try {
+      if (previous && targetPath === instance.value?.path && isServerInActiveInstance(previous)) {
+        await updateServer({
+          instancePath: targetPath,
+          host: previous.host,
+          port: previous.port || 25565,
+          update: {
+            name: server.name,
+            host: server.host,
+            port: server.port || 25565,
+          },
+        })
+      } else {
+        await addServer({
+          instancePath: targetPath,
+          name: server.name,
+          host: server.host,
+          port: server.port || 25565,
+        })
+      }
+    } catch {
+      // Non-fatal instance servers.dat write failure
+    }
+  }
+}
+
 function saveServer() {
   const parts = serverForm.value.host.trim().split(':')
   const host = parts[0]
@@ -2281,6 +2498,7 @@ function saveServer() {
     .filter(Boolean)
 
   if (editingServerId.value) {
+    const previous = customServers.value.find(s => s.id === editingServerId.value)
     editCustomServer(editingServerId.value, {
       name: serverForm.value.name.trim() || host,
       host,
@@ -2292,6 +2510,10 @@ function saveServer() {
       tags: tags.length ? tags : ['Custom'],
       description: serverForm.value.description.trim(),
     })
+    const updated = customServers.value.find(s => s.id === editingServerId.value)
+    if (updated) {
+      void syncServerToTargetInstances(updated, previous)
+    }
     notify({
       level: 'success',
       title: 'Server updated successfully!',
@@ -2309,9 +2531,7 @@ function saveServer() {
       description: serverForm.value.description.trim(),
     })
 
-    if (serverForm.value.addToInstance && instance.value?.path) {
-      addServerToActiveInstance(created)
-    }
+    void syncServerToTargetInstances(created)
 
     activeCategory.value = 'custom'
     notify({
@@ -2334,7 +2554,9 @@ async function saveAndPlayServer() {
     .filter(Boolean)
 
   let target: PublicServer | undefined
+  let previous: PublicServer | undefined
   if (editingServerId.value) {
+    previous = customServers.value.find(s => s.id === editingServerId.value)
     editCustomServer(editingServerId.value, {
       name: serverForm.value.name.trim() || host,
       host,
@@ -2361,17 +2583,8 @@ async function saveAndPlayServer() {
     })
   }
 
-  if (target && serverForm.value.addToInstance && instance.value?.path) {
-    try {
-      await addServer({
-        instancePath: instance.value.path,
-        name: target.name,
-        host: target.host,
-        port: target.port || 25565,
-      })
-    } catch {
-      // ignore write error
-    }
+  if (target) {
+    await syncServerToTargetInstances(target, previous)
   }
 
   serverDialogVisible.value = false
@@ -2380,17 +2593,138 @@ async function saveAndPlayServer() {
   }
 }
 
+const deleteDialogVisible = ref(false)
+const serverPendingDelete = ref<PublicServer | null>(null)
+
+function deleteTooltip(server: PublicServer): string {
+  if (server.partner && isPartnerAdmin.value) return 'Delete Partner Server'
+  return t('shared.delete')
+}
+
+function requestDeleteServer(server: PublicServer) {
+  if (server.partner && isPartnerAdmin.value) {
+    serverPendingDelete.value = server
+    deleteDialogVisible.value = true
+    return
+  }
+  confirmDelete(server)
+}
+
+async function removeFromActiveInstanceIfPresent(server: PublicServer) {
+  if (!instance.value?.path || !isServerInActiveInstance(server)) return
+  try {
+    await removeServer({
+      instancePath: instance.value.path,
+      host: server.host,
+      port: server.port || 25565,
+    })
+  } catch {
+    // Non-fatal cleanup error
+  }
+}
+
 function confirmDelete(server: PublicServer) {
-  removeCustomServer(server.id)
+  if (server.custom) {
+    removeCustomServer(server.id)
+  } else {
+    hideServer(server.id)
+  }
+  void removeFromActiveInstanceIfPresent(server)
   notify({
     level: 'info',
     title: `Removed ${server.name}`,
   })
 }
 
+function executeHideServer(server: PublicServer) {
+  deleteDialogVisible.value = false
+  serverPendingDelete.value = null
+  hideServer(server.id)
+  void removeFromActiveInstanceIfPresent(server)
+  notify({
+    level: 'info',
+    title: `Hidden ${server.name}`,
+  })
+}
+
+async function executeConfirmedDelete() {
+  const server = serverPendingDelete.value
+  if (!server) return
+  deleteDialogVisible.value = false
+  serverPendingDelete.value = null
+  if (server.partner && isPartnerAdmin.value) {
+    try {
+      await removePartnerServer(server.id)
+      await removeFromActiveInstanceIfPresent(server)
+      notify({
+        level: 'info',
+        title: 'Partner Server Deleted',
+        body: `${server.name} removed from Launcher & Frost Client.`,
+      })
+    } catch (e: any) {
+      notify({
+        level: 'error',
+        title: 'Failed to delete Partner Server',
+        body: e?.message || String(e),
+      })
+    }
+    return
+  }
+  confirmDelete(server)
+}
+
+function onRestoreHiddenServers() {
+  restoreHiddenServers()
+  void pingAllServers(true)
+  notify({
+    level: 'success',
+    title: 'Restored hidden servers',
+  })
+}
+
+const LIVE_POLL_INTERVAL_MS = 15_000
+let livePollTimer: ReturnType<typeof setInterval> | undefined
+
+async function runLivePoll() {
+  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+  try {
+    const running = await getGameProcesses()
+    if (Array.isArray(running) && running.length > 0) return
+  } catch {
+    // Ignore process check failures
+  }
+  const priorityTargets = [
+    ...allServers.value.filter(s => s.partner || s.custom),
+    ...filteredServers.value.filter(s => !s.partner && !s.custom),
+  ]
+  await pingLiveServers(priorityTargets)
+}
+
+function onVisibilityChange() {
+  if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+    void runLivePoll()
+  }
+}
+
 onMounted(() => {
-  // Trigger initial staggered refresh for live ping & online players
-  pingAllServers(false)
+  // Always collect fresh online/offline status immediately on entry (including SRV hosts)
+  void pingAllServers(true)
+  livePollTimer = setInterval(() => {
+    void runLivePoll()
+  }, LIVE_POLL_INTERVAL_MS)
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', onVisibilityChange)
+  }
+})
+
+onUnmounted(() => {
+  if (livePollTimer) {
+    clearInterval(livePollTimer)
+    livePollTimer = undefined
+  }
+  if (typeof document !== 'undefined') {
+    document.removeEventListener('visibilitychange', onVisibilityChange)
+  }
 })
 </script>
 

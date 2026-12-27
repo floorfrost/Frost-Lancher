@@ -1,0 +1,7 @@
+packages:
+  - '.'
+allowBuilds:
+  esbuild: true
+  workerd: true
+  '@cloudflare/workerd-windows-64': true
+  '@img/sharp-win32-x64': true
