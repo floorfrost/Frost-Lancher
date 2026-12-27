@@ -5,6 +5,10 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   sendEmailVerification,
+  sendPasswordResetEmail,
+  verifyPasswordResetCode,
+  confirmPasswordReset,
+  parseActionCodeURL,
   signInWithPopup,
   GoogleAuthProvider,
   updateProfile,
@@ -129,6 +133,7 @@ export const FROST_RTDB_URL = firebaseConfig.databaseURL.replace(/\/+$/, '')
 export const FROST_PRESENCE_HEARTBEAT_MS = 4 * 60_000
 export const FROST_PRESENCE_FOCUS_THROTTLE_MS = 60_000
 export const FROST_VERIFICATION_RESEND_COOLDOWN_MS = 60_000
+export const FROST_PASSWORD_RESET_COOLDOWN_MS = 60_000
 export const FROST_EMAIL_VERIFICATION_ENFORCED_SINCE_MS = Date.UTC(2026, 11, 27, 7, 15, 0)
 export const FROST_PENDING_VERIFICATION_UIDS_KEY = 'frost_pending_verification_uids'
 
@@ -400,6 +405,7 @@ const frostUser = ref<User | null>(null)
 const pendingVerificationUser = ref<User | null>(null)
 const verificationMessage = ref('')
 const verificationCooldownUntil = ref(0)
+const passwordResetCooldownUntil = ref(0)
 const frostAuthReady = ref(false)
 let authListenerInitialized = false
 let activePresenceUid = ''
@@ -561,18 +567,66 @@ export function shouldRunOneTimeProfileReset(flagValue: string | null): boolean 
 }
 
 /**
+ * Extracts a Firebase password-reset oobCode from a full email action URL,
+ * query string, or raw code input. Rejects non-reset action links such as
+ * email-verification URLs.
+ */
+export function parsePasswordResetCode(input: string): string {
+  const trimmed = input.trim()
+  if (!trimmed) return ''
+  try {
+    const parsed = parseActionCodeURL(trimmed)
+    if (parsed?.code) {
+      return !parsed.operation || parsed.operation === 'PASSWORD_RESET' ? parsed.code : ''
+    }
+  } catch {
+    // Fall back to manual URL/query parsing below
+  }
+  if (/^https?:\/\//i.test(trimmed) || trimmed.includes('oobCode=')) {
+    try {
+      const url = /^https?:\/\//i.test(trimmed)
+        ? new URL(trimmed)
+        : new URL(trimmed.startsWith('?') ? `https://example.invalid/${trimmed}` : `https://example.invalid/?${trimmed}`)
+      const mode = url.searchParams.get('mode')
+      if (mode && mode !== 'resetPassword') return ''
+      return url.searchParams.get('oobCode')?.trim() ?? ''
+    } catch {
+      const match = /[?&]oobCode=([^&#]+)/i.exec(trimmed)
+      return match ? decodeURIComponent(match[1]).trim() : ''
+    }
+  }
+  if (/\s/.test(trimmed)) return ''
+  return trimmed
+}
+
+/**
+ * Validates a new password and confirmation pair for password reset/change flows.
+ */
+export function validateNewPasswordPair(newPassword: string, confirmPassword: string): string {
+  if (!newPassword) return 'Please enter a new password.'
+  if (newPassword.length < 6) return 'Password should be at least 6 characters.'
+  if (newPassword !== confirmPassword) return 'Passwords do not match.'
+  return ''
+}
+
+/**
  * Maps Firebase Auth error codes to user-friendly messages.
  */
-export function formatFirebaseAuthError(error: unknown): string {
+export function formatFirebaseAuthError(error: unknown, context: 'auth' | 'reset' = 'auth'): string {
   const code = typeof error === 'object' && error !== null && 'code' in error
     ? String((error as { code?: unknown }).code ?? '')
     : ''
   switch (code) {
     case 'auth/invalid-email':
       return 'Please enter a valid email address.'
+    case 'auth/missing-email':
+      return 'Please enter your email address.'
     case 'auth/user-disabled':
       return 'This Frost account has been disabled.'
     case 'auth/user-not-found':
+      return context === 'reset'
+        ? 'No Frost account was found with that email address.'
+        : 'Incorrect email or password.'
     case 'auth/wrong-password':
     case 'auth/invalid-credential':
       return 'Incorrect email or password.'
@@ -580,6 +634,12 @@ export function formatFirebaseAuthError(error: unknown): string {
       return 'An account with this email already exists.'
     case 'auth/weak-password':
       return 'Password should be at least 6 characters.'
+    case 'auth/expired-action-code':
+      return 'This verification link or code has expired. Please request a new one.'
+    case 'auth/invalid-action-code':
+      return 'Invalid or already used verification link or code. Please request a new email.'
+    case 'auth/requires-recent-login':
+      return 'Please verify with an email link before changing your password.'
     case 'auth/too-many-requests':
       return 'Too many attempts. Please wait a moment and try again.'
     case 'auth/network-request-failed':
@@ -833,11 +893,100 @@ export function useFrostAuth() {
     }
   }
 
+  async function sendPasswordResetVerificationEmail(email: string): Promise<boolean> {
+    const normalizedEmail = email.trim()
+    if (!normalizedEmail) {
+      error.value = 'Please enter your email address.'
+      return false
+    }
+    if (Date.now() < passwordResetCooldownUntil.value) {
+      return false
+    }
+    loading.value = true
+    error.value = ''
+    try {
+      await sendPasswordResetEmail(getFrostFirebaseAuth(), normalizedEmail)
+      passwordResetCooldownUntil.value = Date.now() + FROST_PASSWORD_RESET_COOLDOWN_MS
+      return true
+    } catch (e) {
+      error.value = formatFirebaseAuthError(e, 'reset')
+      return false
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function verifyPasswordResetLinkOrCode(
+    linkOrCode: string,
+    expectedEmail?: string,
+  ): Promise<{ code: string; email: string } | null> {
+    const code = parsePasswordResetCode(linkOrCode)
+    if (!code) {
+      error.value = 'Please paste a valid verification link or code from your email.'
+      return null
+    }
+    loading.value = true
+    error.value = ''
+    try {
+      const verifiedEmail = await verifyPasswordResetCode(getFrostFirebaseAuth(), code)
+      const expected = expectedEmail?.trim().toLowerCase()
+      const actual = verifiedEmail?.trim().toLowerCase()
+      if (expected && actual && actual !== expected) {
+        error.value = 'This verification link belongs to a different email address.'
+        return null
+      }
+      return {
+        code,
+        email: verifiedEmail?.trim() || expectedEmail?.trim() || '',
+      }
+    } catch (e) {
+      error.value = formatFirebaseAuthError(e, 'reset')
+      return null
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function completePasswordReset(
+    linkOrCode: string,
+    newPassword: string,
+    options: { expectedEmail?: string; refreshSignedInSession?: boolean } = {},
+  ): Promise<boolean> {
+    const code = parsePasswordResetCode(linkOrCode)
+    if (!code) {
+      error.value = 'Please verify using the link from your email first.'
+      return false
+    }
+    if (!newPassword || newPassword.length < 6) {
+      error.value = 'Password should be at least 6 characters.'
+      return false
+    }
+    loading.value = true
+    error.value = ''
+    try {
+      const auth = getFrostFirebaseAuth()
+      await confirmPasswordReset(auth, code, newPassword)
+      if (options.refreshSignedInSession && auth.currentUser) {
+        const sessionEmail = (options.expectedEmail || auth.currentUser.email || '').trim()
+        if (sessionEmail) {
+          await signInWithEmailAndPassword(auth, sessionEmail, newPassword).catch(() => {})
+        }
+      }
+      return true
+    } catch (e) {
+      error.value = formatFirebaseAuthError(e, 'reset')
+      return false
+    } finally {
+      loading.value = false
+    }
+  }
+
   async function signOutFrost(): Promise<void> {
     const uid = frostUser.value?.uid || activePresenceUid
     pendingVerificationUser.value = null
     verificationMessage.value = ''
     verificationCooldownUntil.value = 0
+    passwordResetCooldownUntil.value = 0
     stopFrostPresence(false)
     await markFrostPresenceOffline(uid)
     latestPresenceToken = ''
@@ -851,6 +1000,7 @@ export function useFrostAuth() {
     pendingVerificationUser: readonly(pendingVerificationUser),
     verificationMessage: readonly(verificationMessage),
     verificationCooldownUntil: readonly(verificationCooldownUntil),
+    passwordResetCooldownUntil: readonly(passwordResetCooldownUntil),
     frostAuthReady: readonly(frostAuthReady),
     isAdmin,
     loading,
@@ -862,6 +1012,9 @@ export function useFrostAuth() {
     resendVerificationEmail,
     checkEmailVerification,
     cancelPendingVerification,
+    sendPasswordResetVerificationEmail,
+    verifyPasswordResetLinkOrCode,
+    completePasswordReset,
     signInWithGoogle,
     signOutFrost,
   }

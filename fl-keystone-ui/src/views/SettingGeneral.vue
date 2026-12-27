@@ -45,6 +45,32 @@
       </template>
     </SettingItem>
 
+    <template v-if="frostUser && frostUser.email">
+      <v-divider class="my-2" />
+      <SettingItem
+        id="setting-frost-change-password"
+        data-testid="setting-frost-change-password"
+        description="Send a password reset email directly to your Frost account email address"
+      >
+        <template #title>
+          <v-icon start size="small" color="primary">lock_reset</v-icon>
+          Change Password
+        </template>
+        <template #action>
+          <v-btn
+            data-testid="setting-frost-change-password-btn"
+            color="primary"
+            variant="tonal"
+            @click="changePasswordDialogOpen = true"
+          >
+            <v-icon start size="small">key</v-icon>
+            Change Password
+          </v-btn>
+        </template>
+      </SettingItem>
+      <FrostChangePasswordDialog v-model="changePasswordDialogOpen" />
+    </template>
+
     <!-- Owner Admin: Share Updates -->
     <template v-if="isAdmin">
       <v-divider class="my-3" />
@@ -318,6 +344,7 @@
 </template>
 
 <script lang="ts" setup>
+import FrostChangePasswordDialog from '@/components/FrostChangePasswordDialog.vue'
 import SettingCard from '@/components/SettingCard.vue'
 import SettingItem from '@/components/SettingItem.vue'
 import SettingItemSelect from '@/components/SettingItemSelect.vue'
@@ -379,6 +406,7 @@ async function onVerifyExistingEmail() {
 const { show: showShareUpdateDialog } = useDialog(ShareOwnerUpdateDialogKey)
 const { show: showPartnerServersDialog } = useDialog(PartnerServersDialogKey)
 const { activePartnerServers } = usePartnerServers()
+const changePasswordDialogOpen = ref(false)
 
 const partnerServersSummary = computed(() => {
   const active = activePartnerServers.value

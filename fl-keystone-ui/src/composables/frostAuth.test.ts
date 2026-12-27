@@ -7,9 +7,11 @@ import {
   buildRtdbOfflinePatchRequest,
   formatFirebaseAuthError,
   isFrostAdminEmail,
+  parsePasswordResetCode,
   requiresEmailVerification,
   runOneTimeProfileResetMigration,
   shouldRunOneTimeProfileReset,
+  validateNewPasswordPair,
 } from './frostAuth'
 
 function makeMemoryStorage(initial: Record<string, string> = {}) {
@@ -64,6 +66,25 @@ describe('frostAuth helpers', () => {
     expect(formatFirebaseAuthError({ code: 'auth/invalid-credential' })).toBe('Incorrect email or password.')
     expect(formatFirebaseAuthError({ code: 'auth/email-already-in-use' })).toBe('An account with this email already exists.')
     expect(formatFirebaseAuthError({ code: 'auth/weak-password' })).toBe('Password should be at least 6 characters.')
+    expect(formatFirebaseAuthError({ code: 'auth/user-not-found' }, 'reset')).toBe('No Frost account was found with that email address.')
+    expect(formatFirebaseAuthError({ code: 'auth/expired-action-code' }, 'reset')).toBe('This verification link or code has expired. Please request a new one.')
+    expect(formatFirebaseAuthError({ code: 'auth/invalid-action-code' }, 'reset')).toBe('Invalid or already used verification link or code. Please request a new email.')
+  })
+
+  it('extracts password reset codes from Firebase links and rejects non-reset links', () => {
+    expect(parsePasswordResetCode('https://frost-lancher.firebaseapp.com/__/auth/action?mode=resetPassword&oobCode=RESET_CODE_1&apiKey=AIza')).toBe('RESET_CODE_1')
+    expect(parsePasswordResetCode('https://frost-lancher.firebaseapp.com/__/auth/action?mode=verifyEmail&oobCode=VERIFY_ONLY')).toBe('')
+    expect(parsePasswordResetCode('?mode=resetPassword&oobCode=QUERY_CODE_2')).toBe('QUERY_CODE_2')
+    expect(parsePasswordResetCode('  RAW_CODE_3  ')).toBe('RAW_CODE_3')
+    expect(parsePasswordResetCode('not a valid code')).toBe('')
+    expect(parsePasswordResetCode('   ')).toBe('')
+  })
+
+  it('validates new password and confirmation pairs', () => {
+    expect(validateNewPasswordPair('', '')).toBe('Please enter a new password.')
+    expect(validateNewPasswordPair('12345', '12345')).toBe('Password should be at least 6 characters.')
+    expect(validateNewPasswordPair('secret123', 'secret999')).toBe('Passwords do not match.')
+    expect(validateNewPasswordPair('secret123', 'secret123')).toBe('')
   })
 
   it('recognizes only floorfrost@gmail.com as Frost admin', () => {

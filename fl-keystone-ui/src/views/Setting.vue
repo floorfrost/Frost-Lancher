@@ -451,6 +451,15 @@ const searchIndex = computed<SearchIndexEntry[]>(() => [
     keywords: 'frost account sign out login email',
     selector: '[data-testid="setting-frost-account"]',
   },
+  {
+    id: 'general.changePassword',
+    tab: 'general',
+    icon: 'lock_reset',
+    title: 'Change Password',
+    description: 'Send a password reset link directly to your Frost account email address.',
+    keywords: 'change password reset security verification email lock',
+    selector: '[data-testid="setting-frost-change-password"]',
+  },
   ...(isAdmin.value
     ? [
         {

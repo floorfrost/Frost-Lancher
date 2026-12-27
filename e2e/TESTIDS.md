@@ -6,7 +6,7 @@ This file is the contract between the launcher UI in `xmcl-keystone-ui/` and the
 
 If the anchor you need is not here, add a `data-testid="…"` attribute to the corresponding Vue component, then re-run `pnpm gen:testids`.
 
-**Total anchors:** 598 (in 354 Vue files)
+**Total anchors:** 616 (in 355 Vue files)
 
 | Test ID | Defined in |
 |---|---|
@@ -42,8 +42,8 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `add-instance-profile-quality` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L211`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L211) |
 | `add-server-button` | [`fl-keystone-ui/src/views/BaseSettingServer.vue#L64`](../fl-keystone-ui/src/views/BaseSettingServer.vue#L64) |
 | `agent-abort` | [`fl-keystone-ui/src/views/AppAgentChat.vue#L252`](../fl-keystone-ui/src/views/AppAgentChat.vue#L252) |
-| `agent-api-key` | [`fl-keystone-ui/src/views/SettingGeneral.vue#L261`](../fl-keystone-ui/src/views/SettingGeneral.vue#L261) |
-| `agent-api-key-clear` | [`fl-keystone-ui/src/views/SettingGeneral.vue#L284`](../fl-keystone-ui/src/views/SettingGeneral.vue#L284) |
+| `agent-api-key` | [`fl-keystone-ui/src/views/SettingGeneral.vue#L287`](../fl-keystone-ui/src/views/SettingGeneral.vue#L287) |
+| `agent-api-key-clear` | [`fl-keystone-ui/src/views/SettingGeneral.vue#L310`](../fl-keystone-ui/src/views/SettingGeneral.vue#L310) |
 | `agent-confirm-accept` | [`fl-keystone-ui/src/views/AppAgentChat.vue#L210`](../fl-keystone-ui/src/views/AppAgentChat.vue#L210) |
 | `agent-confirm-allow-all` | [`fl-keystone-ui/src/views/AppAgentChat.vue#L209`](../fl-keystone-ui/src/views/AppAgentChat.vue#L209) |
 | `agent-confirm-cancel` | [`fl-keystone-ui/src/views/AppAgentChat.vue#L208`](../fl-keystone-ui/src/views/AppAgentChat.vue#L208) |
@@ -110,6 +110,8 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `android-servers-page` | [`fl-keystone-ui/src/views/android/AndroidServersView.vue#L2`](../fl-keystone-ui/src/views/android/AndroidServersView.vue#L2) |
 | `android-servers-refresh-btn` | [`fl-keystone-ui/src/views/android/AndroidServersView.vue#L22`](../fl-keystone-ui/src/views/android/AndroidServersView.vue#L22) |
 | `android-servers-search` | [`fl-keystone-ui/src/views/android/AndroidServersView.vue#L38`](../fl-keystone-ui/src/views/android/AndroidServersView.vue#L38) |
+| `android-setting-change-password-btn` | [`fl-keystone-ui/src/views/android/AndroidSettingsView.vue#L134`](../fl-keystone-ui/src/views/android/AndroidSettingsView.vue#L134) |
+| `android-setting-frost-account` | [`fl-keystone-ui/src/views/android/AndroidSettingsView.vue#L123`](../fl-keystone-ui/src/views/android/AndroidSettingsView.vue#L123) |
 | `android-settings-page` | [`fl-keystone-ui/src/views/android/AndroidSettingsView.vue#L2`](../fl-keystone-ui/src/views/android/AndroidSettingsView.vue#L2) |
 | `android-stitch-shell` | [`fl-keystone-ui/src/components/android/AndroidShell.vue#L3`](../fl-keystone-ui/src/components/android/AndroidShell.vue#L3) |
 | `android-top-bar` | [`fl-keystone-ui/src/components/android/AndroidShell.vue#L9`](../fl-keystone-ui/src/components/android/AndroidShell.vue#L9) |
@@ -210,14 +212,14 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `command-palette-instance-duplicate` | [`fl-keystone-ui/src/views/AppCommandPalette.vue#L191`](../fl-keystone-ui/src/views/AppCommandPalette.vue#L191) |
 | `command-palette-instance-launch` | [`fl-keystone-ui/src/views/AppCommandPalette.vue#L176`](../fl-keystone-ui/src/views/AppCommandPalette.vue#L176) |
 | `command-palette-instance-select` | [`fl-keystone-ui/src/views/AppCommandPalette.vue#L161`](../fl-keystone-ui/src/views/AppCommandPalette.vue#L161) |
-| `create-backup-btn` | [`fl-keystone-ui/src/views/Setting.vue#L574`](../fl-keystone-ui/src/views/Setting.vue#L574)<br>[`fl-keystone-ui/src/views/SettingBackup.vue#L18`](../fl-keystone-ui/src/views/SettingBackup.vue#L18) |
+| `create-backup-btn` | [`fl-keystone-ui/src/views/Setting.vue#L583`](../fl-keystone-ui/src/views/Setting.vue#L583)<br>[`fl-keystone-ui/src/views/SettingBackup.vue#L18`](../fl-keystone-ui/src/views/SettingBackup.vue#L18) |
 | `create-instance` | [`fl-keystone-ui/src/views/HomeOneClientHero.vue#L21`](../fl-keystone-ui/src/views/HomeOneClientHero.vue#L21)<br>[`fl-keystone-ui/src/views/HomeOneClientVersions.vue#L29`](../fl-keystone-ui/src/views/HomeOneClientVersions.vue#L29) |
 | `custom-cape-dropzone` | [`fl-keystone-ui/src/components/UserSkinLibraryDialog.vue#L434`](../fl-keystone-ui/src/components/UserSkinLibraryDialog.vue#L434)<br>[`fl-keystone-ui/src/views/MeOneClientWardrobe.vue#L356`](../fl-keystone-ui/src/views/MeOneClientWardrobe.vue#L356) |
 | `custom-css-editor-textarea` | [`fl-keystone-ui/src/components/CustomCssEditor.vue#L26`](../fl-keystone-ui/src/components/CustomCssEditor.vue#L26) |
 | `custom-css-global-toggle` | [`fl-keystone-ui/src/components/AppearanceItems.vue#L278`](../fl-keystone-ui/src/components/AppearanceItems.vue#L278) |
 | `default-music-badge` | [`fl-keystone-ui/src/components/AppearanceItems.vue#L163`](../fl-keystone-ui/src/components/AppearanceItems.vue#L163) |
-| `developer-mode` | [`fl-keystone-ui/src/views/Setting.vue#L498`](../fl-keystone-ui/src/views/Setting.vue#L498)<br>[`fl-keystone-ui/src/views/SettingGeneral.vue#L173`](../fl-keystone-ui/src/views/SettingGeneral.vue#L173) |
-| `enter-big-picture-btn` | [`fl-keystone-ui/src/views/SettingGeneral.vue#L201`](../fl-keystone-ui/src/views/SettingGeneral.vue#L201) |
+| `developer-mode` | [`fl-keystone-ui/src/views/Setting.vue#L507`](../fl-keystone-ui/src/views/Setting.vue#L507)<br>[`fl-keystone-ui/src/views/SettingGeneral.vue#L199`](../fl-keystone-ui/src/views/SettingGeneral.vue#L199) |
+| `enter-big-picture-btn` | [`fl-keystone-ui/src/views/SettingGeneral.vue#L227`](../fl-keystone-ui/src/views/SettingGeneral.vue#L227) |
 | `friends-chat-panel` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L440`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L440) |
 | `friends-dm-form` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L647`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L647) |
 | `friends-dm-input` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L654`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L654) |
@@ -246,26 +248,40 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `friends-send-invite-btn` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L340`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L340) |
 | `friends-tab-friends` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L49`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L49) |
 | `friends-tab-invite` | [`fl-keystone-ui/src/components/AppFriendsDrawer.vue#L64`](../fl-keystone-ui/src/components/AppFriendsDrawer.vue#L64) |
-| `frost-auth-email` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L173`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L173) |
-| `frost-auth-password` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L186`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L186) |
-| `frost-auth-screen` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L133`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L133) |
-| `frost-auth-submit` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L201`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L201) |
-| `frost-auth-toggle-mode` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L220`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L220) |
+| `frost-auth-email` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L349`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L349) |
+| `frost-auth-forgot-password` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L410`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L410) |
+| `frost-auth-password` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L362`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L362) |
+| `frost-auth-screen` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L280`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L280) |
+| `frost-auth-submit` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L377`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L377) |
+| `frost-auth-toggle-mode` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L399`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L399) |
+| `frost-change-password-dialog` | [`fl-keystone-ui/src/components/FrostChangePasswordDialog.vue#L4`](../fl-keystone-ui/src/components/FrostChangePasswordDialog.vue#L4) |
+| `frost-change-pw-close` | [`fl-keystone-ui/src/components/FrostChangePasswordDialog.vue#L31`](../fl-keystone-ui/src/components/FrostChangePasswordDialog.vue#L31) |
+| `frost-change-pw-done` | [`fl-keystone-ui/src/components/FrostChangePasswordDialog.vue#L94`](../fl-keystone-ui/src/components/FrostChangePasswordDialog.vue#L94) |
+| `frost-change-pw-resend` | [`fl-keystone-ui/src/components/FrostChangePasswordDialog.vue#L103`](../fl-keystone-ui/src/components/FrostChangePasswordDialog.vue#L103) |
+| `frost-change-pw-send` | [`fl-keystone-ui/src/components/FrostChangePasswordDialog.vue#L122`](../fl-keystone-ui/src/components/FrostChangePasswordDialog.vue#L122) |
+| `frost-change-pw-sent` | [`fl-keystone-ui/src/components/FrostChangePasswordDialog.vue#L66`](../fl-keystone-ui/src/components/FrostChangePasswordDialog.vue#L66) |
 | `frost-client-update-cancel` | [`fl-keystone-ui/src/views/AppFrostClientUpdateDialog.vue#L87`](../fl-keystone-ui/src/views/AppFrostClientUpdateDialog.vue#L87) |
 | `frost-client-update-close` | [`fl-keystone-ui/src/views/AppFrostClientUpdateDialog.vue#L14`](../fl-keystone-ui/src/views/AppFrostClientUpdateDialog.vue#L14) |
 | `frost-client-update-confirm` | [`fl-keystone-ui/src/views/AppFrostClientUpdateDialog.vue#L96`](../fl-keystone-ui/src/views/AppFrostClientUpdateDialog.vue#L96) |
 | `frost-client-update-dialog` | [`fl-keystone-ui/src/views/AppFrostClientUpdateDialog.vue#L4`](../fl-keystone-ui/src/views/AppFrostClientUpdateDialog.vue#L4) |
 | `frost-client-update-title` | [`fl-keystone-ui/src/views/AppFrostClientUpdateDialog.vue#L38`](../fl-keystone-ui/src/views/AppFrostClientUpdateDialog.vue#L38) |
-| `frost-verify-back` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L118`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L118) |
-| `frost-verify-continue` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L90`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L90) |
-| `frost-verify-resend` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L105`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L105) |
-| `frost-verify-screen` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L50`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L50) |
-| `frost-welcome-continue` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L34`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L34) |
-| `frost-welcome-screen` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L12`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L12) |
+| `frost-forgot-back` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L233`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L233)<br>[`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L265`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L265) |
+| `frost-forgot-change-email` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L255`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L255) |
+| `frost-forgot-email` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L188`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L188) |
+| `frost-forgot-resend` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L243`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L243) |
+| `frost-forgot-screen` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L147`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L147) |
+| `frost-forgot-send` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L201`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L201) |
+| `frost-forgot-sent` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L220`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L220) |
+| `frost-verify-back` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L132`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L132) |
+| `frost-verify-continue` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L106`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L106) |
+| `frost-verify-resend` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L123`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L123) |
+| `frost-verify-screen` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L68`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L68) |
+| `frost-welcome-continue` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L54`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L54) |
+| `frost-welcome-screen` | [`fl-keystone-ui/src/components/AppFrostAuthGate.vue#L34`](../fl-keystone-ui/src/components/AppFrostAuthGate.vue#L34) |
 | `gamepad-hints-card` | [`fl-keystone-ui/src/views/AppGamepadQuickMenu.vue#L7`](../fl-keystone-ui/src/views/AppGamepadQuickMenu.vue#L7) |
 | `gamepad-key-guide` | [`fl-keystone-ui/src/views/AppGamepadQuickMenu.vue#L13`](../fl-keystone-ui/src/views/AppGamepadQuickMenu.vue#L13) |
 | `gamepad-toggle-card` | [`fl-keystone-ui/src/views/AppGamepadQuickMenu.vue#L37`](../fl-keystone-ui/src/views/AppGamepadQuickMenu.vue#L37) |
-| `global-fullscreen-switch` | [`fl-keystone-ui/src/views/Setting.vue#L548`](../fl-keystone-ui/src/views/Setting.vue#L548)<br>[`fl-keystone-ui/src/views/SettingGlobal.vue#L192`](../fl-keystone-ui/src/views/SettingGlobal.vue#L192) |
+| `global-fullscreen-switch` | [`fl-keystone-ui/src/views/Setting.vue#L557`](../fl-keystone-ui/src/views/Setting.vue#L557)<br>[`fl-keystone-ui/src/views/SettingGlobal.vue#L192`](../fl-keystone-ui/src/views/SettingGlobal.vue#L192) |
 | `global-graphics-backend-opengl` | [`fl-keystone-ui/src/views/SettingGlobal.vue#L28`](../fl-keystone-ui/src/views/SettingGlobal.vue#L28) |
 | `global-graphics-backend-toggle` | [`fl-keystone-ui/src/views/SettingGlobal.vue#L25`](../fl-keystone-ui/src/views/SettingGlobal.vue#L25) |
 | `global-graphics-backend-vulkan` | [`fl-keystone-ui/src/views/SettingGlobal.vue#L32`](../fl-keystone-ui/src/views/SettingGlobal.vue#L32) |
@@ -339,10 +355,10 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `local-collection-name-input` | [`fl-keystone-ui/src/components/AppLocalCollectionList.vue#L242`](../fl-keystone-ui/src/components/AppLocalCollectionList.vue#L242) |
 | `local-collection-new` | [`fl-keystone-ui/src/components/AppLocalCollectionList.vue#L264`](../fl-keystone-ui/src/components/AppLocalCollectionList.vue#L264) |
 | `log-dialog` | [`fl-keystone-ui/src/views/HomeLogDialog.vue#L7`](../fl-keystone-ui/src/views/HomeLogDialog.vue#L7) |
-| `login-authority` | [`fl-keystone-ui/src/components/UserLoginForm.vue#L25`](../fl-keystone-ui/src/components/UserLoginForm.vue#L25) |
-| `login-password` | [`fl-keystone-ui/src/components/UserLoginForm.vue#L74`](../fl-keystone-ui/src/components/UserLoginForm.vue#L74) |
-| `login-submit` | [`fl-keystone-ui/src/components/UserLoginForm.vue#L130`](../fl-keystone-ui/src/components/UserLoginForm.vue#L130) |
-| `login-username` | [`fl-keystone-ui/src/components/UserLoginForm.vue#L36`](../fl-keystone-ui/src/components/UserLoginForm.vue#L36)<br>[`fl-keystone-ui/src/components/UserLoginForm.vue#L56`](../fl-keystone-ui/src/components/UserLoginForm.vue#L56) |
+| `login-authority` | [`fl-keystone-ui/src/components/UserLoginForm.vue#L22`](../fl-keystone-ui/src/components/UserLoginForm.vue#L22) |
+| `login-password` | [`fl-keystone-ui/src/components/UserLoginForm.vue#L71`](../fl-keystone-ui/src/components/UserLoginForm.vue#L71) |
+| `login-submit` | [`fl-keystone-ui/src/components/UserLoginForm.vue#L127`](../fl-keystone-ui/src/components/UserLoginForm.vue#L127) |
+| `login-username` | [`fl-keystone-ui/src/components/UserLoginForm.vue#L33`](../fl-keystone-ui/src/components/UserLoginForm.vue#L33)<br>[`fl-keystone-ui/src/components/UserLoginForm.vue#L53`](../fl-keystone-ui/src/components/UserLoginForm.vue#L53) |
 | `market-detail-collection-menu` | [`fl-keystone-ui/src/components/MarketProjectDetail.vue#L60`](../fl-keystone-ui/src/components/MarketProjectDetail.vue#L60) |
 | `market-detail-install` | [`fl-keystone-ui/src/components/MarketProjectDetail.vue#L164`](../fl-keystone-ui/src/components/MarketProjectDetail.vue#L164) |
 | `market-filter-favorite-tab` | [`fl-keystone-ui/src/components/MarketFilterPanel.vue#L24`](../fl-keystone-ui/src/components/MarketFilterPanel.vue#L24) |
@@ -350,7 +366,7 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `market-multi-select-toggle` | [`fl-keystone-ui/src/views/Mod.vue#L397`](../fl-keystone-ui/src/views/Mod.vue#L397)<br>[`fl-keystone-ui/src/views/ResourcePack.vue#L26`](../fl-keystone-ui/src/views/ResourcePack.vue#L26)<br>[`fl-keystone-ui/src/views/ShaderPack.vue#L26`](../fl-keystone-ui/src/views/ShaderPack.vue#L26) |
 | `market-page-size` | [`fl-keystone-ui/src/components/MarketFilterPanel.vue#L81`](../fl-keystone-ui/src/components/MarketFilterPanel.vue#L81) |
 | `me-user-switcher` | [`fl-keystone-ui/src/components/UserAccountSwitcher.vue#L17`](../fl-keystone-ui/src/components/UserAccountSwitcher.vue#L17) |
-| `microsoft-error-help` | [`fl-keystone-ui/src/components/UserLoginForm.vue#L181`](../fl-keystone-ui/src/components/UserLoginForm.vue#L181) |
+| `microsoft-error-help` | [`fl-keystone-ui/src/components/UserLoginForm.vue#L170`](../fl-keystone-ui/src/components/UserLoginForm.vue#L170) |
 | `minecraft-friends-accepted-list` | [`fl-keystone-ui/src/views/AppMinecraftFriendsDialog.vue#L140`](../fl-keystone-ui/src/views/AppMinecraftFriendsDialog.vue#L140) |
 | `minecraft-friends-add-button` | [`fl-keystone-ui/src/views/AppMinecraftFriendsDialog.vue#L68`](../fl-keystone-ui/src/views/AppMinecraftFriendsDialog.vue#L68) |
 | `minecraft-friends-add-input` | [`fl-keystone-ui/src/views/AppMinecraftFriendsDialog.vue#L58`](../fl-keystone-ui/src/views/AppMinecraftFriendsDialog.vue#L58) |
@@ -538,15 +554,17 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `servers-restore-hidden-button` | [`fl-keystone-ui/src/views/Servers.vue#L104`](../fl-keystone-ui/src/views/Servers.vue#L104) |
 | `servers-search-input` | [`fl-keystone-ui/src/views/Servers.vue#L247`](../fl-keystone-ui/src/views/Servers.vue#L247) |
 | `setting-frost-account` | [`fl-keystone-ui/src/views/Setting.vue#L452`](../fl-keystone-ui/src/views/Setting.vue#L452)<br>[`fl-keystone-ui/src/views/SettingGeneral.vue#L5`](../fl-keystone-ui/src/views/SettingGeneral.vue#L5) |
+| `setting-frost-change-password` | [`fl-keystone-ui/src/views/Setting.vue#L461`](../fl-keystone-ui/src/views/Setting.vue#L461)<br>[`fl-keystone-ui/src/views/SettingGeneral.vue#L52`](../fl-keystone-ui/src/views/SettingGeneral.vue#L52) |
+| `setting-frost-change-password-btn` | [`fl-keystone-ui/src/views/SettingGeneral.vue#L61`](../fl-keystone-ui/src/views/SettingGeneral.vue#L61) |
 | `setting-frost-signout` | [`fl-keystone-ui/src/views/SettingGeneral.vue#L36`](../fl-keystone-ui/src/views/SettingGeneral.vue#L36) |
 | `setting-frost-verify-email` | [`fl-keystone-ui/src/views/SettingGeneral.vue#L25`](../fl-keystone-ui/src/views/SettingGeneral.vue#L25) |
-| `setting-partner-servers` | [`fl-keystone-ui/src/views/SettingGeneral.vue#L78`](../fl-keystone-ui/src/views/SettingGeneral.vue#L78) |
-| `setting-partner-servers-btn` | [`fl-keystone-ui/src/views/SettingGeneral.vue#L90`](../fl-keystone-ui/src/views/SettingGeneral.vue#L90) |
-| `setting-share-updates` | [`fl-keystone-ui/src/views/SettingGeneral.vue#L52`](../fl-keystone-ui/src/views/SettingGeneral.vue#L52) |
-| `setting-share-updates-btn` | [`fl-keystone-ui/src/views/SettingGeneral.vue#L64`](../fl-keystone-ui/src/views/SettingGeneral.vue#L64) |
+| `setting-partner-servers` | [`fl-keystone-ui/src/views/SettingGeneral.vue#L104`](../fl-keystone-ui/src/views/SettingGeneral.vue#L104) |
+| `setting-partner-servers-btn` | [`fl-keystone-ui/src/views/SettingGeneral.vue#L116`](../fl-keystone-ui/src/views/SettingGeneral.vue#L116) |
+| `setting-share-updates` | [`fl-keystone-ui/src/views/SettingGeneral.vue#L78`](../fl-keystone-ui/src/views/SettingGeneral.vue#L78) |
+| `setting-share-updates-btn` | [`fl-keystone-ui/src/views/SettingGeneral.vue#L90`](../fl-keystone-ui/src/views/SettingGeneral.vue#L90) |
 | `settings-check-update` | [`fl-keystone-ui/src/views/SettingUpdate.vue#L28`](../fl-keystone-ui/src/views/SettingUpdate.vue#L28) |
 | `settings-page` | [`fl-keystone-ui/src/views/Setting.vue#L3`](../fl-keystone-ui/src/views/Setting.vue#L3) |
-| `settings-proxy-host` | [`fl-keystone-ui/src/views/Setting.vue#L565`](../fl-keystone-ui/src/views/Setting.vue#L565)<br>[`fl-keystone-ui/src/views/SettingNetwork.vue#L37`](../fl-keystone-ui/src/views/SettingNetwork.vue#L37) |
+| `settings-proxy-host` | [`fl-keystone-ui/src/views/Setting.vue#L574`](../fl-keystone-ui/src/views/Setting.vue#L574)<br>[`fl-keystone-ui/src/views/SettingNetwork.vue#L37`](../fl-keystone-ui/src/views/SettingNetwork.vue#L37) |
 | `settings-search-input` | [`fl-keystone-ui/src/views/Setting.vue#L97`](../fl-keystone-ui/src/views/Setting.vue#L97) |
 | `setup-account` | [`fl-keystone-ui/src/views/SetupAccount.vue#L3`](../fl-keystone-ui/src/views/SetupAccount.vue#L3) |
 | `setup-account-add` | [`fl-keystone-ui/src/views/SetupAccount.vue#L22`](../fl-keystone-ui/src/views/SetupAccount.vue#L22) |

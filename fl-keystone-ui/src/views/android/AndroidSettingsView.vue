@@ -118,6 +118,31 @@
           <span class="material-symbols-outlined text-[18px] text-[#BDC8D1]">chevron_right</span>
         </button>
 
+        <div
+          v-if="frostUser"
+          data-testid="android-setting-frost-account"
+          class="rounded-lg bg-[#252B2F] border border-[#3E4850] px-3.5 py-2.5 flex flex-col gap-2"
+        >
+          <div class="min-w-0">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-[#87929B]">Frost Account</div>
+            <div class="text-[13px] font-semibold text-[#DEE3E8] truncate">{{ frostUser.email || 'Signed in' }}</div>
+          </div>
+
+          <button
+            v-if="frostUser.email"
+            type="button"
+            data-testid="android-setting-change-password-btn"
+            class="w-full rounded-lg bg-[#171C20] border border-[#29B6F6]/40 px-3 py-2 flex items-center justify-between text-[#C6E7FF]"
+            @click="changePasswordDialogOpen = true"
+          >
+            <span class="flex items-center gap-2 text-[12px] font-semibold">
+              <span class="material-symbols-outlined text-[17px] text-[#29B6F6]">lock_reset</span>
+              <span>Change Password</span>
+            </span>
+            <span class="material-symbols-outlined text-[17px] text-[#87929B]">chevron_right</span>
+          </button>
+        </div>
+
         <button
           v-if="frostUser"
           type="button"
@@ -131,12 +156,15 @@
         </button>
       </div>
     </section>
+
+    <FrostChangePasswordDialog v-model="changePasswordDialogOpen" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import FrostChangePasswordDialog from '@/components/FrostChangePasswordDialog.vue'
 import { useService } from '@/composables'
 import { formatAndroidRuntime } from '@/composables/androidShellState'
 import { useFrostAuth } from '@/composables/frostAuth'
@@ -152,6 +180,7 @@ const { all: javaAll } = injection(kJavaContext)
 const { editInstance } = useService(InstanceServiceKey)
 const { notify } = useNotifier()
 const { frostUser, signOutFrost } = useFrostAuth()
+const changePasswordDialogOpen = ref(false)
 
 const draftName = ref(name.value || '')
 const maxMemoryMb = ref(Number(instance.value?.maxMemory || 2048))

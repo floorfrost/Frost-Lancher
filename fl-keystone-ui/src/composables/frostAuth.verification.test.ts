@@ -10,6 +10,9 @@ const mockState = vi.hoisted(() => {
     createUserWithEmailAndPassword: vi.fn(),
     signInWithEmailAndPassword: vi.fn(),
     sendEmailVerification: vi.fn(),
+    sendPasswordResetEmail: vi.fn(),
+    verifyPasswordResetCode: vi.fn(),
+    confirmPasswordReset: vi.fn(),
     updateProfile: vi.fn(),
     signOut: vi.fn(),
   }
@@ -35,6 +38,23 @@ vi.mock('firebase/auth', () => ({
   signInWithEmailAndPassword: (...args: any[]) => mockState.signInWithEmailAndPassword(...args),
   createUserWithEmailAndPassword: (...args: any[]) => mockState.createUserWithEmailAndPassword(...args),
   sendEmailVerification: (...args: any[]) => mockState.sendEmailVerification(...args),
+  sendPasswordResetEmail: (...args: any[]) => mockState.sendPasswordResetEmail(...args),
+  verifyPasswordResetCode: (...args: any[]) => mockState.verifyPasswordResetCode(...args),
+  confirmPasswordReset: (...args: any[]) => mockState.confirmPasswordReset(...args),
+  parseActionCodeURL: (url: string) => {
+    try {
+      const parsed = new URL(url)
+      const code = parsed.searchParams.get('oobCode')
+      const mode = parsed.searchParams.get('mode')
+      if (!code) return null
+      return {
+        code,
+        operation: mode === 'resetPassword' ? 'PASSWORD_RESET' : mode === 'verifyEmail' ? 'VERIFY_EMAIL' : mode,
+      }
+    } catch {
+      return null
+    }
+  },
   signInWithPopup: vi.fn(),
   GoogleAuthProvider: class {},
   updateProfile: (...args: any[]) => mockState.updateProfile(...args),
@@ -78,19 +98,41 @@ describe('frostAuth email verification flow', () => {
     })
   })
 
-  it('compiles AppFrostAuthGate with verification screen controls', () => {
-    const sfc = readFileSync(new URL('../components/AppFrostAuthGate.vue', import.meta.url), 'utf8')
-    const { descriptor } = parse(sfc, { filename: 'AppFrostAuthGate.vue' })
-    const compiled = compileTemplate({
-      source: descriptor.template!.content,
+  it('compiles AppFrostAuthGate and FrostChangePasswordDialog with forgot/change password controls', () => {
+    const gateSfc = readFileSync(new URL('../components/AppFrostAuthGate.vue', import.meta.url), 'utf8')
+    const gateParsed = parse(gateSfc, { filename: 'AppFrostAuthGate.vue' })
+    const gateCompiled = compileTemplate({
+      source: gateParsed.descriptor.template!.content,
       filename: 'AppFrostAuthGate.vue',
       id: 'app-frost-auth-gate-test',
     })
-    expect(compiled.errors).toEqual([])
-    expect(descriptor.template!.content).toContain('data-testid="frost-verify-screen"')
-    expect(descriptor.template!.content).toContain('data-testid="frost-verify-continue"')
-    expect(descriptor.template!.content).toContain('data-testid="frost-verify-resend"')
-    expect(descriptor.template!.content).toContain('data-testid="frost-verify-back"')
+    expect(gateCompiled.errors).toEqual([])
+    expect(gateParsed.descriptor.template!.content).toContain('data-testid="frost-verify-screen"')
+    expect(gateParsed.descriptor.template!.content).toContain('data-testid="frost-verify-continue"')
+    expect(gateParsed.descriptor.template!.content).toContain('data-testid="frost-verify-resend"')
+    expect(gateParsed.descriptor.template!.content).toContain('data-testid="frost-verify-back"')
+    expect(gateParsed.descriptor.template!.content).toContain('data-testid="frost-auth-forgot-password"')
+    expect(gateParsed.descriptor.template!.content).toContain('data-testid="frost-forgot-screen"')
+    expect(gateParsed.descriptor.template!.content).toContain('data-testid="frost-forgot-email"')
+    expect(gateParsed.descriptor.template!.content).toContain('data-testid="frost-forgot-send"')
+    expect(gateParsed.descriptor.template!.content).toContain('data-testid="frost-forgot-sent"')
+    expect(gateParsed.descriptor.template!.content).not.toContain('data-testid="frost-forgot-code"')
+    expect(gateParsed.descriptor.template!.content).not.toContain('data-testid="frost-forgot-new-password"')
+
+    const changePwSfc = readFileSync(new URL('../components/FrostChangePasswordDialog.vue', import.meta.url), 'utf8')
+    const changePwParsed = parse(changePwSfc, { filename: 'FrostChangePasswordDialog.vue' })
+    const changePwCompiled = compileTemplate({
+      source: changePwParsed.descriptor.template!.content,
+      filename: 'FrostChangePasswordDialog.vue',
+      id: 'frost-change-password-dialog-test',
+    })
+    expect(changePwCompiled.errors).toEqual([])
+    expect(changePwParsed.descriptor.template!.content).toContain('data-testid="frost-change-password-dialog"')
+    expect(changePwParsed.descriptor.template!.content).toContain('data-testid="frost-change-pw-send"')
+    expect(changePwParsed.descriptor.template!.content).toContain('data-testid="frost-change-pw-sent"')
+    expect(changePwParsed.descriptor.template!.content).toContain('data-testid="frost-change-pw-done"')
+    expect(changePwParsed.descriptor.template!.content).not.toContain('data-testid="frost-change-pw-code"')
+    expect(changePwParsed.descriptor.template!.content).not.toContain('data-testid="frost-change-pw-new"')
   })
 
   it('blocks direct launcher access on sign-up until verification link is clicked', async () => {
@@ -153,5 +195,56 @@ describe('frostAuth email verification flow', () => {
     await auth.cancelPendingVerification()
     expect(auth.pendingVerificationUser.value).toBeNull()
     expect(mockState.signOut).toHaveBeenCalledTimes(1)
+  })
+
+  it('sends password reset verification link, enforces cooldown, verifies code, and updates password', async () => {
+    const signedInUser = makeFirebaseUser({
+      uid: 'user-pw-1',
+      email: 'player@example.com',
+      emailVerified: true,
+    })
+    mockState.auth.currentUser = signedInUser
+    mockState.sendPasswordResetEmail.mockResolvedValue(undefined)
+    mockState.verifyPasswordResetCode.mockResolvedValue('player@example.com')
+    mockState.confirmPasswordReset.mockResolvedValue(undefined)
+    mockState.signInWithEmailAndPassword.mockResolvedValue({ user: signedInUser })
+
+    const auth = useFrostAuth()
+
+    // Empty email fails cleanly
+    expect(await auth.sendPasswordResetVerificationEmail('  ')).toBe(false)
+    expect(auth.error.value).toBe('Please enter your email address.')
+
+    // Sends link and activates cooldown
+    expect(await auth.sendPasswordResetVerificationEmail('player@example.com')).toBe(true)
+    expect(mockState.sendPasswordResetEmail).toHaveBeenCalledWith(mockState.auth, 'player@example.com')
+    expect(await auth.sendPasswordResetVerificationEmail('player@example.com')).toBe(false)
+    expect(mockState.sendPasswordResetEmail).toHaveBeenCalledTimes(1)
+
+    // Rejects mismatched email when expectedEmail is specified
+    const mismatch = await auth.verifyPasswordResetLinkOrCode(
+      'https://frost-lancher.firebaseapp.com/__/auth/action?mode=resetPassword&oobCode=CODE_OK',
+      'someone-else@example.com',
+    )
+    expect(mismatch).toBeNull()
+    expect(auth.error.value).toBe('This verification link belongs to a different email address.')
+
+    // Verifies valid Firebase reset URL for expected email
+    const verified = await auth.verifyPasswordResetLinkOrCode(
+      'https://frost-lancher.firebaseapp.com/__/auth/action?mode=resetPassword&oobCode=CODE_OK',
+      'player@example.com',
+    )
+    expect(verified).toEqual({ code: 'CODE_OK', email: 'player@example.com' })
+
+    // Completes reset and refreshes signed-in session
+    const completed = await auth.completePasswordReset(verified!.code, 'newPass123', {
+      expectedEmail: verified!.email,
+      refreshSignedInSession: true,
+    })
+    expect(completed).toBe(true)
+    expect(mockState.confirmPasswordReset).toHaveBeenCalledWith(mockState.auth, 'CODE_OK', 'newPass123')
+    expect(mockState.signInWithEmailAndPassword).toHaveBeenCalledWith(mockState.auth, 'player@example.com', 'newPass123')
+
+    await auth.signOutFrost()
   })
 })

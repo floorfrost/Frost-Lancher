@@ -7,15 +7,12 @@
   />
   <div
     v-else
-    class="login-form-container overflow-auto mx-auto w-full h-full max-w-md px-6 py-8 flex flex-col"
+    class="login-form-container oc-login-form overflow-auto mx-auto w-full h-full max-w-md px-2 py-2 flex flex-col"
   >
     <!-- Header / Branding Area -->
-    <div class="login-form-branding flex flex-col items-center mb-2">
-      <div
-        class="w-16 h-16 rounded-2xl flex items-center justify-center mb-4 flex-shrink-0"
-        style="background-color: rgba(var(--v-theme-primary), 0.12)"
-      >
-        <v-icon size="32" color="primary">person</v-icon>
+    <div class="login-form-branding flex flex-col items-center mb-1">
+      <div class="oc-login-icon mb-2">
+        <v-icon size="24">person</v-icon>
       </div>
     </div>
 
@@ -128,16 +125,8 @@
       <v-btn
         block
         data-testid="login-submit"
-        size="x-large"
-        rounded="xl"
-        class="text-white font-bold tracking-wider shadow-[0_10px_25px_-8px_rgba(var(--v-theme-primary),0.6)] hover:shadow-[0_15px_30px_-8px_rgba(var(--v-theme-primary),0.8)] transform hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300"
-        style="
-          background: linear-gradient(
-            to right,
-            rgb(var(--v-theme-primary)),
-            rgba(var(--v-theme-primary), 0.7)
-          );
-        "
+        size="large"
+        class="oc-btn-primary oc-login-submit font-semibold text-white"
         :loading="isLogining && !hovered"
         :prepend-icon="isLogining ? undefined : 'login'"
         @click="onLogin"
@@ -206,32 +195,25 @@
         v-if="authority === AUTHORITY_MICROSOFT"
         target="browser"
         href="https://my.minecraft.net/en-us/password/forgot/"
-        class="hover:underline transition-colors opacity-70 hover:opacity-100"
-        style="color: rgba(var(--v-theme-on-surface), 0.8)"
+        class="oc-login-link text-xs font-semibold hover:underline transition-colors"
       >
         {{ t('login.forgetPassword') }}
       </a>
       <div
         v-if="signUpLink"
-        class="flex items-center gap-3 flex-wrap justify-center py-2 px-4 rounded-xl border w-full backdrop-blur-sm"
-        style="
-          background: rgba(var(--v-theme-on-surface), 0.03);
-          border-color: rgba(var(--v-theme-on-surface), 0.08);
-        "
+        class="oc-login-footer flex items-center gap-3 flex-wrap justify-center py-2.5 px-4 w-full text-xs"
       >
         <a
           target="browser"
           :href="signUpLink"
-          class="hover:underline transition-colors opacity-70 hover:opacity-100"
-          style="color: rgba(var(--v-theme-on-surface), 0.8)"
+          class="oc-login-link font-semibold hover:underline transition-colors"
         >
           {{ t('login.signupDescription') }}
           {{ t('login.signup') }}
         </a>
-        <span class="opacity-30" style="color: rgba(var(--v-theme-on-surface), 0.5)">|</span>
+        <span class="opacity-30">|</span>
         <a
-          class="hover:underline cursor-pointer transition-colors opacity-70 hover:opacity-100"
-          style="color: rgba(var(--v-theme-on-surface), 0.8)"
+          class="oc-login-link font-semibold hover:underline cursor-pointer transition-colors"
           @click.stop="$emit('add-service')"
         >
           {{ manageAuthorityLabel }}
@@ -679,5 +661,42 @@ watch(
   padding-left: 50px;
   padding-right: 50px;
   padding-bottom: 0px;
+}
+
+.oc-login-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: calc(12px * var(--oc-radius-scale, 1));
+  background: var(--oc-brand-soft, rgba(43, 75, 255, 0.2));
+  border: 1px solid var(--oc-border, rgba(255, 255, 255, 0.10));
+  color: var(--oc-brand-text, #93a8ff);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.oc-login-submit {
+  height: 44px !important;
+  border-radius: calc(10px * var(--oc-radius-scale, 1)) !important;
+  background: var(--oc-brand, #2b4bff) !important;
+  box-shadow: 0 8px 22px -6px rgba(43, 75, 255, 0.55) !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+
+.oc-login-footer {
+  border-radius: calc(12px * var(--oc-radius-scale, 1));
+  background: var(--oc-card, #1a2229);
+  border: 1px solid var(--oc-border, rgba(255, 255, 255, 0.10));
+  color: var(--oc-text-secondary, #8a91a6);
+}
+
+.oc-login-link {
+  color: var(--oc-brand-text, #93a8ff);
+}
+
+.oc-login-form .v-field {
+  background: var(--oc-card, #1a2229);
+  border-radius: calc(10px * var(--oc-radius-scale, 1));
 }
 </style>
