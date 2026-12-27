@@ -2,7 +2,7 @@ import type { InstanceFile } from '@xmcl/instance'
 
 export const FROST_CLIENT_REPO = 'floorfrost/Frost-Launcher-Client'
 export const FROST_CLIENT_JAR_PREFIX = 'frostlauncherclient'
-export const FROST_CLIENT_VERSION = '2.7.20'
+export const FROST_CLIENT_VERSION = '2.7.21'
 export const FROST_CLIENT_RELEASE_TAG = `v${FROST_CLIENT_VERSION}`
 export const FROST_CLIENT_MANIFEST_URL =
   `https://raw.githubusercontent.com/${FROST_CLIENT_REPO}/main/frost-client-manifest.json`
@@ -83,10 +83,10 @@ export const DEFAULT_FROST_CLIENT_MANIFEST: FrostClientManifest = {
       fabricLoader: '0.20.1',
       mods: [
         {
-          fileName: 'frostlauncherclient-2.7.20+26.4.jar',
+          fileName: 'frostlauncherclient-2.7.21+26.4.jar',
           url: githubClientModUrl('26.4'),
-          sha1: '88d809cd6951853c1d4186555a68ef9a3115320e',
-          size: 92897040,
+          sha1: '609c61ea4137ae74316ed128a707d6adca0d48d9',
+          size: 92960056,
         },
         {
           fileName: 'OneConfig-26.4-fabric-1.12.1.jar',
@@ -115,10 +115,10 @@ export const DEFAULT_FROST_CLIENT_MANIFEST: FrostClientManifest = {
       fabricLoader: '0.20.1',
       mods: [
         {
-          fileName: 'frostlauncherclient-2.7.20+26.3.jar',
+          fileName: 'frostlauncherclient-2.7.21+26.3.jar',
           url: githubClientModUrl('26.3'),
-          sha1: '2d9d503770822ffc1071d175bf46ec6862c15640',
-          size: 92967084,
+          sha1: '166d611de75bccdcdd0b54dd5710fee820440f52',
+          size: 93030100,
         },
         {
           fileName: 'OneConfig-26.3-fabric-1.12.1.jar',
@@ -147,10 +147,10 @@ export const DEFAULT_FROST_CLIENT_MANIFEST: FrostClientManifest = {
       fabricLoader: '0.20.1',
       mods: [
         {
-          fileName: 'frostlauncherclient-2.7.20+26.2.jar',
+          fileName: 'frostlauncherclient-2.7.21+26.2.jar',
           url: githubClientModUrl('26.2'),
-          sha1: 'ac101b20395ac308e59b1b2893bf588bd0bc7c0f',
-          size: 92960551,
+          sha1: '182669db4011189152f25612aef2e1823ca91257',
+          size: 93023567,
         },
         {
           fileName: 'OneConfig-26.2-fabric-1.12.1.jar',
@@ -179,10 +179,10 @@ export const DEFAULT_FROST_CLIENT_MANIFEST: FrostClientManifest = {
       fabricLoader: '0.20.1',
       mods: [
         {
-          fileName: 'frostlauncherclient-2.7.20+26.1.jar',
+          fileName: 'frostlauncherclient-2.7.21+26.1.jar',
           url: githubClientModUrl('26.1'),
-          sha1: 'fbb92b2f32642d727a38e2e43de229985d5a2504',
-          size: 92949951,
+          sha1: '1caa57e6c0f4d1251feaa43fa8ff2ca3d07367c1',
+          size: 93012936,
         },
         {
           fileName: 'OneConfig-26.1-fabric-1.12.1.jar',
@@ -211,10 +211,10 @@ export const DEFAULT_FROST_CLIENT_MANIFEST: FrostClientManifest = {
       fabricLoader: '0.20.1',
       mods: [
         {
-          fileName: 'frostlauncherclient-2.7.20+1.21.11.jar',
+          fileName: 'frostlauncherclient-2.7.21+1.21.11.jar',
           url: githubClientModUrl('1.21.11'),
-          sha1: '03526e5865d25d65b8708b261e6badb832248716',
-          size: 93457926,
+          sha1: 'a8b869dcc90c3ee2073d8b2847b6ee1ab395beb9',
+          size: 93521443,
         },
         {
           fileName: 'OneConfig-1.21.11-fabric-1.12.1.jar',
@@ -243,10 +243,10 @@ export const DEFAULT_FROST_CLIENT_MANIFEST: FrostClientManifest = {
       fabricLoader: '0.20.1',
       mods: [
         {
-          fileName: 'frostlauncherclient-2.7.20+1.21.1.jar',
+          fileName: 'frostlauncherclient-2.7.21+1.21.1.jar',
           url: githubClientModUrl('1.21.1'),
-          sha1: 'a547a825f927870f22b15a3ade18a895219300fd',
-          size: 93406517,
+          sha1: '483d2a49892b916131e7e126c2de0a9e03d05ec2',
+          size: 93469997,
         },
         {
           fileName: 'OneConfig-1.21.1-fabric-1.12.1.jar',
@@ -276,10 +276,10 @@ export const DEFAULT_FROST_CLIENT_MANIFEST: FrostClientManifest = {
       requiredJavaMajor: 25,
       mods: [
         {
-          fileName: 'frostlauncherclient-2.7.20+1.8.9.jar',
+          fileName: 'frostlauncherclient-2.7.21+1.8.9.jar',
           url: githubClientModUrl('1.8.9'),
-          sha1: 'd242e3413bfebf6bc042290b2372c9758b7d70eb',
-          size: 93088283,
+          sha1: 'f097996ca6442f2e276ef7c56f2dae391ef37693',
+          size: 93151698,
         },
         {
           fileName: 'OneConfig-1.8.9-ornithe-1.12.1.jar',

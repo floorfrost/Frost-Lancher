@@ -4,6 +4,7 @@ import {
   FROST_ADMIN_EMAILS,
   FROST_PROFILE_MIGRATION_V1_KEY,
   buildFirestoreOfflinePatchRequest,
+  buildRtdbOfflinePatchRequest,
   formatFirebaseAuthError,
   isFrostAdminEmail,
   runOneTimeProfileResetMigration,
@@ -90,6 +91,22 @@ describe('frostAuth helpers', () => {
         online: { booleanValue: false },
         lastSeen: { integerValue: '1735000123456' },
       },
+    })
+  })
+
+  it('builds a keepalive RTDB REST PATCH payload for instant offline status on exit', () => {
+    const req = buildRtdbOfflinePatchRequest('uid/123', 'tok-abc', 1_735_000_123_456)
+    expect(req.url).toBe(
+      'https://frost-lancher-default-rtdb.asia-southeast1.firebasedatabase.app/frostUsers/uid%2F123.json?auth=tok-abc',
+    )
+    expect(req.init.method).toBe('PATCH')
+    expect(req.init.keepalive).toBe(true)
+    expect(req.init.headers).toEqual({
+      'Content-Type': 'application/json',
+    })
+    expect(JSON.parse(String(req.init.body))).toEqual({
+      online: false,
+      lastSeen: 1735000123456,
     })
   })
 })

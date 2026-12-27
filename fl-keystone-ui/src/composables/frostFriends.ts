@@ -8,37 +8,24 @@ import {
   update as dbUpdate,
   type Unsubscribe,
 } from 'firebase/database'
-import type { Unsubscribe as FirestoreUnsubscribe } from 'firebase/firestore'
 import { computed, readonly, ref, watch } from 'vue'
 import {
-  FROST_USERS_FIRESTORE_COLLECTION,
   acquireFrostRealtimeDb,
   deriveFrostFriendCode,
-  getFrostFirestoreDb,
   releaseFrostRealtimeDb,
+  rtdbRestJson,
   useFrostAuth,
 } from './frostAuth'
-import {
-  FROST_FIRESTORE_WRITE_TIMEOUT_MS,
-  formatFirestorePermissionHint,
-  migrateLegacyRtdbSocialData,
-  peekCachedFirestoreDiagnostic,
-  resolveFirestoreActionError,
-  withFirestoreTimeout,
-} from './frostFirestoreSync'
+import { useFriendsDrawer } from './friendsDrawer'
 
 export const FROST_FRIEND_REQUESTS_FIRESTORE_COLLECTION = 'friendRequests'
 export const FROST_ONLINE_STALE_MS = 10 * 60_000
-const FIRESTORE_IN_CHUNK_SIZE = 30
 const PRESENCE_STALE_TICK_MS = 60_000
+const FRIENDS_IDLE_POLL_MS = 30_000
 
-let firestoreModulePromise: Promise<typeof import('firebase/firestore')> | undefined
-
-function loadFirestore() {
-  if (!firestoreModulePromise) {
-    firestoreModulePromise = import('firebase/firestore')
-  }
-  return firestoreModulePromise
+function formatRtdbActionError(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message.trim()) return err.message
+  return fallback
 }
 
 export function normalizeFrostTimestamp(value: unknown): number | undefined {
@@ -266,16 +253,28 @@ const presenceNow = ref(Date.now())
 
 let watcherStarted = false
 let staleTickerTimer: ReturnType<typeof setInterval> | undefined
+let socialPollTimer: ReturnType<typeof setInterval> | undefined
 let friendSyncEpoch = 0
-let unsubRelations: FirestoreUnsubscribe | undefined
-const unsubFriendProfiles: FirestoreUnsubscribe[] = []
+let unsubRelations: Unsubscribe | undefined
+let unsubUsersDirectory: Unsubscribe | undefined
 let unsubInvites: Unsubscribe | undefined
 const togetherRoomsConsumers = new Set<string>()
 const togetherRoomsEnabled = computed(() => togetherRoomsConsumers.size > 0)
 
-function stopFriendProfileListeners() {
-  while (unsubFriendProfiles.length > 0) {
-    unsubFriendProfiles.pop()?.()
+function stopSocialListeners(clearState = false) {
+  friendSyncEpoch += 1
+  unsubRelations?.()
+  unsubRelations = undefined
+  unsubUsersDirectory?.()
+  unsubUsersDirectory = undefined
+  if (socialPollTimer !== undefined) {
+    clearInterval(socialPollTimer)
+    socialPollTimer = undefined
+  }
+  releaseFrostRealtimeDb('friends-drawer-social')
+  if (clearState) {
+    rawRelations.value = []
+    usersById.value = {}
   }
 }
 
@@ -288,13 +287,8 @@ function stopTogetherRoomsListener() {
 }
 
 function stopListeners() {
-  friendSyncEpoch += 1
-  unsubRelations?.()
-  unsubRelations = undefined
-  stopFriendProfileListeners()
+  stopSocialListeners(true)
   stopTogetherRoomsListener()
-  rawRelations.value = []
-  usersById.value = {}
 }
 
 export function acquireTogetherRoomsSync(consumerId: string): void {
@@ -305,7 +299,7 @@ export function releaseTogetherRoomsSync(consumerId: string): void {
   togetherRoomsConsumers.delete(consumerId)
 }
 
-function normalizeFirestoreUserProfile(uid: string, raw: Record<string, unknown>): FrostUserProfile {
+function normalizeRtdbUserProfile(uid: string, raw: Record<string, unknown>): FrostUserProfile {
   const email = typeof raw.email === 'string' ? raw.email : ''
   const displayName = (typeof raw.displayName === 'string' && raw.displayName) || email.split('@')[0] || 'Player'
   return {
@@ -320,6 +314,41 @@ function normalizeFirestoreUserProfile(uid: string, raw: Record<string, unknown>
     online: raw.online === true,
     ...(normalizeFrostTimestamp(raw.lastSeen) !== undefined ? { lastSeen: normalizeFrostTimestamp(raw.lastSeen) } : {}),
   }
+}
+
+function normalizeRtdbRelations(
+  myUid: string,
+  rawMap: Record<string, unknown> | null,
+): FrostFriendRelation[] {
+  if (!rawMap || typeof rawMap !== 'object') return []
+  const list: FrostFriendRelation[] = []
+  for (const [pairId, val] of Object.entries(rawMap)) {
+    if (!val || typeof val !== 'object') continue
+    const entry = val as Partial<FrostFriendRelation>
+    if (!entry.fromUid || !entry.toUid) continue
+    const participants = Array.isArray(entry.participants)
+      ? entry.participants
+      : [entry.fromUid, entry.toUid].filter(Boolean)
+    if (!participants.includes(myUid) && entry.fromUid !== myUid && entry.toUid !== myUid) {
+      continue
+    }
+    list.push({
+      id: pairId,
+      participants,
+      fromUid: entry.fromUid,
+      fromName: entry.fromName || 'Player',
+      fromEmail: entry.fromEmail || '',
+      fromCode: entry.fromCode || deriveFrostFriendCode(entry.fromUid),
+      toUid: entry.toUid,
+      toName: entry.toName || 'Player',
+      toEmail: entry.toEmail || '',
+      toCode: entry.toCode || deriveFrostFriendCode(entry.toUid),
+      status: entry.status === 'accepted' ? 'accepted' : 'pending',
+      createdAt: normalizeFrostTimestamp(entry.createdAt) ?? 0,
+      updatedAt: normalizeFrostTimestamp(entry.updatedAt) ?? 0,
+    })
+  }
+  return list
 }
 
 function isUserInvited(invitedUids: unknown, uid: string): boolean {
@@ -378,41 +407,48 @@ export function classifyTogetherRooms(
 
 export function useFrostFriends() {
   const { frostUser } = useFrostAuth()
+  const { isOpen: friendsDrawerOpen } = useFriendsDrawer()
 
-  async function syncFriendProfileListeners(friendUids: string[], epoch: number) {
-    stopFriendProfileListeners()
-    const uniqueUids = Array.from(new Set(friendUids.filter(Boolean)))
-    if (uniqueUids.length === 0) return
-
+  async function refreshFriendsRestSnapshot(uid: string, epoch: number): Promise<void> {
+    if (!uid) return
     try {
-      const [db, { collection, onSnapshot, query, where }] = await Promise.all([
-        getFrostFirestoreDb(),
-        loadFirestore(),
-      ])
+      const relMap = await rtdbRestJson<Record<string, unknown>>('friendRequests')
       if (epoch !== friendSyncEpoch) return
+      const relations = normalizeRtdbRelations(uid, relMap)
+      rawRelations.value = relations
+      friendsError.value = ''
 
-      for (let i = 0; i < uniqueUids.length; i += FIRESTORE_IN_CHUNK_SIZE) {
-        const chunk = uniqueUids.slice(i, i + FIRESTORE_IN_CHUNK_SIZE)
-        const unsub = onSnapshot(
-          query(collection(db, FROST_USERS_FIRESTORE_COLLECTION), where('uid', 'in', chunk)),
-          (snap) => {
-            if (epoch !== friendSyncEpoch) return
-            const next = { ...usersById.value }
-            for (const docSnap of snap.docs) {
-              const data = docSnap.data() as Record<string, unknown>
-              const profile = normalizeFirestoreUserProfile(docSnap.id, data)
-              next[profile.uid] = profile
-            }
-            usersById.value = next
-          },
-          () => {
-            // Non-fatal if friend profile lookup fails offline
-          },
-        )
-        unsubFriendProfiles.push(unsub)
+      const acceptedFriendUids = Array.from(
+        new Set(
+          relations
+            .filter((rel) => rel.status === 'accepted')
+            .map((rel) => (rel.fromUid === uid ? rel.toUid : rel.fromUid))
+            .filter(Boolean),
+        ),
+      )
+      if (acceptedFriendUids.length === 0) return
+      const profileResults = await Promise.allSettled(
+        acceptedFriendUids.map(async (friendUid) => {
+          const raw = await rtdbRestJson<Record<string, unknown>>(`frostUsers/${encodeURIComponent(friendUid)}`)
+          return raw ? normalizeRtdbUserProfile(friendUid, raw) : undefined
+        }),
+      )
+      if (epoch !== friendSyncEpoch) return
+      const next = { ...usersById.value }
+      let changed = false
+      for (const result of profileResults) {
+        if (result.status === 'fulfilled' && result.value) {
+          next[result.value.uid] = result.value
+          changed = true
+        }
       }
-    } catch {
-      // Non-fatal if Firestore unavailable
+      if (changed) {
+        usersById.value = next
+      }
+    } catch (err) {
+      if (epoch === friendSyncEpoch) {
+        friendsError.value = formatRtdbActionError(err, 'Could not sync friends from Firebase RTDB.')
+      }
     }
   }
 
@@ -425,65 +461,63 @@ export function useFrostFriends() {
     }
 
     watch(
-      frostUser,
-      (user) => {
-        stopListeners()
+      [frostUser, friendsDrawerOpen] as const,
+      ([user, drawerOpen]) => {
+        stopSocialListeners(!user?.uid)
         friendsError.value = ''
         if (!user?.uid) return
+        const uid = user.uid
         const epoch = friendSyncEpoch
 
-        void migrateLegacyRtdbSocialData(user.uid).then((diag) => {
-          if (diag && epoch === friendSyncEpoch && !friendsError.value) {
-            friendsError.value = diag
-          }
-        })
-
-        void Promise.all([getFrostFirestoreDb(), loadFirestore()])
-          .then(([db, { collection, onSnapshot, query, where }]) => {
-            if (epoch !== friendSyncEpoch) return
-            unsubRelations = onSnapshot(
-              query(
-                collection(db, FROST_FRIEND_REQUESTS_FIRESTORE_COLLECTION),
-                where('participants', 'array-contains', user.uid),
-              ),
+        if (drawerOpen) {
+          try {
+            const rtdb = acquireFrostRealtimeDb('friends-drawer-social')
+            unsubRelations = onValue(
+              dbRef(rtdb, 'friendRequests'),
               (snapshot) => {
                 if (epoch !== friendSyncEpoch) return
-                const list: FrostFriendRelation[] = []
-                for (const docSnap of snapshot.docs) {
-                  const entry = docSnap.data() as Partial<FrostFriendRelation> | undefined
-                  if (!entry || !entry.fromUid || !entry.toUid) continue
-                  const participants = Array.isArray(entry.participants)
-                    ? entry.participants
-                    : [entry.fromUid, entry.toUid].filter(Boolean)
-                  if (!participants.includes(user.uid) && entry.fromUid !== user.uid && entry.toUid !== user.uid) {
-                    continue
-                  }
-                  list.push({
-                    id: docSnap.id,
-                    participants,
-                    fromUid: entry.fromUid,
-                    fromName: entry.fromName || 'Player',
-                    fromEmail: entry.fromEmail || '',
-                    fromCode: entry.fromCode || deriveFrostFriendCode(entry.fromUid),
-                    toUid: entry.toUid,
-                    toName: entry.toName || 'Player',
-                    toEmail: entry.toEmail || '',
-                    toCode: entry.toCode || deriveFrostFriendCode(entry.toUid),
-                    status: entry.status === 'accepted' ? 'accepted' : 'pending',
-                    createdAt: normalizeFrostTimestamp(entry.createdAt) ?? 0,
-                    updatedAt: normalizeFrostTimestamp(entry.updatedAt) ?? 0,
-                  })
-                }
-                rawRelations.value = list
+                const raw = snapshot.val() as Record<string, unknown> | null
+                rawRelations.value = normalizeRtdbRelations(uid, raw)
+                friendsError.value = ''
               },
               (err) => {
-                friendsError.value = formatFirestorePermissionHint('friendRequests', err)
+                if (epoch === friendSyncEpoch) {
+                  friendsError.value = formatRtdbActionError(err, 'Could not sync friends from Firebase RTDB.')
+                }
               },
             )
-          })
-          .catch((err) => {
-            friendsError.value = formatFirestorePermissionHint('friendRequests', err)
-          })
+            unsubUsersDirectory = onValue(
+              dbRef(rtdb, 'frostUsers'),
+              (snapshot) => {
+                if (epoch !== friendSyncEpoch) return
+                const raw = snapshot.val() as Record<string, unknown> | null
+                if (!raw || typeof raw !== 'object') return
+                const next: Record<string, FrostUserProfile> = { ...usersById.value }
+                for (const [entryUid, val] of Object.entries(raw)) {
+                  if (!val || typeof val !== 'object') continue
+                  const profile = normalizeRtdbUserProfile(entryUid, val as Record<string, unknown>)
+                  next[profile.uid] = profile
+                }
+                usersById.value = next
+              },
+              () => {
+                // Non-fatal if profile directory listener fails
+              },
+            )
+          } catch (err) {
+            friendsError.value = formatRtdbActionError(err, 'Firebase RTDB unavailable.')
+          }
+          return
+        }
+
+        void refreshFriendsRestSnapshot(uid, epoch)
+        if (typeof window !== 'undefined') {
+          socialPollTimer = setInterval(() => {
+            if (epoch === friendSyncEpoch) {
+              void refreshFriendsRestSnapshot(uid, epoch)
+            }
+          }, FRIENDS_IDLE_POLL_MS)
+        }
       },
       { immediate: true },
     )
@@ -523,29 +557,6 @@ export function useFrostFriends() {
   const myUid = computed(() => frostUser.value?.uid || '')
   const myFriendCode = computed(() => (myUid.value ? deriveFrostFriendCode(myUid.value) : ''))
 
-  const acceptedFriendUidsKey = computed(() => {
-    if (!myUid.value) return ''
-    const ids = new Set<string>()
-    for (const rel of rawRelations.value) {
-      if (rel.status !== 'accepted') continue
-      const peerUid = rel.fromUid === myUid.value ? rel.toUid : rel.fromUid
-      if (peerUid) ids.add(peerUid)
-    }
-    return Array.from(ids).sort().join(',')
-  })
-
-  watch(
-    acceptedFriendUidsKey,
-    (key) => {
-      if (!myUid.value || !key) {
-        stopFriendProfileListeners()
-        return
-      }
-      void syncFriendProfileListeners(key.split(','), friendSyncEpoch)
-    },
-    { immediate: true },
-  )
-
   const classified = computed(() =>
     myUid.value
       ? classifyFriendRelations(rawRelations.value, myUid.value, usersById.value, presenceNow.value)
@@ -578,80 +589,17 @@ export function useFrostFriends() {
       friendsError.value = 'Please sign in with your Frost account to search friends.'
       return []
     }
-    const cachedServiceIssue = peekCachedFirestoreDiagnostic()
-    if (cachedServiceIssue) {
-      friendsError.value = cachedServiceIssue
-      searchResults.value = []
-      return []
-    }
     searching.value = true
     try {
-      const [db, { collection, endAt, getDocs, getDocsFromServer, limit, orderBy, query, startAt, where }] = await Promise.all([
-        getFrostFirestoreDb(),
-        loadFirestore(),
-      ])
-      const readDocs = getDocsFromServer ?? getDocs
-      const usersCol = collection(db, FROST_USERS_FIRESTORE_COLLECTION)
-      const lower = q.toLowerCase()
-      const normalizedCode = normalizeFriendSearchCode(q)
-      const queryList = []
-
-      if (normalizedCode) {
-        queryList.push(
-          withFirestoreTimeout(
-            readDocs(query(usersCol, where('friendCode', '==', normalizedCode), limit(10))),
-            FROST_FIRESTORE_WRITE_TIMEOUT_MS,
-            'Timed out searching players in Cloud Firestore.',
-          ),
-        )
-        if (normalizedCode.length >= 4 && normalizedCode.length < 8) {
-          queryList.push(
-            withFirestoreTimeout(
-              readDocs(query(usersCol, orderBy('friendCode'), startAt(normalizedCode), endAt(`${normalizedCode}\uf8ff`), limit(10))),
-              FROST_FIRESTORE_WRITE_TIMEOUT_MS,
-              'Timed out searching players in Cloud Firestore.',
-            ),
-          )
-        }
-      }
-      if (lower.includes('@')) {
-        queryList.push(
-          withFirestoreTimeout(
-            readDocs(query(usersCol, where('emailLower', '==', lower), limit(10))),
-            FROST_FIRESTORE_WRITE_TIMEOUT_MS,
-            'Timed out searching players in Cloud Firestore.',
-          ),
-        )
-      }
-      queryList.push(
-        withFirestoreTimeout(
-          readDocs(query(usersCol, orderBy('displayNameLower'), startAt(lower), endAt(`${lower}\uf8ff`), limit(15))),
-          FROST_FIRESTORE_WRITE_TIMEOUT_MS,
-          'Timed out searching players in Cloud Firestore.',
-        ),
-      )
-
-      const settled = await Promise.allSettled(queryList)
+      const rawUsers = await rtdbRestJson<Record<string, unknown>>('frostUsers')
       const rawMap: Record<string, FrostUserProfile> = {}
-      let anySucceeded = false
-      let firstError: unknown
-
-      for (const item of settled) {
-        if (item.status === 'fulfilled') {
-          anySucceeded = true
-          for (const docSnap of item.value.docs) {
-            const profile = normalizeFirestoreUserProfile(docSnap.id, docSnap.data() as Record<string, unknown>)
-            rawMap[profile.uid] = profile
-          }
-        } else if (!firstError) {
-          firstError = item.reason
+      if (rawUsers && typeof rawUsers === 'object') {
+        for (const [uid, val] of Object.entries(rawUsers)) {
+          if (!val || typeof val !== 'object') continue
+          const profile = normalizeRtdbUserProfile(uid, val as Record<string, unknown>)
+          rawMap[profile.uid] = profile
         }
       }
-
-      if (!anySucceeded && firstError) {
-        throw firstError
-      }
-
       if (Object.keys(rawMap).length > 0) {
         usersById.value = {
           ...usersById.value,
@@ -662,7 +610,7 @@ export function useFrostFriends() {
       searchResults.value = results
       return results
     } catch (err) {
-      friendsError.value = await resolveFirestoreActionError('frostUsers', err)
+      friendsError.value = formatRtdbActionError(err, 'Failed to search Frost players.')
       return []
     } finally {
       searching.value = false
@@ -682,7 +630,6 @@ export function useFrostFriends() {
         await acceptFriendRequest(existing.id)
         return
       }
-      const [db, { doc, setDoc }] = await Promise.all([getFrostFirestoreDb(), loadFirestore()])
       const pairId = getFriendPairId(user.uid, target.uid)
       const now = Date.now()
       const myName = user.displayName?.trim() || user.email?.split('@')[0] || 'Player'
@@ -701,13 +648,17 @@ export function useFrostFriends() {
         createdAt: now,
         updatedAt: now,
       }
-      await withFirestoreTimeout(
-        setDoc(doc(db, FROST_FRIEND_REQUESTS_FIRESTORE_COLLECTION, pairId), relation),
-        FROST_FIRESTORE_WRITE_TIMEOUT_MS,
-        'Timed out sending friend request to Cloud Firestore.',
-      )
+      await rtdbRestJson(`friendRequests/${encodeURIComponent(pairId)}`, {
+        method: 'PUT',
+        body: relation,
+      })
+      const created: FrostFriendRelation = { id: pairId, ...relation }
+      rawRelations.value = [
+        ...rawRelations.value.filter((item) => item.id !== pairId),
+        created,
+      ]
     } catch (err) {
-      const message = await resolveFirestoreActionError('friendRequests', err)
+      const message = formatRtdbActionError(err, 'Failed to send friend request.')
       friendsError.value = message
       throw new Error(message)
     } finally {
@@ -719,17 +670,19 @@ export function useFrostFriends() {
     friendsBusy.value = true
     friendsError.value = ''
     try {
-      const [db, { doc, updateDoc }] = await Promise.all([getFrostFirestoreDb(), loadFirestore()])
-      await withFirestoreTimeout(
-        updateDoc(doc(db, FROST_FRIEND_REQUESTS_FIRESTORE_COLLECTION, requestId), {
+      const updatedAt = Date.now()
+      await rtdbRestJson(`friendRequests/${encodeURIComponent(requestId)}`, {
+        method: 'PATCH',
+        body: {
           status: 'accepted',
-          updatedAt: Date.now(),
-        }),
-        FROST_FIRESTORE_WRITE_TIMEOUT_MS,
-        'Timed out accepting friend request in Cloud Firestore.',
+          updatedAt,
+        },
+      })
+      rawRelations.value = rawRelations.value.map((item) =>
+        item.id === requestId ? { ...item, status: 'accepted', updatedAt } : item,
       )
     } catch (err) {
-      const message = await resolveFirestoreActionError('friendRequests', err)
+      const message = formatRtdbActionError(err, 'Failed to accept friend request.')
       friendsError.value = message
       throw new Error(message)
     } finally {
@@ -741,14 +694,12 @@ export function useFrostFriends() {
     friendsBusy.value = true
     friendsError.value = ''
     try {
-      const [db, { deleteDoc, doc }] = await Promise.all([getFrostFirestoreDb(), loadFirestore()])
-      await withFirestoreTimeout(
-        deleteDoc(doc(db, FROST_FRIEND_REQUESTS_FIRESTORE_COLLECTION, requestId)),
-        FROST_FIRESTORE_WRITE_TIMEOUT_MS,
-        'Timed out removing friend request in Cloud Firestore.',
-      )
+      await rtdbRestJson(`friendRequests/${encodeURIComponent(requestId)}`, {
+        method: 'DELETE',
+      })
+      rawRelations.value = rawRelations.value.filter((item) => item.id !== requestId)
     } catch (err) {
-      const message = await resolveFirestoreActionError('friendRequests', err)
+      const message = formatRtdbActionError(err, 'Failed to remove friend.')
       friendsError.value = message
       throw new Error(message)
     } finally {

@@ -116,20 +116,114 @@ function getFrostFirebaseAuth(): Auth {
 }
 
 export const FROST_USERS_FIRESTORE_COLLECTION = 'frostUsers'
+export const FROST_RTDB_URL = firebaseConfig.databaseURL.replace(/\/+$/, '')
 export const FROST_PRESENCE_HEARTBEAT_MS = 4 * 60_000
 export const FROST_PRESENCE_FOCUS_THROTTLE_MS = 60_000
 
-let firestoreModulePromise: Promise<typeof import('firebase/firestore')> | undefined
-
-function loadFirestoreModule() {
-  if (!firestoreModulePromise) {
-    firestoreModulePromise = import('firebase/firestore')
-  }
-  return firestoreModulePromise
-}
-
 export function deriveFrostFriendCode(uid: string): string {
   return uid.slice(0, 8).toUpperCase()
+}
+
+export async function getFrostIdToken(forceRefresh = false): Promise<string> {
+  const user = frostUser.value ?? getFrostFirebaseAuth().currentUser
+  if (!user) return ''
+  try {
+    const token = await user.getIdToken(forceRefresh)
+    if (token) latestPresenceToken = token
+    return token
+  } catch {
+    return ''
+  }
+}
+
+export interface RtdbRestOptions {
+  method?: 'GET' | 'PUT' | 'PATCH' | 'POST' | 'DELETE'
+  body?: unknown
+  timeoutMs?: number
+  idToken?: string
+  keepalive?: boolean
+}
+
+export async function rtdbRestJson<T = unknown>(
+  path: string,
+  options: RtdbRestOptions = {},
+): Promise<T | null> {
+  if (typeof fetch !== 'function') {
+    throw new Error('Fetch API is unavailable in this environment.')
+  }
+  const raw = path.replace(/^\/+/, '')
+  const qIndex = raw.indexOf('?')
+  const nodePath = (qIndex >= 0 ? raw.slice(0, qIndex) : raw).replace(/\.json$/, '')
+  const existingQuery = qIndex >= 0 ? raw.slice(qIndex + 1) : ''
+  const explicitToken = options.idToken
+  let token = explicitToken ?? (await getFrostIdToken(false))
+
+  const attempt = async (authToken: string): Promise<Response> => {
+    const queryParts: string[] = []
+    if (existingQuery) queryParts.push(existingQuery)
+    if (authToken) queryParts.push(`auth=${encodeURIComponent(authToken)}`)
+    const queryString = queryParts.length > 0 ? `?${queryParts.join('&')}` : ''
+    const url = `${FROST_RTDB_URL}/${nodePath}.json${queryString}`
+    const controller =
+      typeof AbortController !== 'undefined' && !options.keepalive ? new AbortController() : undefined
+    const timer =
+      controller && options.timeoutMs !== 0
+        ? setTimeout(() => controller.abort(), options.timeoutMs ?? 8_000)
+        : undefined
+    try {
+      const hasBody = options.body !== undefined
+      return await fetch(url, {
+        method: options.method ?? 'GET',
+        keepalive: options.keepalive,
+        signal: controller?.signal,
+        headers: hasBody ? { 'Content-Type': 'application/json' } : undefined,
+        body: hasBody ? JSON.stringify(options.body) : undefined,
+      })
+    } finally {
+      if (timer !== undefined) clearTimeout(timer)
+    }
+  }
+
+  let res = await attempt(token)
+  if ((res.status === 401 || res.status === 403) && !explicitToken) {
+    const refreshed = await getFrostIdToken(true)
+    if (refreshed && refreshed !== token) {
+      token = refreshed
+      res = await attempt(token)
+    }
+  }
+  if (!res.ok) {
+    throw new Error(`RTDB ${options.method ?? 'GET'} ${nodePath} failed (${res.status})`)
+  }
+  const text = await res.text()
+  if (!text || text === 'null') return null
+  return JSON.parse(text) as T
+}
+
+export function buildRtdbOfflinePatchRequest(
+  uid: string,
+  idToken: string,
+  lastSeen = Date.now(),
+): {
+  url: string
+  init: RequestInit
+} {
+  const encodedUid = encodeURIComponent(uid)
+  const url = `${FROST_RTDB_URL}/frostUsers/${encodedUid}.json?auth=${encodeURIComponent(idToken)}`
+  return {
+    url,
+    init: {
+      method: 'PATCH',
+      keepalive: true,
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        online: false,
+        lastSeen: Math.trunc(lastSeen),
+      }),
+    },
+  }
 }
 
 export function buildFirestoreOfflinePatchRequest(
@@ -168,16 +262,18 @@ export async function syncFrostUserDirectory(
   user: User | null,
   presencePatch?: { online?: boolean; lastSeen?: number },
 ): Promise<void> {
-  if (!user?.uid) return
+  if (!user?.uid || typeof fetch !== 'function') return
   try {
-    const [db, { doc, setDoc }] = await Promise.all([getFrostFirestoreDb(), loadFirestoreModule()])
+    const idToken = await user.getIdToken()
+    if (idToken) latestPresenceToken = idToken
     const fallbackName = user.email?.split('@')[0]?.trim() || 'Player'
     const displayName = user.displayName?.trim() || fallbackName
     const email = user.email?.trim() || ''
     const now = Date.now()
-    await setDoc(
-      doc(db, FROST_USERS_FIRESTORE_COLLECTION, user.uid),
-      {
+    await rtdbRestJson(`frostUsers/${encodeURIComponent(user.uid)}`, {
+      method: 'PATCH',
+      idToken,
+      body: {
         uid: user.uid,
         displayName,
         displayNameLower: displayName.toLowerCase(),
@@ -189,10 +285,9 @@ export async function syncFrostUserDirectory(
         ...(presencePatch?.online !== undefined ? { online: presencePatch.online } : {}),
         ...(presencePatch?.lastSeen !== undefined ? { lastSeen: presencePatch.lastSeen } : {}),
       },
-      { merge: true },
-    )
+    })
   } catch {
-    // Non-fatal if offline or Firestore rules disallow profile directory writes
+    // Non-fatal if offline or RTDB rules disallow profile directory writes
   }
 }
 
@@ -213,25 +308,25 @@ async function refreshPresenceToken(user: User): Promise<void> {
   }
 }
 
-async function writeFirestorePresence(uid: string, online: boolean): Promise<void> {
-  if (!uid) return
+async function writeFrostPresence(uid: string, online: boolean): Promise<void> {
+  if (!uid || typeof fetch !== 'function') return
   const now = Date.now()
   lastPresenceWriteAt = now
-  const [db, { doc, setDoc }] = await Promise.all([getFrostFirestoreDb(), loadFirestoreModule()])
-  await setDoc(
-    doc(db, FROST_USERS_FIRESTORE_COLLECTION, uid),
-    {
+  const fallbackToken = frostUser.value ? undefined : latestPresenceToken || undefined
+  await rtdbRestJson(`frostUsers/${encodeURIComponent(uid)}`, {
+    method: 'PATCH',
+    idToken: fallbackToken,
+    body: {
       uid,
       online,
       lastSeen: now,
     },
-    { merge: true },
-  )
+  })
 }
 
 function sendKeepaliveOffline(uid: string): void {
   if (!uid || !latestPresenceToken || typeof fetch !== 'function') return
-  const req = buildFirestoreOfflinePatchRequest(uid, latestPresenceToken, Date.now())
+  const req = buildRtdbOfflinePatchRequest(uid, latestPresenceToken, Date.now())
   void fetch(req.url, req.init).catch(() => {})
 }
 
@@ -239,13 +334,13 @@ async function markFrostPresenceOffline(uid: string): Promise<void> {
   if (!uid) return
   try {
     await Promise.race([
-      writeFirestorePresence(uid, false),
+      writeFrostPresence(uid, false),
       new Promise<void>((resolve) => {
         setTimeout(resolve, 2_500)
       }),
     ])
   } catch {
-    // Non-fatal if offline or Firestore rules disallow presence updates
+    // Non-fatal if offline or RTDB rules disallow presence updates
   }
 }
 
@@ -276,7 +371,7 @@ function startFrostPresence(user: User): void {
   presenceHeartbeatTimer = setInterval(() => {
     if (activePresenceUid !== uid) return
     void refreshPresenceToken(user)
-    void writeFirestorePresence(uid, true).catch(() => {})
+    void writeFrostPresence(uid, true).catch(() => {})
   }, FROST_PRESENCE_HEARTBEAT_MS)
 
   if (typeof window !== 'undefined' && typeof document !== 'undefined') {
@@ -284,7 +379,7 @@ function startFrostPresence(user: User): void {
       if (activePresenceUid !== uid || document.visibilityState !== 'visible') return
       if (Date.now() - lastPresenceWriteAt < FROST_PRESENCE_FOCUS_THROTTLE_MS) return
       void refreshPresenceToken(user)
-      void writeFirestorePresence(uid, true).catch(() => {})
+      void writeFrostPresence(uid, true).catch(() => {})
     }
     const handleUnload = () => {
       if (activePresenceUid !== uid) return
