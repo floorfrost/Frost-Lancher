@@ -5,8 +5,11 @@ import { describe, expect, it, vi } from 'vitest'
 import { computed, effectScope, nextTick, ref, watch } from 'vue'
 
 const dialogSfc = readFileSync(new URL('./AppAddInstanceDialog.vue', import.meta.url), 'utf8')
+const chooserSfc = readFileSync(new URL('../components/CreateModeChooser.vue', import.meta.url), 'utf8')
 const stepConfigSfc = readFileSync(new URL('../components/StepConfig.vue', import.meta.url), 'utf8')
+const stepAdvanceSfc = readFileSync(new URL('../components/StepperAdvanceContent.vue', import.meta.url), 'utf8')
 const stepServerSfc = readFileSync(new URL('../components/StepServer.vue', import.meta.url), 'utf8')
+const androidCreateSfc = readFileSync(new URL('../components/android/AndroidCreateGameContent.vue', import.meta.url), 'utf8')
 
 function runCompiledScriptSetup(initialDialog: string, initialParam: unknown) {
   const { descriptor } = parse(dialogSfc, { filename: 'AppAddInstanceDialog.vue' })
@@ -38,6 +41,7 @@ function runCompiledScriptSetup(initialDialog: string, initialParam: unknown) {
     update: vi.fn(),
     loading: ref(false),
     prepareImport: vi.fn(),
+    setUseFrostClient: vi.fn(),
   }
 
   const useDialog = vi.fn((key: string, onShown?: (p: any) => void) => {
@@ -105,7 +109,7 @@ function runCompiledScriptSetup(initialDialog: string, initialParam: unknown) {
       'vSharedTooltip',
       'windowController',
       'window',
-      `${js}\nreturn { step, valid, isShown, hide }`,
+      `${js}\nreturn { step, valid, isShown, hide, creationChoice, isImportFlow, showModeChooser, selectCreationChoice, backToChooser, creation }`,
     )
 
     return fn(
@@ -168,11 +172,14 @@ function runCompiledScriptSetup(initialDialog: string, initialParam: unknown) {
 }
 
 describe('AppAddInstanceDialog lazy mount & form validation', () => {
-  it('compiles AppAddInstanceDialog, StepConfig, and StepServer templates without errors', () => {
+  it('compiles AppAddInstanceDialog, CreateModeChooser, StepConfig, StepperAdvanceContent, StepServer, and AndroidCreateGameContent templates without errors', () => {
     for (const [filename, source] of [
       ['AppAddInstanceDialog.vue', dialogSfc],
+      ['CreateModeChooser.vue', chooserSfc],
       ['StepConfig.vue', stepConfigSfc],
+      ['StepperAdvanceContent.vue', stepAdvanceSfc],
       ['StepServer.vue', stepServerSfc],
+      ['AndroidCreateGameContent.vue', androidCreateSfc],
     ] as const) {
       const { descriptor } = parse(source)
       const compiled = compileTemplate({
@@ -196,7 +203,23 @@ describe('AppAddInstanceDialog lazy mount & form validation', () => {
     expect(result.isShown.value).toBe(true)
     expect(result.step.value).toBe(1)
     expect(result.valid.value).toBe(true)
+    expect(result.showModeChooser.value).toBe(true)
+    expect(result.creationChoice.value).toBeUndefined()
     expect(windowController.focus).toHaveBeenCalledOnce()
+
+    result.selectCreationChoice('frost-client')
+    expect(result.showModeChooser.value).toBe(false)
+    expect(result.creationChoice.value).toBe('frost-client')
+    expect(result.creation.setUseFrostClient).toHaveBeenCalledWith(true)
+
+    result.backToChooser()
+    expect(result.showModeChooser.value).toBe(true)
+    expect(result.creationChoice.value).toBeUndefined()
+
+    result.selectCreationChoice('official')
+    expect(result.showModeChooser.value).toBe(false)
+    expect(result.creationChoice.value).toBe('official')
+    expect(result.creation.setUseFrostClient).toHaveBeenCalledWith(false)
     scope.stop()
   })
 

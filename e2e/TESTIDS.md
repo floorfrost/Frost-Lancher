@@ -6,38 +6,40 @@ This file is the contract between the launcher UI in `xmcl-keystone-ui/` and the
 
 If the anchor you need is not here, add a `data-testid="…"` attribute to the corresponding Vue component, then re-run `pnpm gen:testids`.
 
-**Total anchors:** 582 (in 353 Vue files)
+**Total anchors:** 588 (in 354 Vue files)
 
 | Test ID | Defined in |
 |---|---|
 | `account-item` | [`fl-keystone-ui/src/components/UserAccountSwitcher.vue#L97`](../fl-keystone-ui/src/components/UserAccountSwitcher.vue#L97)<br>[`fl-keystone-ui/src/views/AppSideBarAccountMenu.vue#L46`](../fl-keystone-ui/src/views/AppSideBarAccountMenu.vue#L46) |
 | `accounts-add` | [`fl-keystone-ui/src/components/UserAccountSwitcher.vue#L127`](../fl-keystone-ui/src/components/UserAccountSwitcher.vue#L127)<br>[`fl-keystone-ui/src/views/AppSideBarAccountMenu.vue#L89`](../fl-keystone-ui/src/views/AppSideBarAccountMenu.vue#L89) |
 | `accounts-delete` | [`fl-keystone-ui/src/components/UserAccountSwitcher.vue#L73`](../fl-keystone-ui/src/components/UserAccountSwitcher.vue#L73) |
-| `add-instance-advanced` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L257`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L257) |
-| `add-instance-cancel` | [`fl-keystone-ui/src/components/StepperFooter.vue#L4`](../fl-keystone-ui/src/components/StepperFooter.vue#L4) |
-| `add-instance-collection` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L173`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L173) |
+| `add-instance-advanced` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L271`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L271) |
+| `add-instance-back` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L37`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L37) |
+| `add-instance-cancel` | [`fl-keystone-ui/src/components/StepperFooter.vue#L4`](../fl-keystone-ui/src/components/StepperFooter.vue#L4)<br>[`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L237`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L237) |
+| `add-instance-choice-frost` | [`fl-keystone-ui/src/components/CreateModeChooser.vue#L15`](../fl-keystone-ui/src/components/CreateModeChooser.vue#L15) |
+| `add-instance-choice-vanilla` | [`fl-keystone-ui/src/components/CreateModeChooser.vue#L81`](../fl-keystone-ui/src/components/CreateModeChooser.vue#L81) |
+| `add-instance-collection` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L222`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L222) |
 | `add-instance-create` | [`fl-keystone-ui/src/components/StepperFooter.vue#L28`](../fl-keystone-ui/src/components/StepperFooter.vue#L28) |
 | `add-instance-dialog` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L5`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L5)<br>[`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L25`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L25) |
-| `add-instance-edition` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L56`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L56) |
-| `add-instance-edition-bedrock` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L97`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L97) |
-| `add-instance-edition-horizon` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L78`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L78) |
-| `add-instance-edition-java` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L67`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L67) |
-| `add-instance-frost-client-disable` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L95`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L95) |
-| `add-instance-frost-client-enable` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L18`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L18) |
-| `add-instance-horizon-lock` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L87`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L87) |
-| `add-instance-import` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L201`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L201) |
-| `add-instance-import-file` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L215`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L215) |
-| `add-instance-import-url` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L227`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L227) |
-| `add-instance-link-options` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L335`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L335) |
-| `add-instance-link-resourcepacks` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L315`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L315) |
-| `add-instance-link-saves` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L305`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L305) |
-| `add-instance-link-servers` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L345`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L345) |
-| `add-instance-link-shaderpacks` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L325`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L325) |
+| `add-instance-edition` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L96`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L96) |
+| `add-instance-edition-bedrock` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L137`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L137) |
+| `add-instance-edition-horizon` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L118`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L118) |
+| `add-instance-edition-java` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L107`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L107) |
+| `add-instance-frost-client-disable` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L108`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L108) |
+| `add-instance-horizon-lock` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L127`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L127) |
+| `add-instance-import` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L253`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L253)<br>[`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L308`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L308) |
+| `add-instance-import-file` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L267`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L267)<br>[`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L322`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L322) |
+| `add-instance-import-url` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L279`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L279)<br>[`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L334`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L334) |
+| `add-instance-link-options` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L349`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L349) |
+| `add-instance-link-resourcepacks` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L329`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L329) |
+| `add-instance-link-saves` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L319`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L319) |
+| `add-instance-link-servers` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L359`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L359) |
+| `add-instance-link-shaderpacks` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L339`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L339) |
 | `add-instance-name` | [`fl-keystone-ui/src/components/StepConfig.vue#L14`](../fl-keystone-ui/src/components/StepConfig.vue#L14) |
 | `add-instance-next` | [`fl-keystone-ui/src/components/StepperFooter.vue#L16`](../fl-keystone-ui/src/components/StepperFooter.vue#L16) |
-| `add-instance-profile-balanced` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L177`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L177) |
-| `add-instance-profile-performance` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L155`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L155) |
-| `add-instance-profile-quality` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L199`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L199) |
+| `add-instance-profile-balanced` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L191`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L191) |
+| `add-instance-profile-performance` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L169`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L169) |
+| `add-instance-profile-quality` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L213`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L213) |
 | `add-server-button` | [`fl-keystone-ui/src/views/BaseSettingServer.vue#L64`](../fl-keystone-ui/src/views/BaseSettingServer.vue#L64) |
 | `agent-abort` | [`fl-keystone-ui/src/views/AppAgentChat.vue#L252`](../fl-keystone-ui/src/views/AppAgentChat.vue#L252) |
 | `agent-api-key` | [`fl-keystone-ui/src/views/SettingGeneral.vue#L239`](../fl-keystone-ui/src/views/SettingGeneral.vue#L239) |
@@ -60,13 +62,17 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `agent-tool-call` | [`fl-keystone-ui/src/components/AgentToolCall.vue#L2`](../fl-keystone-ui/src/components/AgentToolCall.vue#L2) |
 | `agent-transcript` | [`fl-keystone-ui/src/views/AppAgentChat.vue#L62`](../fl-keystone-ui/src/views/AppAgentChat.vue#L62) |
 | `android-bottom-nav` | [`fl-keystone-ui/src/components/android/AndroidShell.vue#L195`](../fl-keystone-ui/src/components/android/AndroidShell.vue#L195) |
-| `android-create-game-close` | [`fl-keystone-ui/src/components/android/AndroidCreateGameContent.vue#L20`](../fl-keystone-ui/src/components/android/AndroidCreateGameContent.vue#L20) |
+| `android-create-back` | [`fl-keystone-ui/src/components/android/AndroidCreateGameContent.vue#L12`](../fl-keystone-ui/src/components/android/AndroidCreateGameContent.vue#L12) |
+| `android-create-choice-frost` | [`fl-keystone-ui/src/components/android/AndroidCreateGameContent.vue#L72`](../fl-keystone-ui/src/components/android/AndroidCreateGameContent.vue#L72) |
+| `android-create-choice-vanilla` | [`fl-keystone-ui/src/components/android/AndroidCreateGameContent.vue#L101`](../fl-keystone-ui/src/components/android/AndroidCreateGameContent.vue#L101) |
+| `android-create-chooser` | [`fl-keystone-ui/src/components/android/AndroidCreateGameContent.vue#L67`](../fl-keystone-ui/src/components/android/AndroidCreateGameContent.vue#L67) |
+| `android-create-game-close` | [`fl-keystone-ui/src/components/android/AndroidCreateGameContent.vue#L54`](../fl-keystone-ui/src/components/android/AndroidCreateGameContent.vue#L54) |
 | `android-create-game-sheet` | [`fl-keystone-ui/src/components/android/AndroidCreateGameContent.vue#L3`](../fl-keystone-ui/src/components/android/AndroidCreateGameContent.vue#L3) |
-| `android-create-install-progress` | [`fl-keystone-ui/src/components/android/AndroidCreateGameContent.vue#L234`](../fl-keystone-ui/src/components/android/AndroidCreateGameContent.vue#L234) |
+| `android-create-install-progress` | [`fl-keystone-ui/src/components/android/AndroidCreateGameContent.vue#L378`](../fl-keystone-ui/src/components/android/AndroidCreateGameContent.vue#L378) |
 | `android-create-instance-btn` | [`fl-keystone-ui/src/views/android/AndroidProfileView.vue#L134`](../fl-keystone-ui/src/views/android/AndroidProfileView.vue#L134) |
-| `android-create-mc-list` | [`fl-keystone-ui/src/components/android/AndroidCreateGameContent.vue#L95`](../fl-keystone-ui/src/components/android/AndroidCreateGameContent.vue#L95) |
-| `android-create-name-input` | [`fl-keystone-ui/src/components/android/AndroidCreateGameContent.vue#L37`](../fl-keystone-ui/src/components/android/AndroidCreateGameContent.vue#L37) |
-| `android-create-submit-btn` | [`fl-keystone-ui/src/components/android/AndroidCreateGameContent.vue#L272`](../fl-keystone-ui/src/components/android/AndroidCreateGameContent.vue#L272) |
+| `android-create-mc-list` | [`fl-keystone-ui/src/components/android/AndroidCreateGameContent.vue#L238`](../fl-keystone-ui/src/components/android/AndroidCreateGameContent.vue#L238) |
+| `android-create-name-input` | [`fl-keystone-ui/src/components/android/AndroidCreateGameContent.vue#L149`](../fl-keystone-ui/src/components/android/AndroidCreateGameContent.vue#L149) |
+| `android-create-submit-btn` | [`fl-keystone-ui/src/components/android/AndroidCreateGameContent.vue#L417`](../fl-keystone-ui/src/components/android/AndroidCreateGameContent.vue#L417) |
 | `android-header-back` | [`fl-keystone-ui/src/components/android/AndroidShell.vue#L18`](../fl-keystone-ui/src/components/android/AndroidShell.vue#L18) |
 | `android-home-account-btn` | [`fl-keystone-ui/src/components/android/AndroidShell.vue#L88`](../fl-keystone-ui/src/components/android/AndroidShell.vue#L88) |
 | `android-home-add-version-btn` | [`fl-keystone-ui/src/views/android/AndroidHomeView.vue#L123`](../fl-keystone-ui/src/views/android/AndroidHomeView.vue#L123) |
@@ -78,7 +84,7 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `android-home-version-btn` | [`fl-keystone-ui/src/views/android/AndroidHomeView.vue#L110`](../fl-keystone-ui/src/views/android/AndroidHomeView.vue#L110) |
 | `android-home-version-card` | [`fl-keystone-ui/src/views/android/AndroidHomeView.vue#L136`](../fl-keystone-ui/src/views/android/AndroidHomeView.vue#L136) |
 | `android-launch-btn` | [`fl-keystone-ui/src/views/android/AndroidHomeView.vue#L96`](../fl-keystone-ui/src/views/android/AndroidHomeView.vue#L96) |
-| `android-loader-version-select` | [`fl-keystone-ui/src/components/android/AndroidCreateGameContent.vue#L167`](../fl-keystone-ui/src/components/android/AndroidCreateGameContent.vue#L167) |
+| `android-loader-version-select` | [`fl-keystone-ui/src/components/android/AndroidCreateGameContent.vue#L310`](../fl-keystone-ui/src/components/android/AndroidCreateGameContent.vue#L310) |
 | `android-local-closet-btn` | [`fl-keystone-ui/src/views/android/AndroidProfileView.vue#L53`](../fl-keystone-ui/src/views/android/AndroidProfileView.vue#L53) |
 | `android-login-close-btn` | [`fl-keystone-ui/src/components/android/AndroidPlayLoginDialog.vue#L27`](../fl-keystone-ui/src/components/android/AndroidPlayLoginDialog.vue#L27) |
 | `android-login-cracked-btn` | [`fl-keystone-ui/src/components/android/AndroidPlayLoginDialog.vue#L129`](../fl-keystone-ui/src/components/android/AndroidPlayLoginDialog.vue#L129) |

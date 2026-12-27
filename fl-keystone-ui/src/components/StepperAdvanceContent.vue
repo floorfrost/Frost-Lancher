@@ -4,27 +4,35 @@
       <v-list-subheader class="mb-2 px-0 frost-client-subheader">
         <div class="w-full flex items-center justify-between gap-2">
           <div class="flex items-center gap-2">
-            <v-icon size="small" color="cyan">ac_unit</v-icon>
-            <span class="font-bold text-sm">{{ t('frostClient.createModeTitle') }}</span>
+            <v-icon size="small" color="cyan">
+              {{ creationMode === 'official' ? 'deployed_code' : 'ac_unit' }}
+            </v-icon>
+            <span class="font-bold text-sm">
+              {{ creationMode === 'official' ? 'Official Minecraft Versions & Loaders' : t('frostClient.createModeTitle') }}
+            </span>
           </div>
-          <v-chip size="x-small" color="cyan" variant="tonal" class="font-bold">
+          <v-chip v-if="creationMode !== 'official'" size="x-small" color="cyan" variant="tonal" class="font-bold">
             {{ t('frostClient.githubSourceBadge') }}
           </v-chip>
         </div>
       </v-list-subheader>
 
-      <div class="flex flex-col gap-3 mb-4">
+      <!-- Focused Frost Launcher Client setup & optional standalone toggle -->
+      <div v-if="creationMode !== 'official'" class="flex flex-col gap-3 mb-4">
         <div
-          data-testid="add-instance-frost-client-enable"
-          role="button"
-          tabindex="0"
-          class="profile-card frost-choice-card--with cursor-pointer p-4 rounded-xl border transition-all select-none"
-          :class="useFrostClient
-            ? 'frost-choice-card--selected border-cyan-400 bg-cyan-400/10 shadow-lg shadow-cyan-400/10'
-            : 'border-white/10 bg-white/5 hover:border-white/20'"
-          @click="setUseFrostClient(true, fabricVersions)"
-          @keydown.enter.prevent="setUseFrostClient(true, fabricVersions)"
-          @keydown.space.prevent="setUseFrostClient(true, fabricVersions)"
+          :data-testid="creationMode === 'frost-client' ? 'add-instance-frost-client-panel' : 'add-instance-frost-client-enable'"
+          :role="creationMode === 'frost-client' ? undefined : 'button'"
+          :tabindex="creationMode === 'frost-client' ? undefined : 0"
+          class="profile-card frost-choice-card--with p-4 rounded-xl border transition-all select-none"
+          :class="[
+            creationMode === 'frost-client' ? '' : 'cursor-pointer',
+            (creationMode === 'frost-client' || useFrostClient)
+              ? 'frost-choice-card--selected border-cyan-400 bg-cyan-400/10 shadow-lg shadow-cyan-400/10'
+              : 'border-white/10 bg-white/5 hover:border-white/20',
+          ]"
+          @click="creationMode !== 'frost-client' && setUseFrostClient(true, fabricVersions)"
+          @keydown.enter.prevent="creationMode !== 'frost-client' && setUseFrostClient(true, fabricVersions)"
+          @keydown.space.prevent="creationMode !== 'frost-client' && setUseFrostClient(true, fabricVersions)"
         >
           <div class="flex items-start justify-between gap-3">
             <div class="flex items-start gap-3">
@@ -33,9 +41,11 @@
               </div>
               <div>
                 <div class="flex items-center gap-2 flex-wrap">
-                  <span class="font-bold text-sm text-white">{{ t('frostClient.useWithTitle') }}</span>
+                  <span class="font-bold text-sm text-white">
+                    {{ creationMode === 'frost-client' ? 'Frost Launcher Client' : t('frostClient.useWithTitle') }}
+                  </span>
                   <v-chip size="x-small" color="cyan" variant="flat" class="font-bold uppercase tracking-wider">
-                    {{ t('frostClient.defaultBadge') }}
+                    {{ creationMode === 'frost-client' ? (data.runtime.minecraft === '1.8.9' ? 'Ornithe Fabric' : 'Fabric Always') : t('frostClient.defaultBadge') }}
                   </v-chip>
                 </div>
                 <div class="text-xs text-medium-emphasis mt-0.5">
@@ -43,12 +53,14 @@
                 </div>
               </div>
             </div>
-            <v-icon v-if="useFrostClient" size="20" color="cyan">check_circle</v-icon>
-            <v-icon v-else size="20" class="opacity-40">radio_button_unchecked</v-icon>
+            <template v-if="creationMode !== 'frost-client'">
+              <v-icon v-if="useFrostClient" size="20" color="cyan">check_circle</v-icon>
+              <v-icon v-else size="20" class="opacity-40">radio_button_unchecked</v-icon>
+            </template>
           </div>
 
           <div
-            v-if="useFrostClient"
+            v-if="creationMode === 'frost-client' || useFrostClient"
             class="mt-4 pt-3 border-t border-white/10 flex flex-col gap-3"
             @click.stop
           >
@@ -92,6 +104,7 @@
         </div>
 
         <div
+          v-if="!creationMode"
           data-testid="add-instance-frost-client-disable"
           role="button"
           tabindex="0"
@@ -121,8 +134,9 @@
         </div>
       </div>
 
+      <!-- All Standard Minecraft Versions & Loaders (Official Vanilla feel or fallback toggle off) -->
       <ModloaderSelector
-        v-if="!useFrostClient"
+        v-if="creationMode === 'official' || (!creationMode && !useFrostClient)"
         :data="data"
         :versions="versions"
         :show-minecraft="showMinecraft"
@@ -371,7 +385,7 @@ import { injection } from '@/util/inject'
 import { computed, onMounted, watch } from 'vue'
 import { vSharedTooltip } from '@/directives/sharedTooltip'
 
-defineProps({
+const props = defineProps({
   valid: {
     type: Boolean,
     required: true,
@@ -379,6 +393,10 @@ defineProps({
   showMinecraft: {
     type: Boolean,
     default: true,
+  },
+  creationMode: {
+    type: String as () => 'frost-client' | 'official' | 'import' | undefined,
+    default: undefined,
   },
 })
 
@@ -404,7 +422,21 @@ const hasJava25 = computed(() => Boolean(java25Runtime.value))
 let autoPickedJava189 = ''
 
 onMounted(() => {
-  enableFrostClientDefault(fabricVersions.value)
+  if (props.creationMode === 'frost-client') {
+    setUseFrostClient(true, fabricVersions.value)
+  } else if (props.creationMode === 'official') {
+    setUseFrostClient(false, fabricVersions.value)
+  } else if (!props.creationMode) {
+    enableFrostClientDefault(fabricVersions.value)
+  }
+})
+
+watch(() => props.creationMode, (mode) => {
+  if (mode === 'frost-client') {
+    setUseFrostClient(true, fabricVersions.value)
+  } else if (mode === 'official') {
+    setUseFrostClient(false, fabricVersions.value)
+  }
 })
 
 watch([isManual, () => data.edition], ([manual, edition]) => {

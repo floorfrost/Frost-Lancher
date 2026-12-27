@@ -32,27 +32,67 @@
       <!-- Header -->
       <div class="flex items-center px-6 pt-6 pb-4">
         <div class="flex items-center gap-3 flex-grow">
+          <v-btn
+            v-if="steps[step - 1] === 'config' && !isImportFlow && creationChoice"
+            data-testid="add-instance-back"
+            icon
+            variant="tonal"
+            size="small"
+            :disabled="loading"
+            @click="backToChooser"
+          >
+            <v-icon size="18">arrow_back</v-icon>
+          </v-btn>
           <div
+            v-else
             class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
             style="background-color: rgba(var(--v-theme-primary), 0.12)"
           >
             <v-icon size="22" color="primary">add</v-icon>
           </div>
-          <div
-            class="text-base font-bold tracking-tight"
-            style="color: rgba(var(--v-theme-on-surface), 0.9)"
-          >
-            <template v-if="steps[step - 1] === 'config'">
-              {{ t('instances.add') }}
-            </template>
-            <template v-if="steps[step - 1] === 'server'">
-              {{ t('AppAddInstanceDialog.serverTitle') }}
-            </template>
+          <div class="flex items-center gap-2 flex-wrap">
+            <div
+              class="text-base font-bold tracking-tight"
+              style="color: rgba(var(--v-theme-on-surface), 0.9)"
+            >
+              <template v-if="steps[step - 1] === 'config'">
+                <template v-if="creationChoice === 'frost-client' && !isImportFlow">
+                  Frost Launcher Client
+                </template>
+                <template v-else-if="creationChoice === 'official' && !isImportFlow">
+                  Official Minecraft
+                </template>
+                <template v-else>
+                  {{ t('instances.add') }}
+                </template>
+              </template>
+              <template v-if="steps[step - 1] === 'server'">
+                {{ t('AppAddInstanceDialog.serverTitle') }}
+              </template>
+            </div>
+            <v-chip
+              v-if="steps[step - 1] === 'config' && !isImportFlow && creationChoice === 'frost-client'"
+              size="x-small"
+              color="cyan"
+              variant="tonal"
+              class="font-semibold"
+            >
+              Fabric Always
+            </v-chip>
+            <v-chip
+              v-else-if="steps[step - 1] === 'config' && !isImportFlow && creationChoice === 'official'"
+              size="x-small"
+              color="success"
+              variant="tonal"
+              class="font-semibold"
+            >
+              Original Minecraft Vanilla Feel
+            </v-chip>
           </div>
         </div>
         <div class="flex items-center gap-3">
           <v-btn-toggle
-            v-if="steps[step - 1] === 'config' && (horizonSupported || (hasMinecraftLicense && bedrockSupported))"
+            v-if="steps[step - 1] === 'config' && (isImportFlow || creationChoice === 'official') && (horizonSupported || (hasMinecraftLicense && bedrockSupported))"
             data-testid="add-instance-edition"
             :model-value="creation.data.edition"
             mandatory
@@ -154,7 +194,16 @@
 
       <v-window v-model="step" class="visible-scroll overflow-y-auto">
         <v-window-item v-for="(tStep, i) in steps" :key="tStep" class="max-h-[70vh]" :value="i + 1">
-          <StepConfig v-if="tStep === 'config'" :loading="loading" v-model:valid="valid">
+          <CreateModeChooser
+            v-if="tStep === 'config' && showModeChooser"
+            @select="selectCreationChoice"
+          />
+          <StepConfig
+            v-else-if="tStep === 'config'"
+            :loading="loading"
+            :creation-mode="isImportFlow ? 'import' : creationChoice"
+            v-model:valid="valid"
+          >
             <!-- TODO: rethink how to integrate collections into the Add Instance flow.
             <template #collection>
               <div v-if="localCollectionOptions.length > 0" class="mb-4">
@@ -180,7 +229,65 @@
         </v-window-item>
       </v-window>
       <v-divider class="mx-6 opacity-20" />
+      <div
+        v-if="showModeChooser"
+        class="flex items-center justify-between gap-4 px-6 pb-6 pt-4"
+      >
+        <v-btn
+          data-testid="add-instance-cancel"
+          :disabled="loading"
+          variant="text"
+          rounded="pill"
+          @click="quit"
+        >
+          {{ t('shared.cancel') }}
+        </v-btn>
+        <div v-if="type === 'template' || type === 'manual' || !type" class="flex justify-end">
+          <v-menu
+            location="top end"
+            :offset="10"
+            transition="slide-y-reverse-transition"
+          >
+            <template #activator="{ props }">
+              <v-btn
+                data-testid="add-instance-import"
+                v-bind="props"
+                :loading="loading"
+                variant="tonal"
+                color="primary"
+                rounded="pill"
+              >
+                <v-icon start> folder_zip </v-icon>
+                {{ t('importModpack.name') }}
+                <v-icon end> arrow_drop_down </v-icon>
+              </v-btn>
+            </template>
+            <v-list min-width="320">
+              <v-list-item
+                data-testid="add-instance-import-file"
+                :title="t('userSkin.localFile')"
+                :subtitle="t('importModpack.fromFileSubtitle')"
+                prepend-icon="folder_zip"
+                @click="onImportModpack"
+              >
+                <template #append>
+                  <span class="ml-3 text-xs opacity-70">.zip / .mrpack</span>
+                </template>
+              </v-list-item>
+
+              <v-list-item
+                data-testid="add-instance-import-url"
+                :title="t('importModpack.fromUrl')"
+                :subtitle="t('importModpack.fromUrlSubtitle')"
+                prepend-icon="link"
+                @click="openUrlDialog"
+              />
+            </v-list>
+          </v-menu>
+        </div>
+      </div>
       <StepperFooter
+        v-else
         class="px-6 pb-6 pt-4"
         :disabled="!valid || loading || !creation.canCreate.value"
         :creating="loading"
@@ -245,6 +352,7 @@
 </template>
 
 <script lang="ts" setup>
+import CreateModeChooser from '@/components/CreateModeChooser.vue'
 import StepConfig from '@/components/StepConfig.vue'
 import StepServer from '@/components/StepServer.vue'
 import StepperFooter from '@/components/StepperFooter.vue'
@@ -303,6 +411,8 @@ const type = ref(
 )
 const valid = ref(false)
 const step = ref(1)
+const creationChoice = ref<'frost-client' | 'official' | undefined>(undefined)
+const isImportFlow = ref(false)
 
 // Instance create data
 const { t } = useI18n()
@@ -313,6 +423,25 @@ const creation = useInstanceCreation(gameProfile, instances)
 const { create, reset, error, update, loading } = creation
 provide(kInstanceCreation, creation)
 
+const selectCreationChoice = (choice: 'frost-client' | 'official') => {
+  creationChoice.value = choice
+  isImportFlow.value = false
+  valid.value = true
+  if (choice === 'frost-client') {
+    creation.data.edition = 'java'
+  }
+  const maybeSetFrost = (creation as { setUseFrostClient?: (enabled: boolean) => void }).setUseFrostClient
+  if (typeof maybeSetFrost === 'function') {
+    maybeSetFrost(choice === 'frost-client')
+  }
+}
+
+const backToChooser = () => {
+  if (loading.value) return
+  creationChoice.value = undefined
+  isImportFlow.value = false
+}
+
 // Dialog model
 const { openModpack } = useService(ModpackServiceKey)
 const { all: javas } = injection(kJavaContext)
@@ -322,6 +451,8 @@ const { all: javas } = injection(kJavaContext)
 const modpackFilePath = ref('')
 const existingInstance = ref(undefined as { path: string; name: string } | undefined)
 const onSelectModpack = async (modpack: string) => {
+  isImportFlow.value = true
+  creationChoice.value = undefined
   creation.prepareImport()
   try {
     loading.value = true
@@ -346,6 +477,8 @@ const onSelectModpack = async (modpack: string) => {
   }
 }
 const onSelectFTB = async (ftb: CachedFTBModpackVersionManifest) => {
+  isImportFlow.value = true
+  creationChoice.value = undefined
   creation.prepareImport()
   try {
     loading.value = true
@@ -361,6 +494,8 @@ const onSelectFTB = async (ftb: CachedFTBModpackVersionManifest) => {
   }
 }
 const onSelectManifest = async (man: InstanceManifest) => {
+  isImportFlow.value = true
+  creationChoice.value = undefined
   try {
     loading.value = true
     existingInstance.value = undefined
@@ -403,6 +538,8 @@ watch(
       step.value = 1
       type.value = 'template'
       valid.value = true
+      creationChoice.value = undefined
+      isImportFlow.value = false
       existingInstance.value = undefined
       modpackFilePath.value = ''
 
@@ -443,6 +580,8 @@ watch(
         step.value = 1
         valid.value = true
         type.value = 'template'
+        creationChoice.value = undefined
+        isImportFlow.value = false
         existingInstance.value = undefined
         modpackFilePath.value = ''
         // selectedCollectionId.value = undefined
@@ -684,6 +823,9 @@ const steps = computed(() => {
 
   return ['config']
 })
+const showModeChooser = computed(() => (
+  steps.value[step.value - 1] === 'config' && !isImportFlow.value && creationChoice.value === undefined
+))
 function next() {
   if (step.value < steps.value.length) {
     step.value += 1

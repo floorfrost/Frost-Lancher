@@ -74,6 +74,7 @@
     <StepperAdvanceContent
       v-if="content.edition !== 'bedrock'"
       :valid="valid"
+      :creation-mode="creationMode"
       class="z-1 relative"
       @update:valid="onUpdate"
     />
@@ -115,6 +116,10 @@ import StepperAdvanceContent from './StepperAdvanceContent.vue'
 
 defineProps({
   valid: required(Boolean),
+  creationMode: {
+    type: String as () => 'frost-client' | 'official' | 'import' | undefined,
+    default: undefined,
+  },
 })
 const emit = defineEmits(['update:valid'])
 const { t } = useI18n()

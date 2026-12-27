@@ -282,8 +282,17 @@ export function useInstanceCreation(gameProfile: Ref<GameProfile>, instances: Re
     if (enabled && isManual.value && data.edition === 'java') {
       void ensureFrostClientManifest()
       selectFrostClientVersion(data.runtime.minecraft, availableLoaders)
-    } else if (!enabled && wasEnabled && isManual.value && data.edition === 'java') {
-      data.runtime.fabricLoader = ''
+    } else if (!enabled && isManual.value && data.edition === 'java') {
+      if (wasEnabled || data.runtime.fabricLoader) {
+        data.runtime.fabricLoader = ''
+      }
+      data.runtime.forge = ''
+      data.runtime.neoForged = ''
+      data.runtime.quiltLoader = ''
+      data.runtime.optifine = ''
+      data.runtime.labyMod = ''
+      data.runtime.horizon = ''
+      data.version = ''
       if (release.value) {
         data.runtime.minecraft = release.value
       }

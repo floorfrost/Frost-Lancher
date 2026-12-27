@@ -6,12 +6,46 @@
     <!-- Sticky Header -->
     <div class="px-4 py-3.5 bg-[#090F13] border-b border-[#3E4850] flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-8 h-8 rounded-lg bg-[#244D65] text-[#81CFFF] inline-flex items-center justify-center flex-shrink-0">
+        <button
+          v-if="isManual && modeChoice"
+          type="button"
+          data-testid="android-create-back"
+          :disabled="loading"
+          class="w-8 h-8 rounded-lg bg-[#252B2F] border border-[#3E4850] text-[#BDC8D1] inline-flex items-center justify-center flex-shrink-0 disabled:opacity-50"
+          aria-label="Back"
+          @click="backToModeChooser"
+        >
+          <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+        </button>
+        <div
+          v-else
+          class="w-8 h-8 rounded-lg bg-[#244D65] text-[#81CFFF] inline-flex items-center justify-center flex-shrink-0"
+        >
           <span class="material-symbols-outlined text-[19px]">add</span>
         </div>
         <div class="min-w-0">
-          <h2 class="text-[16px] font-bold text-[#DEE3E8] truncate">Create Game &amp; Version</h2>
-          <p class="text-[11px] text-[#87929B] truncate">Download Minecraft or pick a modloader</p>
+          <h2 class="text-[16px] font-bold text-[#DEE3E8] truncate">
+            {{
+              !isManual
+                ? 'Import Modpack'
+                : modeChoice === 'frost-client'
+                  ? 'Frost Launcher Client'
+                  : modeChoice === 'official'
+                    ? 'Official Minecraft'
+                    : 'Create Game'
+            }}
+          </h2>
+          <p class="text-[11px] text-[#87929B] truncate">
+            {{
+              !isManual
+                ? 'Review imported modpack details'
+                : modeChoice === 'frost-client'
+                  ? 'Fabric Always • Optimization & Client Included'
+                  : modeChoice === 'official'
+                    ? 'Original Minecraft vanilla feel'
+                    : 'Choose Frost Launcher Client or Official Minecraft'
+            }}
+          </p>
         </div>
       </div>
 
@@ -27,8 +61,86 @@
       </button>
     </div>
 
-    <!-- Scrollable Form Body -->
-    <div class="p-4 flex-1 overflow-y-auto stitch-no-scrollbar flex flex-col gap-4">
+    <!-- Step 1: Dual Mode Chooser -->
+    <div
+      v-if="isManual && !modeChoice"
+      data-testid="android-create-chooser"
+      class="p-4 flex-1 overflow-y-auto stitch-no-scrollbar flex flex-col gap-3"
+    >
+      <button
+        type="button"
+        data-testid="android-create-choice-frost"
+        class="w-full text-left rounded-xl p-4 bg-[#0D2230] border border-[#29B6F6]/60 flex flex-col gap-2.5 active:scale-[0.99] transition-transform"
+        @click="selectMode('frost-client')"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-[20px] text-[#29B6F6]">ac_unit</span>
+            <span class="text-[14px] font-bold text-[#DEE3E8]">Continue with Frost Launcher Client</span>
+          </div>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#29B6F6]/20 text-[#81CFFF]">
+            Fabric Always
+          </span>
+        </div>
+        <p class="text-[12px] text-[#BDC8D1] leading-snug">
+          Dedicated Frost Client setup on Fabric with supported versions, custom name, and FPS optimization included.
+        </p>
+        <div class="flex flex-wrap gap-1">
+          <span
+            v-for="ver in FROST_CLIENT_SUPPORTED_VERSIONS"
+            :key="ver"
+            class="px-1.5 py-0.5 rounded bg-[#171C20] border border-[#29B6F6]/30 text-[10px] font-mono text-[#81CFFF]"
+          >
+            {{ ver }}
+          </span>
+        </div>
+      </button>
+
+      <button
+        type="button"
+        data-testid="android-create-choice-vanilla"
+        class="w-full text-left rounded-xl p-4 bg-[#252B2F]/80 border border-[#3E4850] flex flex-col gap-2 active:scale-[0.99] transition-transform"
+        @click="selectMode('official')"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-[20px] text-[#34D399]">deployed_code</span>
+            <span class="text-[14px] font-bold text-[#DEE3E8]">Continue with Official Minecraft</span>
+          </div>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#34D399]/15 text-[#34D399]">
+            Vanilla Feel
+          </span>
+        </div>
+        <p class="text-[12px] text-[#BDC8D1] leading-snug">
+          Original Minecraft vanilla feel with all standard release and snapshot versions plus optional modloaders.
+        </p>
+      </button>
+
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-[#3E4850]/70">
+        <span class="text-[11px] text-[#87929B]">Have a modpack?</span>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            class="h-8 px-2.5 rounded-full bg-[#252B2F] border border-[#3E4850] text-[11px] font-semibold text-[#C6E7FF] inline-flex items-center gap-1"
+            @click="$emit('import-file')"
+          >
+            <span class="material-symbols-outlined text-[14px]">folder_zip</span>
+            <span>.mrpack / .zip</span>
+          </button>
+          <button
+            type="button"
+            class="h-8 px-2.5 rounded-full bg-[#252B2F] border border-[#3E4850] text-[11px] font-semibold text-[#C6E7FF] inline-flex items-center gap-1"
+            @click="$emit('import-url')"
+          >
+            <span class="material-symbols-outlined text-[14px]">link</span>
+            <span>URL</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: Scrollable Form Body -->
+    <div v-else class="p-4 flex-1 overflow-y-auto stitch-no-scrollbar flex flex-col gap-4">
       <!-- Game / Instance Name -->
       <label class="flex flex-col gap-1.5">
         <span class="text-[12px] font-semibold text-[#BDC8D1]">Game / Profile Name</span>
@@ -42,6 +154,37 @@
         >
       </label>
 
+      <!-- Frost Client Mode: Curated Versions & Always Fabric -->
+      <div v-if="isManual && modeChoice === 'frost-client'" class="flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[12px] font-semibold text-[#BDC8D1]">Frost Client Version</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#29B6F6]/20 text-[#81CFFF]">
+            {{ data.runtime.minecraft === '1.8.9' ? 'Ornithe Fabric' : `Fabric ${data.runtime.fabricLoader || '0.20.1'} (Always)` }}
+          </span>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button
+            v-for="ver in FROST_CLIENT_SUPPORTED_VERSIONS"
+            :key="ver"
+            type="button"
+            :disabled="loading"
+            :data-testid="`android-frost-ver-${ver}`"
+            class="h-9 px-3 rounded-lg text-[12px] font-mono font-bold border transition-colors disabled:opacity-50"
+            :class="data.runtime.minecraft === ver
+              ? 'bg-[#29B6F6] border-[#29B6F6] text-[#002436]'
+              : 'bg-[#252B2F] border-[#3E4850] text-[#81CFFF]'"
+            @click="selectFrostVersion(ver)"
+          >
+            {{ ver }}
+          </button>
+        </div>
+        <div class="px-3 py-2 rounded-lg bg-[#0D2230] border border-[#29B6F6]/30 text-[11px] text-[#C6E7FF]">
+          Pre-bundled with Frost Launcher Client (Fabric) and mobile FPS optimization defaults.
+        </div>
+      </div>
+
+      <!-- Official Minecraft Mode: Full Versions & Standard Loaders -->
+      <template v-else>
       <!-- Minecraft Version Selection -->
       <div class="flex flex-col gap-2">
         <div class="flex items-center justify-between gap-2">
@@ -185,6 +328,7 @@
           </div>
         </div>
       </div>
+      </template>
 
       <!-- Memory Presets -->
       <div class="flex flex-col gap-1.5">
@@ -268,6 +412,7 @@
         Cancel
       </button>
       <button
+        v-if="!isManual || modeChoice"
         type="button"
         data-testid="android-create-submit-btn"
         :disabled="loading || !data.runtime.minecraft"
@@ -286,6 +431,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useService } from '@/composables'
+import { FROST_CLIENT_SUPPORTED_VERSIONS } from '@/composables/frostClientBundle'
 import { kInstanceCreation } from '@/composables/instanceCreation'
 import {
   useFabricVersions,
@@ -311,7 +457,20 @@ defineEmits<{
   (e: 'import-url'): void
 }>()
 
-const { data, placeHolderName } = injection(kInstanceCreation)
+const {
+  data,
+  placeHolderName,
+  isManual,
+  setUseFrostClient,
+  selectFrostClientVersion,
+} = injection(kInstanceCreation)
+const modeChoice = ref<'frost-client' | 'official' | undefined>(isManual.value ? undefined : 'official')
+
+watch(isManual, (manual) => {
+  if (!manual) {
+    modeChoice.value = 'official'
+  }
+})
 const versionInstallService = useService(VersionInstallServiceKey) as unknown as {
   on?: (event: string, listener: (payload: any) => void) => unknown
   removeListener?: (event: string, listener: (payload: any) => void) => unknown
@@ -495,6 +654,28 @@ function selectMinecraftVersion(id: string) {
 function selectLoader(id: LoaderKind) {
   selectedLoader.value = id
   syncDefaultLoaderBuild()
+}
+
+function selectFrostVersion(ver: string) {
+  selectedLoader.value = 'fabric'
+  selectFrostClientVersion(ver, fabricVersions.value)
+}
+
+function selectMode(choice: 'frost-client' | 'official') {
+  modeChoice.value = choice
+  if (choice === 'frost-client') {
+    selectedLoader.value = 'fabric'
+    setUseFrostClient(true, fabricVersions.value)
+  } else {
+    selectedLoader.value = 'vanilla'
+    setUseFrostClient(false, fabricVersions.value)
+    syncDefaultLoaderBuild()
+  }
+}
+
+function backToModeChooser() {
+  if (props.loading) return
+  modeChoice.value = undefined
 }
 
 function applyMemoryPreset(mb: number) {
