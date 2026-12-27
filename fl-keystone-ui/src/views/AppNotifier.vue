@@ -19,10 +19,11 @@
       <div
         v-if="data.level"
         class="level-badge flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full"
-        :style="{ backgroundColor: `rgba(var(--v-theme-${colors[data.level]}), 0.18)` }"
+        :style="{ backgroundColor: data.level === 'info' ? 'var(--oc-brand-soft, rgba(var(--v-theme-primary), 0.18))' : `rgba(var(--v-theme-${colors[data.level]}), 0.18)` }"
       >
         <v-icon
-          :color="colors[data.level]"
+          :color="data.level === 'info' ? undefined : colors[data.level]"
+          :style="data.level === 'info' ? { color: 'var(--oc-brand-text, rgb(var(--v-theme-primary)))' } : undefined"
           size="small"
         >
           {{ icons[data.level] }}
@@ -59,7 +60,8 @@
             :color="op.color || colors[data.level || 'info']"
             :prepend-icon="op.icon"
             size="small"
-            variant="tonal"
+            rounded="pill"
+            variant="flat"
             @click.stop="op.handler(); close()"
           >
             {{ op.text }}
@@ -248,7 +250,7 @@ const icons = {
 const colors = {
   success: 'success',
   error: 'error',
-  info: 'info',
+  info: 'primary',
   warning: 'warning',
 }
 
@@ -258,10 +260,28 @@ const surfaceColor = computed(() => 'surface')
 
 <style scoped>
 .app-notifier :deep(.v-snackbar__wrapper) {
-  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  background: var(--oc-page-elevated, var(--surface-bg, rgb(var(--v-theme-surface)))) !important;
+  color: var(--oc-text, rgb(var(--v-theme-on-surface))) !important;
+  backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid var(--oc-border, rgba(var(--v-border-color), var(--v-border-opacity))) !important;
+  border-left: 3px solid rgb(var(--v-theme-primary)) !important;
+  border-radius: calc(14px * var(--oc-radius-scale, 1)) !important;
+  box-shadow: var(--surface-shadow, 0 18px 40px -12px rgba(0, 0, 0, 0.55)) !important;
   /* Keep title + actions on one row; the inner content already truncates. */
   flex-wrap: nowrap;
   animation: frostToastSpring 280ms cubic-bezier(0.34, 1.42, 0.64, 1) both;
+}
+
+.app-notifier.level-error :deep(.v-snackbar__wrapper) {
+  border-left-color: rgb(var(--v-theme-error)) !important;
+}
+
+.app-notifier.level-warning :deep(.v-snackbar__wrapper) {
+  border-left-color: rgb(var(--v-theme-warning)) !important;
+}
+
+.app-notifier.level-success :deep(.v-snackbar__wrapper) {
+  border-left-color: rgb(var(--v-theme-success)) !important;
 }
 
 @keyframes frostToastSpring {

@@ -155,10 +155,11 @@
               v-if="pendingFrostClientUpdate && !isBedrock"
               type="button"
               data-testid="hero-frost-client-update"
-              class="oc-hero-pill !border-cyan-400/50 !bg-cyan-500/15 !text-cyan-300 hover:!bg-cyan-500/25"
+              class="oc-hero-pill"
+              style="border-color: rgba(43, 75, 255, 0.5); background: var(--oc-brand-soft, rgba(43, 75, 255, 0.22)); color: var(--oc-brand-text, var(--oc-text));"
               @click="openFrostClientUpdatePrompt()"
             >
-              <v-icon size="16" color="cyan">system_update</v-icon>
+              <v-icon size="16">system_update</v-icon>
               <span>{{ t('frostClient.updatePill', { target: pendingFrostClientUpdate.targetVersion }) }}</span>
             </button>
             <button

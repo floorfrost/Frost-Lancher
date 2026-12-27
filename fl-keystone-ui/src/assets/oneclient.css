@@ -14,6 +14,7 @@ html[data-shell='oneclient'] {
   --oc-brand: #2b4bff;
   --oc-brand-hover: #213cd8;
   --oc-brand-soft: rgba(43, 75, 255, 0.16);
+  --oc-brand-text: #1f3ad8;
   --oc-on-brand: #ffffff;
   --oc-ghost: rgba(15, 23, 42, 0.06);
   --oc-ghost-hover: rgba(15, 23, 42, 0.12);
@@ -56,6 +57,7 @@ html.dark[data-shell='oneclient'] {
   --oc-brand: #2b4bff;
   --oc-brand-hover: #3b58ff;
   --oc-brand-soft: rgba(43, 75, 255, 0.22);
+  --oc-brand-text: #93a8ff;
   --oc-on-brand: #ffffff;
   --oc-ghost: rgba(255, 255, 255, 0.06);
   --oc-ghost-hover: rgba(255, 255, 255, 0.12);
@@ -338,4 +340,12 @@ html[data-shell='oneclient'] .oc-launch-overlay > .oc-launch-dialog {
   box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.65) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+}
+
+/* Ensure tonal/outlined primary controls stay legible inside dark OneClient dialogs & toasts */
+html.dark[data-shell='oneclient'] .surface-dialog-shell .v-btn--variant-tonal.text-primary,
+html.dark[data-shell='oneclient'] .surface-dialog-shell .v-btn--active.text-primary,
+html.dark[data-shell='oneclient'] .surface-dialog-shell .v-chip.text-primary,
+html.dark[data-shell='oneclient'] .app-notifier .v-btn--variant-tonal.text-primary {
+  color: var(--oc-brand-text) !important;
 }

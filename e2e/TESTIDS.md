@@ -6,40 +6,40 @@ This file is the contract between the launcher UI in `xmcl-keystone-ui/` and the
 
 If the anchor you need is not here, add a `data-testid="…"` attribute to the corresponding Vue component, then re-run `pnpm gen:testids`.
 
-**Total anchors:** 588 (in 354 Vue files)
+**Total anchors:** 589 (in 354 Vue files)
 
 | Test ID | Defined in |
 |---|---|
 | `account-item` | [`fl-keystone-ui/src/components/UserAccountSwitcher.vue#L97`](../fl-keystone-ui/src/components/UserAccountSwitcher.vue#L97)<br>[`fl-keystone-ui/src/views/AppSideBarAccountMenu.vue#L46`](../fl-keystone-ui/src/views/AppSideBarAccountMenu.vue#L46) |
 | `accounts-add` | [`fl-keystone-ui/src/components/UserAccountSwitcher.vue#L127`](../fl-keystone-ui/src/components/UserAccountSwitcher.vue#L127)<br>[`fl-keystone-ui/src/views/AppSideBarAccountMenu.vue#L89`](../fl-keystone-ui/src/views/AppSideBarAccountMenu.vue#L89) |
 | `accounts-delete` | [`fl-keystone-ui/src/components/UserAccountSwitcher.vue#L73`](../fl-keystone-ui/src/components/UserAccountSwitcher.vue#L73) |
-| `add-instance-advanced` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L271`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L271) |
+| `add-instance-advanced` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L264`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L264) |
 | `add-instance-back` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L37`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L37) |
-| `add-instance-cancel` | [`fl-keystone-ui/src/components/StepperFooter.vue#L4`](../fl-keystone-ui/src/components/StepperFooter.vue#L4)<br>[`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L237`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L237) |
+| `add-instance-cancel` | [`fl-keystone-ui/src/components/StepperFooter.vue#L4`](../fl-keystone-ui/src/components/StepperFooter.vue#L4)<br>[`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L236`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L236) |
 | `add-instance-choice-frost` | [`fl-keystone-ui/src/components/CreateModeChooser.vue#L15`](../fl-keystone-ui/src/components/CreateModeChooser.vue#L15) |
 | `add-instance-choice-vanilla` | [`fl-keystone-ui/src/components/CreateModeChooser.vue#L81`](../fl-keystone-ui/src/components/CreateModeChooser.vue#L81) |
-| `add-instance-collection` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L222`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L222) |
+| `add-instance-collection` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L221`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L221) |
 | `add-instance-create` | [`fl-keystone-ui/src/components/StepperFooter.vue#L28`](../fl-keystone-ui/src/components/StepperFooter.vue#L28) |
 | `add-instance-dialog` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L5`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L5)<br>[`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L25`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L25) |
-| `add-instance-edition` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L96`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L96) |
-| `add-instance-edition-bedrock` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L137`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L137) |
-| `add-instance-edition-horizon` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L118`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L118) |
-| `add-instance-edition-java` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L107`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L107) |
+| `add-instance-edition` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L95`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L95) |
+| `add-instance-edition-bedrock` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L136`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L136) |
+| `add-instance-edition-horizon` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L117`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L117) |
+| `add-instance-edition-java` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L106`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L106) |
 | `add-instance-frost-client-disable` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L108`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L108) |
-| `add-instance-horizon-lock` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L127`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L127) |
-| `add-instance-import` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L253`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L253)<br>[`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L308`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L308) |
-| `add-instance-import-file` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L267`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L267)<br>[`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L322`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L322) |
-| `add-instance-import-url` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L279`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L279)<br>[`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L334`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L334) |
-| `add-instance-link-options` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L349`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L349) |
-| `add-instance-link-resourcepacks` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L329`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L329) |
-| `add-instance-link-saves` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L319`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L319) |
-| `add-instance-link-servers` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L359`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L359) |
-| `add-instance-link-shaderpacks` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L339`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L339) |
+| `add-instance-horizon-lock` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L126`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L126) |
+| `add-instance-import` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L252`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L252)<br>[`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L307`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L307) |
+| `add-instance-import-file` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L266`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L266)<br>[`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L321`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L321) |
+| `add-instance-import-url` | [`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L278`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L278)<br>[`fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L333`](../fl-keystone-ui/src/views/AppAddInstanceDialog.vue#L333) |
+| `add-instance-link-options` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L342`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L342) |
+| `add-instance-link-resourcepacks` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L322`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L322) |
+| `add-instance-link-saves` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L312`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L312) |
+| `add-instance-link-servers` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L352`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L352) |
+| `add-instance-link-shaderpacks` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L332`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L332) |
 | `add-instance-name` | [`fl-keystone-ui/src/components/StepConfig.vue#L14`](../fl-keystone-ui/src/components/StepConfig.vue#L14) |
 | `add-instance-next` | [`fl-keystone-ui/src/components/StepperFooter.vue#L16`](../fl-keystone-ui/src/components/StepperFooter.vue#L16) |
-| `add-instance-profile-balanced` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L191`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L191) |
-| `add-instance-profile-performance` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L169`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L169) |
-| `add-instance-profile-quality` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L213`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L213) |
+| `add-instance-profile-balanced` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L189`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L189) |
+| `add-instance-profile-performance` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L167`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L167) |
+| `add-instance-profile-quality` | [`fl-keystone-ui/src/components/StepperAdvanceContent.vue#L211`](../fl-keystone-ui/src/components/StepperAdvanceContent.vue#L211) |
 | `add-server-button` | [`fl-keystone-ui/src/views/BaseSettingServer.vue#L64`](../fl-keystone-ui/src/views/BaseSettingServer.vue#L64) |
 | `agent-abort` | [`fl-keystone-ui/src/views/AppAgentChat.vue#L252`](../fl-keystone-ui/src/views/AppAgentChat.vue#L252) |
 | `agent-api-key` | [`fl-keystone-ui/src/views/SettingGeneral.vue#L239`](../fl-keystone-ui/src/views/SettingGeneral.vue#L239) |
@@ -122,8 +122,9 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `appearance-row-animations` | [`fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L307`](../fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L307)<br>[`fl-keystone-ui/src/views/Setting.vue#L425`](../fl-keystone-ui/src/views/Setting.vue#L425) |
 | `appearance-row-language` | [`fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L347`](../fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L347) |
 | `appearance-row-parallax` | [`fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L271`](../fl-keystone-ui/src/components/SettingOneClientAppearance.vue#L271)<br>[`fl-keystone-ui/src/views/Setting.vue#L416`](../fl-keystone-ui/src/views/Setting.vue#L416) |
-| `audio-play-toggle` | [`fl-keystone-ui/src/components/AppAudioPlayer.vue#L28`](../fl-keystone-ui/src/components/AppAudioPlayer.vue#L28) |
+| `audio-play-toggle` | [`fl-keystone-ui/src/components/AppAudioPlayer.vue#L37`](../fl-keystone-ui/src/components/AppAudioPlayer.vue#L37) |
 | `audio-player` | [`fl-keystone-ui/src/components/AppAudioPlayer.vue#L2`](../fl-keystone-ui/src/components/AppAudioPlayer.vue#L2) |
+| `audio-title-toggle` | [`fl-keystone-ui/src/components/AppAudioPlayer.vue#L17`](../fl-keystone-ui/src/components/AppAudioPlayer.vue#L17) |
 | `auto-backup-delete` | [`fl-keystone-ui/src/views/SettingBackup.vue#L503`](../fl-keystone-ui/src/views/SettingBackup.vue#L503) |
 | `auto-backup-enable-switch` | [`fl-keystone-ui/src/views/SettingBackup.vue#L134`](../fl-keystone-ui/src/views/SettingBackup.vue#L134) |
 | `auto-backup-history-row` | [`fl-keystone-ui/src/views/SettingBackup.vue#L464`](../fl-keystone-ui/src/views/SettingBackup.vue#L464) |
@@ -448,10 +449,10 @@ If the anchor you need is not here, add a `data-testid="…"` attribute to the c
 | `overlay-view-browse` | [`fl-keystone-ui/src/views/AppInGameOverlay.vue#L79`](../fl-keystone-ui/src/views/AppInGameOverlay.vue#L79) |
 | `overlay-view-installed` | [`fl-keystone-ui/src/views/AppInGameOverlay.vue#L89`](../fl-keystone-ui/src/views/AppInGameOverlay.vue#L89) |
 | `owner-update-popup` | [`fl-keystone-ui/src/views/AppOwnerUpdateDialog.vue#L4`](../fl-keystone-ui/src/views/AppOwnerUpdateDialog.vue#L4) |
-| `owner-update-popup-close` | [`fl-keystone-ui/src/views/AppOwnerUpdateDialog.vue#L76`](../fl-keystone-ui/src/views/AppOwnerUpdateDialog.vue#L76) |
-| `owner-update-popup-description` | [`fl-keystone-ui/src/views/AppOwnerUpdateDialog.vue#L66`](../fl-keystone-ui/src/views/AppOwnerUpdateDialog.vue#L66) |
+| `owner-update-popup-close` | [`fl-keystone-ui/src/views/AppOwnerUpdateDialog.vue#L79`](../fl-keystone-ui/src/views/AppOwnerUpdateDialog.vue#L79) |
+| `owner-update-popup-description` | [`fl-keystone-ui/src/views/AppOwnerUpdateDialog.vue#L69`](../fl-keystone-ui/src/views/AppOwnerUpdateDialog.vue#L69) |
 | `owner-update-popup-image` | [`fl-keystone-ui/src/views/AppOwnerUpdateDialog.vue#L30`](../fl-keystone-ui/src/views/AppOwnerUpdateDialog.vue#L30) |
-| `owner-update-popup-title` | [`fl-keystone-ui/src/views/AppOwnerUpdateDialog.vue#L59`](../fl-keystone-ui/src/views/AppOwnerUpdateDialog.vue#L59) |
+| `owner-update-popup-title` | [`fl-keystone-ui/src/views/AppOwnerUpdateDialog.vue#L62`](../fl-keystone-ui/src/views/AppOwnerUpdateDialog.vue#L62) |
 | `owner-update-popup-x` | [`fl-keystone-ui/src/views/AppOwnerUpdateDialog.vue#L13`](../fl-keystone-ui/src/views/AppOwnerUpdateDialog.vue#L13) |
 | `p2p-login-close-button` | [`fl-keystone-ui/src/views/AppMultiplayerLoginDialog.vue#L30`](../fl-keystone-ui/src/views/AppMultiplayerLoginDialog.vue#L30) |
 | `p2p-login-dialog` | [`fl-keystone-ui/src/views/AppMultiplayerLoginDialog.vue#L9`](../fl-keystone-ui/src/views/AppMultiplayerLoginDialog.vue#L9) |

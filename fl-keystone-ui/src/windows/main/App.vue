@@ -389,6 +389,7 @@ watch(() => settingsState.value?.updateInfo, (info) => {
       {
         text: 'Update Now',
         icon: 'system_update',
+        color: 'primary',
         handler: navigateToUpdateSettings,
       },
     ],

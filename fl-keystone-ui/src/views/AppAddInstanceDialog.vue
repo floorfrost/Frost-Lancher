@@ -53,7 +53,7 @@
           <div class="flex items-center gap-2 flex-wrap">
             <div
               class="text-base font-bold tracking-tight"
-              style="color: rgba(var(--v-theme-on-surface), 0.9)"
+              style="color: var(--oc-text, rgba(var(--v-theme-on-surface), 0.92))"
             >
               <template v-if="steps[step - 1] === 'config'">
                 <template v-if="creationChoice === 'frost-client' && !isImportFlow">
@@ -73,7 +73,7 @@
             <v-chip
               v-if="steps[step - 1] === 'config' && !isImportFlow && creationChoice === 'frost-client'"
               size="x-small"
-              color="cyan"
+              color="primary"
               variant="tonal"
               class="font-semibold"
             >
@@ -82,7 +82,6 @@
             <v-chip
               v-else-if="steps[step - 1] === 'config' && !isImportFlow && creationChoice === 'official'"
               size="x-small"
-              color="success"
               variant="tonal"
               class="font-semibold"
             >

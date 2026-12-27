@@ -10,7 +10,16 @@
       <span class="frost-audio-eq__bar b3" />
       <span class="frost-audio-eq__bar b4" />
     </div>
-    <span class="oc-audio-title max-w-[82px] xl:max-w-[116px] 2xl:max-w-40 overflow-hidden whitespace-nowrap text-xs font-medium">
+    <span
+      class="oc-audio-title max-w-[82px] xl:max-w-[116px] 2xl:max-w-40 overflow-hidden whitespace-nowrap text-xs font-medium cursor-pointer select-none hover:opacity-90 transition-opacity"
+      role="button"
+      tabindex="0"
+      data-testid="audio-title-toggle"
+      :aria-label="playing ? `Pause ${displayTitle}` : `Play ${displayTitle}`"
+      @click="play"
+      @keydown.enter.prevent="play"
+      @keydown.space.prevent="play"
+    >
       <Transition name="frost-status-swap" mode="out-in">
         <span :key="displayTitle" class="bar_content frost-ambient-anim" :class="{ 'bar_content--paused': !playing }">
           {{ displayTitle }}
@@ -65,7 +74,7 @@
         @wheel="onWheel"
       />
     </v-menu>
-    <audio ref="audio" :src="currentUrl" :type="currentMimeType" :preload="userWantsPlaying ? 'metadata' : 'none'" />
+    <audio ref="audio" :src="currentUrl" :preload="userWantsPlaying ? 'auto' : 'metadata'" />
   </div>
 </template>
 <script lang="ts" setup>
@@ -115,8 +124,13 @@ function attachUnlockListeners() {
 }
 
 async function tryPlay() {
+  await nextTick()
   const el = audio.value
   if (!el || !currentUrl.value) return
+  el.muted = false
+  if (el.error || el.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) {
+    el.load()
+  }
   try {
     await el.play()
     detachUnlockListeners()
@@ -124,6 +138,8 @@ async function tryPlay() {
     // Preserve intent and resume automatically on the first user gesture if blocked by autoplay policy.
     if (err instanceof DOMException && err.name === 'NotAllowedError') {
       attachUnlockListeners()
+    } else {
+      console.warn('[AppAudioPlayer] Failed to start audio playback:', err)
     }
   }
 }
@@ -181,6 +197,9 @@ const play = () => {
   const nextPlaying = !playing.value
   userWantsPlaying.value = nextPlaying
   if (nextPlaying) {
+    if (!Number.isFinite(volume.value) || volume.value <= 0) {
+      volume.value = DEFAULT_VOLUME
+    }
     tryPlay()
   } else {
     detachUnlockListeners()
@@ -279,7 +298,7 @@ const onWheel = (e: WheelEvent) => {
 
 .frost-audio-eq.is-playing .frost-audio-eq__bar {
   opacity: 0.92;
-  background: var(--color-primary, #38bdf8);
+  background: var(--oc-brand, var(--color-primary, #2b4bff));
   animation: frostAudioEq 0.78s ease-in-out infinite alternate;
 }
 

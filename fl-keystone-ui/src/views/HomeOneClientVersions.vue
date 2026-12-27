@@ -333,10 +333,11 @@
             v-if="pendingFrostClientUpdate && inspected.path === selectedInstance"
             type="button"
             data-testid="versions-frost-client-update"
-            class="h-9 px-3 rounded-lg border border-cyan-400/45 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+            class="h-9 px-3 rounded-lg border text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+            style="border-color: rgba(43, 75, 255, 0.45); background: var(--oc-brand-soft, rgba(43, 75, 255, 0.22)); color: var(--oc-brand-text, var(--oc-text));"
             @click="openFrostClientUpdatePrompt()"
           >
-            <v-icon size="16" color="cyan">system_update</v-icon>
+            <v-icon size="16">system_update</v-icon>
             <span>{{ t('frostClient.updatePill', { target: pendingFrostClientUpdate.targetVersion }) }}</span>
           </button>
           <HomeLaunchButtonStatus

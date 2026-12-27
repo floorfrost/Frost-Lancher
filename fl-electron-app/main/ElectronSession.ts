@@ -4,8 +4,9 @@ import { createReadStream } from 'fs-extra'
 import { join } from 'path'
 import { Readable } from 'stream'
 import { pathToFileURL } from 'url'
-import ElectronLauncherApp from './ElectronLauncherApp'
+import type ElectronLauncherApp from './ElectronLauncherApp'
 import { HAS_DEV_SERVER, HOST } from './constant'
+import { getRuntimeStaticMimeType, parseHttpByteRange, resolveRuntimeRendererAssetPath } from './runtimeStaticMime'
 
 export class ElectronSession {
   private cached: Record<string, Session> = {}
@@ -53,7 +54,11 @@ export class ElectronSession {
     const handler = async (request: Request): Promise<Response> => {
       const url = new URL(request.url)
       if (url.host === HOST && !HAS_DEV_SERVER) {
-        let realPath = join(__dirname, 'renderer', url.pathname)
+        const rendererRoot = join(__dirname, 'renderer')
+        let realPath = resolveRuntimeRendererAssetPath(rendererRoot, url.pathname)
+        if (!realPath) {
+          return new Response('Not Found', { status: 404 })
+        }
         if (realPath.includes('app.asar')) {
           const unpacked = realPath.replace('app.asar', 'app.asar.unpacked')
           if (existsSync(unpacked)) {
@@ -70,46 +75,28 @@ export class ElectronSession {
           return new Response('Not Found', { status: 404 })
         }
         const stat = statSync(realPath)
-        const mimeType =
-          url.pathname.endsWith('.js')
-            ? 'text/javascript'
-            : url.pathname.endsWith('.css')
-              ? 'text/css'
-              : url.pathname.endsWith('.html')
-                ? 'text/html'
-                : url.pathname.endsWith('.json')
-                  ? 'application/json'
-                  : url.pathname.endsWith('.png')
-                    ? 'image/png'
-                    : url.pathname.endsWith('.svg')
-                      ? 'image/svg+xml'
-                      : url.pathname.endsWith('.ico')
-                        ? 'image/x-icon'
-                        : url.pathname.endsWith('.woff')
-                          ? 'font/woff'
-                          : url.pathname.endsWith('.woff2')
-                            ? 'font/woff2'
-                            : url.pathname.endsWith('.ttf')
-                              ? 'font/ttf'
-                              : url.pathname.endsWith('.mp4')
-                                ? 'video/mp4'
-                                : url.pathname.endsWith('.webm')
-                                  ? 'video/webm'
-                                  : url.pathname.endsWith('.webp') ? 'image/webp' : ''
+        const mimeType = getRuntimeStaticMimeType(url.pathname)
 
         const range = request.headers.get('range')
         if (range && (mimeType.startsWith('video/') || mimeType.startsWith('audio/'))) {
-          const parts = range.replace(/bytes=/, '').split('-')
-          const start = parseInt(parts[0], 10)
-          const end = parts[1] ? parseInt(parts[1], 10) : stat.size - 1
-          const chunksize = (end - start) + 1
+          const parsedRange = parseHttpByteRange(range, stat.size)
+          if (!parsedRange) {
+            return new Response(null, {
+              status: 416,
+              headers: {
+                'Content-Range': `bytes */${stat.size}`,
+                'Accept-Ranges': 'bytes',
+              },
+            })
+          }
+          const { start, end, length } = parsedRange
           const stream = createReadStream(realPath, { start, end })
           return new Response(Readable.toWeb(stream) as any, {
             status: 206,
             headers: {
               'Content-Range': `bytes ${start}-${end}/${stat.size}`,
               'Accept-Ranges': 'bytes',
-              'Content-Length': chunksize.toString(),
+              'Content-Length': length.toString(),
               'Content-Type': mimeType,
             },
           })

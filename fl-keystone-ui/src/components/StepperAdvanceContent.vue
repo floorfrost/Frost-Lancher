@@ -4,14 +4,14 @@
       <v-list-subheader class="mb-2 px-0 frost-client-subheader">
         <div class="w-full flex items-center justify-between gap-2">
           <div class="flex items-center gap-2">
-            <v-icon size="small" color="cyan">
+            <v-icon size="small" color="primary">
               {{ creationMode === 'official' ? 'deployed_code' : 'ac_unit' }}
             </v-icon>
             <span class="font-bold text-sm">
               {{ creationMode === 'official' ? 'Official Minecraft Versions & Loaders' : t('frostClient.createModeTitle') }}
             </span>
           </div>
-          <v-chip v-if="creationMode !== 'official'" size="x-small" color="cyan" variant="tonal" class="font-bold">
+          <v-chip v-if="creationMode !== 'official'" size="x-small" color="primary" variant="tonal" class="font-bold">
             {{ t('frostClient.githubSourceBadge') }}
           </v-chip>
         </div>
@@ -23,12 +23,12 @@
           :data-testid="creationMode === 'frost-client' ? 'add-instance-frost-client-panel' : 'add-instance-frost-client-enable'"
           :role="creationMode === 'frost-client' ? undefined : 'button'"
           :tabindex="creationMode === 'frost-client' ? undefined : 0"
-          class="profile-card frost-choice-card--with p-4 rounded-xl border transition-all select-none"
+          class="profile-card oc-surface-card frost-choice-card--with p-4 rounded-xl border transition-all select-none"
           :class="[
             creationMode === 'frost-client' ? '' : 'cursor-pointer',
             (creationMode === 'frost-client' || useFrostClient)
-              ? 'frost-choice-card--selected border-cyan-400 bg-cyan-400/10 shadow-lg shadow-cyan-400/10'
-              : 'border-white/10 bg-white/5 hover:border-white/20',
+              ? 'frost-choice-card--selected oc-surface-card--active'
+              : '',
           ]"
           @click="creationMode !== 'frost-client' && setUseFrostClient(true, fabricVersions)"
           @keydown.enter.prevent="creationMode !== 'frost-client' && setUseFrostClient(true, fabricVersions)"
@@ -36,15 +36,15 @@
         >
           <div class="flex items-start justify-between gap-3">
             <div class="flex items-start gap-3">
-              <div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 bg-cyan-400/15 text-cyan-300 mt-0.5">
+              <div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 oc-frost-icon-tile mt-0.5">
                 <v-icon size="20">shield</v-icon>
               </div>
               <div>
                 <div class="flex items-center gap-2 flex-wrap">
-                  <span class="font-bold text-sm text-white">
+                  <span class="font-bold text-sm">
                     {{ creationMode === 'frost-client' ? 'Frost Launcher Client' : t('frostClient.useWithTitle') }}
                   </span>
-                  <v-chip size="x-small" color="cyan" variant="flat" class="font-bold uppercase tracking-wider">
+                  <v-chip size="x-small" color="primary" variant="flat" class="font-bold uppercase tracking-wider">
                     {{ creationMode === 'frost-client' ? (data.runtime.minecraft === '1.8.9' ? 'Ornithe Fabric' : 'Fabric Always') : t('frostClient.defaultBadge') }}
                   </v-chip>
                 </div>
@@ -54,18 +54,18 @@
               </div>
             </div>
             <template v-if="creationMode !== 'frost-client'">
-              <v-icon v-if="useFrostClient" size="20" color="cyan">check_circle</v-icon>
+              <v-icon v-if="useFrostClient" size="20" color="primary">check_circle</v-icon>
               <v-icon v-else size="20" class="opacity-40">radio_button_unchecked</v-icon>
             </template>
           </div>
 
           <div
             v-if="creationMode === 'frost-client' || useFrostClient"
-            class="mt-4 pt-3 border-t border-white/10 flex flex-col gap-3"
+            class="mt-4 pt-3 border-t oc-divider flex flex-col gap-3"
             @click.stop
           >
             <div class="flex items-center justify-between gap-2 flex-wrap">
-              <span class="text-xs font-semibold text-white/85">
+              <span class="text-xs font-semibold opacity-85">
                 {{ t('frostClient.selectVersionLabel') }}
               </span>
               <div class="flex items-center gap-1.5 flex-wrap">
@@ -76,7 +76,7 @@
                       : t('frostClient.fabricAutoBadge', { loader: data.runtime.fabricLoader })
                   }}
                 </v-chip>
-                <v-chip v-if="data.runtime.minecraft === '1.8.9'" size="x-small" color="amber" variant="tonal">
+                <v-chip v-if="data.runtime.minecraft === '1.8.9'" size="x-small" :color="hasJava25 ? 'primary' : 'warning'" variant="tonal">
                   {{ hasJava25 ? t('frostClient.java25AutoBadge') : t('frostClient.java25RequiredBadge') }}
                 </v-chip>
               </div>
@@ -89,7 +89,7 @@
                 :data-testid="`frost-client-version-${ver}`"
                 size="small"
                 rounded="lg"
-                :color="data.runtime.minecraft === ver ? 'cyan' : undefined"
+                :color="data.runtime.minecraft === ver ? 'primary' : undefined"
                 :variant="data.runtime.minecraft === ver ? 'flat' : 'outlined'"
                 class="font-mono font-semibold"
                 @click="selectFrostClientVersion(ver, fabricVersions)"
@@ -108,21 +108,19 @@
           data-testid="add-instance-frost-client-disable"
           role="button"
           tabindex="0"
-          class="profile-card frost-choice-card--without cursor-pointer p-4 rounded-xl border transition-all select-none"
-          :class="!useFrostClient
-            ? 'frost-choice-card--selected border-primary bg-primary/10 shadow-lg shadow-primary/10'
-            : 'border-white/10 bg-white/5 hover:border-white/20'"
+          class="profile-card oc-surface-card frost-choice-card--without cursor-pointer p-4 rounded-xl border transition-all select-none"
+          :class="!useFrostClient ? 'frost-choice-card--selected oc-surface-card--active' : ''"
           @click="setUseFrostClient(false, fabricVersions)"
           @keydown.enter.prevent="setUseFrostClient(false, fabricVersions)"
           @keydown.space.prevent="setUseFrostClient(false, fabricVersions)"
         >
           <div class="flex items-start justify-between gap-3">
             <div class="flex items-start gap-3">
-              <div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 bg-white/10 text-white/80 mt-0.5">
+              <div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 oc-neutral-icon-tile mt-0.5">
                 <v-icon size="20">tune</v-icon>
               </div>
               <div>
-                <div class="font-bold text-sm text-white">{{ t('frostClient.useWithoutTitle') }}</div>
+                <div class="font-bold text-sm">{{ t('frostClient.useWithoutTitle') }}</div>
                 <div class="text-xs text-medium-emphasis mt-0.5">
                   {{ t('frostClient.useWithoutDesc') }}
                 </div>
@@ -167,18 +165,18 @@
       <!-- Performance Card -->
       <div
         data-testid="add-instance-profile-performance"
-        class="profile-card cursor-pointer p-3.5 rounded-xl border transition-all select-none"
-        :class="performanceProfile === 'performance' ? 'profile-card--selected border-amber-500 bg-amber-500/10 shadow-lg shadow-amber-500/10' : 'border-white/10 bg-white/5 hover:border-white/20'"
+        class="profile-card oc-surface-card cursor-pointer p-3.5 rounded-xl border transition-all select-none"
+        :class="performanceProfile === 'performance' ? 'profile-card--selected oc-surface-card--active' : ''"
         @click="performanceProfile = 'performance'"
       >
         <div class="flex items-center justify-between mb-1.5">
           <div class="flex items-center gap-2">
-            <v-icon size="20" color="amber">speed</v-icon>
-            <span class="font-bold text-sm text-white">Performance</span>
+            <v-icon size="20" color="primary">speed</v-icon>
+            <span class="font-bold text-sm">Performance</span>
           </div>
-          <v-icon v-if="performanceProfile === 'performance'" size="18" color="amber">check_circle</v-icon>
+          <v-icon v-if="performanceProfile === 'performance'" size="18" color="primary">check_circle</v-icon>
         </div>
-        <div class="text-xs font-semibold text-amber-400 mb-1">
+        <div class="text-xs font-semibold oc-brand-label mb-1">
           8 Chunks • Max FPS
         </div>
         <div class="text-[11px] text-medium-emphasis leading-tight">
@@ -189,18 +187,18 @@
       <!-- Balanced Card -->
       <div
         data-testid="add-instance-profile-balanced"
-        class="profile-card cursor-pointer p-3.5 rounded-xl border transition-all select-none"
-        :class="performanceProfile === 'balanced' ? 'profile-card--selected border-blue-500 bg-blue-500/10 shadow-lg shadow-blue-500/10' : 'border-white/10 bg-white/5 hover:border-white/20'"
+        class="profile-card oc-surface-card cursor-pointer p-3.5 rounded-xl border transition-all select-none"
+        :class="performanceProfile === 'balanced' ? 'profile-card--selected oc-surface-card--active' : ''"
         @click="performanceProfile = 'balanced'"
       >
         <div class="flex items-center justify-between mb-1.5">
           <div class="flex items-center gap-2">
             <v-icon size="20" color="primary">balance</v-icon>
-            <span class="font-bold text-sm text-white">Balanced</span>
+            <span class="font-bold text-sm">Balanced</span>
           </div>
           <v-icon v-if="performanceProfile === 'balanced'" size="18" color="primary">check_circle</v-icon>
         </div>
-        <div class="text-xs font-semibold text-blue-400 mb-1">
+        <div class="text-xs font-semibold oc-brand-label mb-1">
           12 Chunks • Standard
         </div>
         <div class="text-[11px] text-medium-emphasis leading-tight">
@@ -211,18 +209,18 @@
       <!-- Quality Card -->
       <div
         data-testid="add-instance-profile-quality"
-        class="profile-card cursor-pointer p-3.5 rounded-xl border transition-all select-none"
-        :class="performanceProfile === 'quality' ? 'profile-card--selected border-cyan-400 bg-cyan-400/10 shadow-lg shadow-cyan-400/10' : 'border-white/10 bg-white/5 hover:border-white/20'"
+        class="profile-card oc-surface-card cursor-pointer p-3.5 rounded-xl border transition-all select-none"
+        :class="performanceProfile === 'quality' ? 'profile-card--selected oc-surface-card--active' : ''"
         @click="performanceProfile = 'quality'"
       >
         <div class="flex items-center justify-between mb-1.5">
           <div class="flex items-center gap-2">
-            <v-icon size="20" color="cyan">palette</v-icon>
-            <span class="font-bold text-sm text-white">Quality</span>
+            <v-icon size="20" color="primary">palette</v-icon>
+            <span class="font-bold text-sm">Quality</span>
           </div>
-          <v-icon v-if="performanceProfile === 'quality'" size="18" color="cyan">check_circle</v-icon>
+          <v-icon v-if="performanceProfile === 'quality'" size="18" color="primary">check_circle</v-icon>
         </div>
-        <div class="text-xs font-semibold text-cyan-300 mb-1">
+        <div class="text-xs font-semibold oc-brand-label mb-1">
           16 Chunks • High Visuals
         </div>
         <div class="text-[11px] text-medium-emphasis leading-tight">
@@ -233,17 +231,12 @@
 
     <!-- Active Profile Features Summary Banner -->
     <div
-      class="p-3 mb-4 rounded-xl border transition-all flex flex-col gap-1.5"
-      :class="{
-        'border-amber-500/25 bg-amber-500/5': performanceProfile === 'performance',
-        'border-blue-500/25 bg-blue-500/5': performanceProfile === 'balanced',
-        'border-cyan-500/25 bg-cyan-500/5': performanceProfile === 'quality',
-      }"
+      class="oc-surface-banner p-3 mb-4 rounded-xl border transition-all flex flex-col gap-1.5"
     >
-      <div class="flex items-center gap-2 text-xs font-bold text-white">
+      <div class="flex items-center gap-2 text-xs font-bold">
         <v-icon
           size="16"
-          :color="performanceProfile === 'performance' ? 'amber' : performanceProfile === 'quality' ? 'cyan' : 'primary'"
+          color="primary"
         >
           {{ performanceProfile === 'performance' ? 'speed' : performanceProfile === 'quality' ? 'palette' : 'tune' }}
         </v-icon>
@@ -257,7 +250,7 @@
           :key="idx"
           size="x-small"
           variant="tonal"
-          :color="performanceProfile === 'performance' ? 'amber' : performanceProfile === 'quality' ? 'cyan' : 'primary'"
+          color="primary"
           class="text-[10px] font-medium"
         >
           {{ feature }}
@@ -486,20 +479,56 @@ const javaItems = computed(() =>
   opacity: 0.5;
 }
 
+.oc-surface-card {
+  color: var(--oc-text, inherit);
+  background: var(--oc-card, rgba(var(--v-theme-surface), 0.56));
+  border-color: var(--oc-border, rgba(var(--v-border-color), var(--v-border-opacity)));
+}
+
+.oc-surface-card:hover {
+  border-color: var(--oc-border-hover, rgba(var(--v-theme-primary), 0.45));
+}
+
+.oc-surface-card--active {
+  background: var(--oc-brand-soft, rgba(43, 75, 255, 0.14));
+  border-color: var(--oc-brand, rgb(var(--v-theme-primary)));
+}
+
+.oc-surface-banner {
+  color: var(--oc-text, inherit);
+  background: var(--oc-card, rgba(var(--v-theme-surface), 0.45));
+  border-color: var(--oc-border, rgba(var(--v-border-color), var(--v-border-opacity)));
+}
+
+.oc-frost-icon-tile {
+  background: var(--oc-brand-soft, rgba(43, 75, 255, 0.18));
+  color: var(--oc-brand-text, rgb(var(--v-theme-primary)));
+}
+
+.oc-brand-label {
+  color: var(--oc-brand-text, rgb(var(--v-theme-primary)));
+}
+
+.oc-neutral-icon-tile {
+  background: var(--oc-component, rgba(var(--v-theme-on-surface), 0.08));
+  color: var(--oc-text-secondary, inherit);
+}
+
+.oc-divider {
+  border-color: var(--oc-border, rgba(var(--v-border-color), var(--v-border-opacity))) !important;
+}
+
 .profile-card {
   position: relative;
 }
 
 .profile-card--selected {
-  outline: 2px solid currentColor;
+  outline: 2px solid var(--oc-brand, rgb(var(--v-theme-primary)));
 }
 
-.frost-choice-card--with.frost-choice-card--selected {
-  outline: 2px solid rgb(34 211 238 / 0.8);
-}
-
+.frost-choice-card--with.frost-choice-card--selected,
 .frost-choice-card--without.frost-choice-card--selected {
-  outline: 2px solid rgb(var(--v-theme-primary));
+  outline: 2px solid var(--oc-brand, rgb(var(--v-theme-primary)));
 }
 
 .frost-client-subheader .v-list-subheader__text {

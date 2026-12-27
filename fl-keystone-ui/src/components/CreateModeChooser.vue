@@ -15,21 +15,21 @@
         data-testid="add-instance-choice-frost"
         role="button"
         tabindex="0"
-        class="create-mode-card create-mode-card--frost cursor-pointer rounded-2xl border border-cyan-400/35 bg-cyan-400/5 hover:border-cyan-400/80 hover:bg-cyan-400/10 p-5 flex flex-col justify-between gap-4 transition-all select-none"
+        class="create-mode-card create-mode-card--frost cursor-pointer rounded-2xl border p-5 flex flex-col justify-between gap-4 transition-all select-none"
         @click="emit('select', 'frost-client')"
         @keydown.enter.prevent="emit('select', 'frost-client')"
         @keydown.space.prevent="emit('select', 'frost-client')"
       >
         <div class="flex flex-col gap-3">
           <div class="flex items-start justify-between gap-3">
-            <div class="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 bg-cyan-400/15 text-cyan-300 border border-cyan-400/25">
+            <div class="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 border create-mode-icon--frost">
               <v-icon size="24">ac_unit</v-icon>
             </div>
             <div class="flex items-center gap-1.5 flex-wrap justify-end">
-              <v-chip size="x-small" color="cyan" variant="flat" class="font-bold uppercase tracking-wider">
+              <v-chip size="x-small" color="primary" variant="flat" class="font-bold uppercase tracking-wider">
                 Recommended
               </v-chip>
-              <v-chip size="x-small" color="primary" variant="tonal" class="font-semibold">
+              <v-chip size="x-small" variant="tonal" class="font-semibold oc-brand-pill">
                 Fabric Always
               </v-chip>
             </div>
@@ -45,7 +45,7 @@
           </div>
 
           <div class="flex flex-col gap-1.5 pt-1">
-            <div class="text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
+            <div class="text-[11px] font-semibold uppercase tracking-wider oc-brand-label">
               Available Versions
             </div>
             <div class="flex flex-wrap gap-1.5">
@@ -54,8 +54,7 @@
                 :key="ver"
                 size="x-small"
                 variant="tonal"
-                color="cyan"
-                class="font-mono font-semibold"
+                class="font-mono font-semibold oc-brand-pill"
               >
                 {{ ver }}
               </v-chip>
@@ -65,10 +64,10 @@
 
         <v-btn
           block
-          color="cyan"
+          color="primary"
           variant="flat"
           rounded="pill"
-          class="font-bold text-black mt-1"
+          class="font-bold mt-1"
           @click.stop="emit('select', 'frost-client')"
         >
           <span>Continue with Frost Launcher Client</span>
@@ -81,17 +80,17 @@
         data-testid="add-instance-choice-vanilla"
         role="button"
         tabindex="0"
-        class="create-mode-card create-mode-card--vanilla cursor-pointer rounded-2xl border border-white/12 bg-white/[0.03] hover:border-primary/70 hover:bg-primary/5 p-5 flex flex-col justify-between gap-4 transition-all select-none"
+        class="create-mode-card create-mode-card--vanilla cursor-pointer rounded-2xl border p-5 flex flex-col justify-between gap-4 transition-all select-none"
         @click="emit('select', 'official')"
         @keydown.enter.prevent="emit('select', 'official')"
         @keydown.space.prevent="emit('select', 'official')"
       >
         <div class="flex flex-col gap-3">
           <div class="flex items-start justify-between gap-3">
-            <div class="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 bg-emerald-500/15 border border-emerald-500/25">
+            <div class="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 border create-mode-icon--vanilla">
               <img :src="BuiltinImages.minecraft" width="26" height="26" alt="Minecraft" class="object-contain" />
             </div>
-            <v-chip size="x-small" color="success" variant="tonal" class="font-semibold">
+            <v-chip size="x-small" variant="tonal" class="font-semibold">
               Original Minecraft Vanilla Feel
             </v-chip>
           </div>
@@ -106,10 +105,10 @@
           </div>
 
           <div class="flex flex-wrap gap-1.5 pt-1">
-            <v-chip size="x-small" variant="tonal" color="success">
+            <v-chip size="x-small" variant="tonal" class="oc-brand-pill">
               Vanilla Default
             </v-chip>
-            <v-chip size="x-small" variant="tonal" color="primary">
+            <v-chip size="x-small" variant="tonal">
               All Standard Versions
             </v-chip>
             <v-chip size="x-small" variant="tonal">
@@ -120,10 +119,9 @@
 
         <v-btn
           block
-          color="primary"
-          variant="tonal"
+          variant="flat"
           rounded="pill"
-          class="font-bold mt-1"
+          class="font-bold mt-1 oc-official-btn"
           @click.stop="emit('select', 'official')"
         >
           <span>Continue with Official Minecraft</span>
@@ -147,7 +145,49 @@ const emit = defineEmits<{
 
 <style scoped>
 .create-mode-card {
+  color: var(--oc-text, inherit);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
+}
+.create-mode-card--frost {
+  background: var(--oc-card, rgba(var(--v-theme-surface), 0.7));
+  border-color: rgba(43, 75, 255, 0.42);
+}
+.create-mode-card--frost:hover {
+  border-color: var(--oc-brand, rgb(var(--v-theme-primary)));
+  background: var(--oc-brand-soft, rgba(43, 75, 255, 0.14));
+}
+.create-mode-icon--frost {
+  background: var(--oc-brand-soft, rgba(43, 75, 255, 0.18));
+  color: var(--oc-brand-text, rgb(var(--v-theme-primary)));
+  border-color: rgba(43, 75, 255, 0.34);
+}
+.oc-brand-label {
+  color: var(--oc-brand-text, rgb(var(--v-theme-primary)));
+}
+.oc-brand-pill {
+  background: var(--oc-brand-soft, rgba(43, 75, 255, 0.18)) !important;
+  color: var(--oc-brand-text, rgb(var(--v-theme-primary))) !important;
+}
+.oc-official-btn {
+  background: var(--oc-component, rgba(var(--v-theme-on-surface), 0.1)) !important;
+  color: var(--oc-text, inherit) !important;
+  border: 1px solid var(--oc-border, rgba(var(--v-border-color), var(--v-border-opacity))) !important;
+}
+.oc-official-btn:hover {
+  background: var(--oc-ghost-hover, rgba(var(--v-theme-on-surface), 0.16)) !important;
+  border-color: var(--oc-border-hover, rgba(var(--v-border-color), 0.35)) !important;
+}
+.create-mode-card--vanilla {
+  background: var(--oc-card, rgba(var(--v-theme-surface), 0.56));
+  border-color: var(--oc-border, rgba(var(--v-border-color), var(--v-border-opacity)));
+}
+.create-mode-card--vanilla:hover {
+  border-color: var(--oc-border-hover, rgba(var(--v-theme-primary), 0.55));
+  background: var(--oc-component, rgba(var(--v-theme-primary), 0.06));
+}
+.create-mode-icon--vanilla {
+  background: var(--oc-component, rgba(var(--v-theme-on-surface), 0.06));
+  border-color: var(--oc-border, rgba(var(--v-border-color), var(--v-border-opacity)));
 }
 .create-mode-card:hover {
   transform: translateY(-2px);

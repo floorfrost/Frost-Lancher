@@ -42,8 +42,11 @@
           :class="{ 'pr-10': !activePopupUpdate.imageUrl || imageBroken }"
         >
           <div class="flex items-center gap-2">
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wide bg-sky-500/15 text-sky-400 border border-sky-400/30">
-              <v-icon size="14" color="primary">campaign</v-icon>
+            <span
+              class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wide border"
+              style="background: var(--oc-brand-soft, rgba(43, 75, 255, 0.18)); color: var(--oc-brand-text, rgb(var(--v-theme-primary))); border-color: rgba(43, 75, 255, 0.35);"
+            >
+              <v-icon size="14">campaign</v-icon>
               LAUNCHER UPDATE
             </span>
             <span class="text-xs opacity-65">
