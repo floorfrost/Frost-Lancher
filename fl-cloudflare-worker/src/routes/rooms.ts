@@ -106,7 +106,7 @@ function buildAdmission(params: {
     roomId: params.roomId,
     roomSessionId: params.roomSessionId,
     socketUrl: `${wsProto}//${url.host}/ws/room/${encodeURIComponent(params.roomId)}?peerId=${encodeURIComponent(params.peerId)}&ticket=${encodeURIComponent(params.wsTicket)}`,
-    ticket: params.peerId,
+    ticket: params.wsTicket,
     peerId: params.peerId,
     expiresAt: new Date(params.now + 24 * 60 * 60 * 1000).toISOString(),
     role: params.role,

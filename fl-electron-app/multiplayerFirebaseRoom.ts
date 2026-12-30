@@ -35,3 +35,17 @@ export interface MultiplayerFirebaseRoomBridge {
   sendResponse(response: FirebaseRoomResponse): void
   emitSocketEvent(event: FirebaseRoomSocketEvent): void
 }
+
+/** Determine whether a room WebSocket URL should be bridged via the renderer room host. */
+export function isManagedFirebaseRoomSocketUrl(rawUrl: string): boolean {
+  if (rawUrl.startsWith('wss://firebase-room.local/')) return true
+  try {
+    const parsed = new URL(rawUrl)
+    return (
+      (parsed.protocol === 'ws:' || parsed.protocol === 'wss:') &&
+      /\/ws\/room\/[^/]+/i.test(parsed.pathname)
+    )
+  } catch {
+    return false
+  }
+}

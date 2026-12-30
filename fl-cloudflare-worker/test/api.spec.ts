@@ -284,19 +284,23 @@ describe('Frost Launcher Cloudflare Worker API & Durable Objects', () => {
     })
     expect(JSON.parse(await firstMsgPromise).type).toBe('connected')
 
-    // Host creates TogetherRoom and opens DO socket
+    // Host creates TogetherRoom and opens DO socket (simulating TogetherRoom.connect overwriting ?ticket= with admission.ticket)
     const createRoom = await apiJson<{
       room: { roomId: string }
-      admission: { roomId: string; socketUrl: string; peerId: string }
+      admission: { roomId: string; socketUrl: string; peerId: string; ticket: string }
     }>('/api/rooms', {
       method: 'POST',
       token: hostToken,
       body: { name: 'Survival Group', maxPeers: 8 },
     })
     expect(createRoom.status).toBe(201)
+    expect(createRoom.data.admission.ticket).not.toBe(createRoom.data.admission.peerId)
+    expect(createRoom.data.admission.ticket).toContain('.')
     const roomId = createRoom.data.room.roomId
 
-    const hostRoomUpgrade = await SELF.fetch(createRoom.data.admission.socketUrl.replace(/^wss?:/, 'https:'), {
+    const hostSocketUrl = new URL(createRoom.data.admission.socketUrl.replace(/^wss?:/, 'https:'))
+    hostSocketUrl.searchParams.set('ticket', createRoom.data.admission.ticket)
+    const hostRoomUpgrade = await SELF.fetch(hostSocketUrl.toString(), {
       headers: { Upgrade: 'websocket' },
     })
     expect(hostRoomUpgrade.status).toBe(101)
@@ -305,7 +309,7 @@ describe('Frost Launcher Cloudflare Worker API & Durable Objects', () => {
 
     // Guest joins room and connects DO socket
     const joinRoom = await apiJson<{
-      admission: { roomId: string; socketUrl: string; peerId: string; role: string }
+      admission: { roomId: string; socketUrl: string; peerId: string; ticket: string; role: string }
     }>(`/api/rooms/${encodeURIComponent(roomId)}/join`, {
       method: 'POST',
       token: guestToken,
@@ -313,8 +317,12 @@ describe('Frost Launcher Cloudflare Worker API & Durable Objects', () => {
     })
     expect(joinRoom.status).toBe(200)
     expect(joinRoom.data.admission.role).toBe('member')
+    expect(joinRoom.data.admission.ticket).not.toBe(joinRoom.data.admission.peerId)
+    expect(joinRoom.data.admission.ticket).toContain('.')
 
-    const guestRoomUpgrade = await SELF.fetch(joinRoom.data.admission.socketUrl.replace(/^wss?:/, 'https:'), {
+    const guestSocketUrl = new URL(joinRoom.data.admission.socketUrl.replace(/^wss?:/, 'https:'))
+    guestSocketUrl.searchParams.set('ticket', joinRoom.data.admission.ticket)
+    const guestRoomUpgrade = await SELF.fetch(guestSocketUrl.toString(), {
       headers: { Upgrade: 'websocket' },
     })
     expect(guestRoomUpgrade.status).toBe(101)

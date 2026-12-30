@@ -13,6 +13,7 @@ import type { ElectronController } from './ElectronController'
 import defaultApp from './defaultApp'
 import { createMainLocalNetwork, createMainSharedFiles } from './mainMultiplayerAdapters'
 import { createMultiplayerTelemetryReporter } from './multiplayerTelemetry'
+import { isManagedFirebaseRoomSocketUrl } from '../multiplayerFirebaseRoom'
 
 export const pluginMultiplayer: LauncherAppPlugin = (rawApp) => {
   const app = rawApp as ElectronLauncherApp
@@ -143,7 +144,7 @@ export const pluginMultiplayer: LauncherAppPlugin = (rawApp) => {
       setDownloadPort: async (port) => options.setDownloadPort(port),
       roomApi,
       createRoomSocket: (url) => (
-        controller.firebaseRoom.isAvailable() && url.startsWith('wss://firebase-room.local/')
+        controller.firebaseRoom.isAvailable() && isManagedFirebaseRoomSocketUrl(url)
           ? controller.firebaseRoom.createRoomSocket(url)
           : new WebSocket(url)
       ),
